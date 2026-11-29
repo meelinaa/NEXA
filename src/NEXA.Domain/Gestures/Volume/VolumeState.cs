@@ -1,4 +1,4 @@
-using OpenCvSharp;
+using System.Numerics;
 
 namespace NEXA.Domain.Gestures.Volume;
 
@@ -47,10 +47,10 @@ public class VolumeState
     /// <summary>
     /// 2D camera coordinate of the dial center (Middle finger MCP / Palm center [9]).
     /// </summary>
-    public Point2f DialCenter { get; internal set; }
+    public Vector2 DialCenter { get; internal set; }
 
     /// <summary>
     /// 2D camera coordinate of the index fingertip [8].
     /// </summary>
-    public Point2f IndexTip { get; internal set; }
+    public Vector2 IndexTip { get; internal set; }
 }

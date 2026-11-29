@@ -1,9 +1,9 @@
 using System;
+using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.Mouse;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -151,7 +151,7 @@ public class DwellClickDetectorTests
     private static TrackedHand CreateHand(HandGesture gesture, float x = 640)
     {
         TrackedHand hand = new() { Gesture = gesture };
-        hand.SmoothedLandmarks2D[8] = new Point2f(x, 360);
+        hand.SmoothedLandmarks2D[8] = new Vector2(x, 360);
         return hand;
     }
 }

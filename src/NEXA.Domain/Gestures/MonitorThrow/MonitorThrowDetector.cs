@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.MonitorThrow;
 
@@ -70,8 +70,7 @@ public class MonitorThrowDetector
     /// <returns>A <see cref="MonitorThrowDecision"/> if a transfer was triggered; otherwise, <c>null</c>.</returns>
     public MonitorThrowDecision? Update(TrackedHand? hand, IInputSink inputSink)
     {
-        IntPtr targetHwnd = inputSink.LastFocusedHwnd;
-        if (!Enabled || hand == null || State.InCooldown || targetHwnd == IntPtr.Zero)
+        if (!Enabled || hand == null || State.InCooldown || inputSink.LastFocusedWindow is not { } window)
         {
             Suspend();
             return null;
@@ -92,7 +91,7 @@ public class MonitorThrowDetector
             return null;
         }
 
-        Point2f palmCenter = hand.SmoothedLandmarks2D[9];
+        Vector2 palmCenter = hand.SmoothedLandmarks2D[9];
         TimeSpan now = _clock.Elapsed;
 
         State.History.Enqueue((palmCenter.X, palmCenter.Y, now));
@@ -120,7 +119,7 @@ public class MonitorThrowDetector
                 State.LastSwipeCenter = palmCenter;
                 State.History.Clear();
 
-                return new MonitorThrowDecision(dir, targetHwnd);
+                return new MonitorThrowDecision(dir, window);
             }
         }
 

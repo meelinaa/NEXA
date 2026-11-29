@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
+using System.Numerics;
+using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Tests.Fakes;
 using NEXA.TestSupport;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Tests.EndToEnd;
@@ -17,7 +19,7 @@ namespace NEXA.Tests.EndToEnd;
 /// </summary>
 public sealed class GestureChainTests : IDisposable
 {
-    private static readonly IntPtr Window = 0x1000;
+    private static readonly WindowId Window = new(0x1000);
 
     private readonly GestureSimulator _simulator = new();
 
@@ -275,7 +277,7 @@ public sealed class GestureChainTests : IDisposable
                 HandPoses.CreateAtFingertip(pose, right, 300, size, rotation: -25));
         }
 
-        Assert.Equal(new Rect(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Bounds);
+        Assert.Equal(new Rectangle(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Bounds);
     }
 
     [Theory]
@@ -378,10 +380,10 @@ public sealed class GestureChainTests : IDisposable
     {
         _simulator.Face = new TrackedFace
         {
-            MouthCenter = new Point2f(640, 420),
+            MouthCenter = new Vector2(640, 420),
             MouthRadius = 45,
-            LeftEar = new Point2f(780, 330),
-            RightEar = new Point2f(500, 330),
+            LeftEar = new Vector2(780, 330),
+            RightEar = new Vector2(500, 330),
             EarRadius = 60
         };
 
@@ -416,7 +418,7 @@ public sealed class GestureChainTests : IDisposable
     public void FourFingersAtTheMouth_MuteTheMicrophoneOnce()
     {
         TrackedHand hand = HandPoses.Create(HandPose.FourFingers, 640, 470);
-        Point2f fingertip = hand.SmoothedLandmarks2D[12];
+        Vector2 fingertip = hand.SmoothedLandmarks2D[12];
         _simulator.Face = CreateFace(fingertip.X, fingertip.Y);
 
         _simulator.ShowFor(3.3, hand);
@@ -454,7 +456,7 @@ public sealed class GestureChainTests : IDisposable
         }
 
         Assert.Equal(WindowSnapType.LeftHalf, _simulator.Controllers.WindowGrab.State.ActiveSnap);
-        Assert.Equal(new Rect(0, 0, 960, 1080), _simulator.Input.Windows[Window].Bounds);
+        Assert.Equal(new Rectangle(0, 0, 960, 1080), _simulator.Input.Windows[Window].Bounds);
     }
 
     // The window used to move with every frame while its size was being changed.
@@ -464,7 +466,7 @@ public sealed class GestureChainTests : IDisposable
         GrabWindow();
         TrackedHand fist = HandPoses.Create(HandPose.Fist, 690);
         _simulator.ShowFor(2, fist);
-        Rect before = _simulator.Input.Windows[Window].Bounds;
+        Rectangle before = _simulator.Input.Windows[Window].Bounds;
 
         _simulator.ShowFor(1, fist, HandPoses.Create(HandPose.L, 300));
 
@@ -477,13 +479,13 @@ public sealed class GestureChainTests : IDisposable
         GrabWindow();
         TrackedHand fist = HandPoses.Create(HandPose.Fist, 690);
         _simulator.ShowFor(2, fist);
-        Rect before = _simulator.Input.Windows[Window].Bounds;
+        Rectangle before = _simulator.Input.Windows[Window].Bounds;
 
         _simulator.ShowFor(0.5, fist, WithFingerDistance(HandPoses.Create(HandPose.L, 300), 1.0f));
         _simulator.ShowFor(1.5, fist, WithFingerDistance(HandPoses.Create(HandPose.L, 300), 0.8f));
-        Rect resized = _simulator.Input.Windows[Window].Bounds;
+        Rectangle resized = _simulator.Input.Windows[Window].Bounds;
         _simulator.ShowFor(1, fist);
-        Rect after = _simulator.Input.Windows[Window].Bounds;
+        Rectangle after = _simulator.Input.Windows[Window].Bounds;
 
         Assert.True(resized.Width < before.Width - 100, $"Expected a smaller window, but got {resized} instead of {before}.");
         Assert.Equal(before.X + before.Width / 2.0, resized.X + resized.Width / 2.0, 2.0);
@@ -563,7 +565,7 @@ public sealed class GestureChainTests : IDisposable
 
         PullFingertipsApart();
 
-        Assert.Equal(new Rect(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Bounds);
+        Assert.Equal(new Rectangle(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Bounds);
     }
 
     // Nobody opens the fist during an emergency stop or a gap in the video. An earlier version treated both as a release.
@@ -573,7 +575,7 @@ public sealed class GestureChainTests : IDisposable
     public void AfterAForcedStop_TheWindowCannotBeMaximized(bool useEmergencyStop)
     {
         GrabWindow();
-        Rect before = _simulator.Input.Windows[Window].Bounds;
+        Rectangle before = _simulator.Input.Windows[Window].Bounds;
 
         if (useEmergencyStop)
         {
@@ -598,7 +600,7 @@ public sealed class GestureChainTests : IDisposable
     public void EmergencyStop_ReleasesAHeldWindow()
     {
         GrabWindow();
-        Rect before = _simulator.Input.Windows[Window].Bounds;
+        Rectangle before = _simulator.Input.Windows[Window].Bounds;
 
         _simulator.EmergencyStop.Activate();
         _simulator.ShowFor(3, HandPoses.Create(HandPose.Fist, 300));
@@ -669,7 +671,7 @@ public sealed class GestureChainTests : IDisposable
     public void AfterAVideoGap_AHeldWindowIsReleased()
     {
         GrabWindow();
-        Rect before = _simulator.Input.Windows[Window].Bounds;
+        Rectangle before = _simulator.Input.Windows[Window].Bounds;
 
         _simulator.Time.Advance(TimeSpan.FromSeconds(1));
         _simulator.ShowFrame(HandPoses.Create(HandPose.Fist, 300));
@@ -682,7 +684,7 @@ public sealed class GestureChainTests : IDisposable
 
     private void FocusWindow()
     {
-        _simulator.Input.LastFocusedHwnd = Window;
+        _simulator.Input.LastFocusedWindow = Window;
         _simulator.Controllers.TwoHand.Detector.NotifyFistReleased();
     }
 
@@ -731,9 +733,9 @@ public sealed class GestureChainTests : IDisposable
     /// </summary>
     private static TrackedHand WithFingerDistance(TrackedHand hand, float factor)
     {
-        Point2f thumb = hand.SmoothedLandmarks2D[4];
-        Point2f index = hand.SmoothedLandmarks2D[8];
-        hand.SmoothedLandmarks2D[8] = new Point2f(thumb.X + (index.X - thumb.X) * factor, thumb.Y + (index.Y - thumb.Y) * factor);
+        Vector2 thumb = hand.SmoothedLandmarks2D[4];
+        Vector2 index = hand.SmoothedLandmarks2D[8];
+        hand.SmoothedLandmarks2D[8] = new Vector2(thumb.X + (index.X - thumb.X) * factor, thumb.Y + (index.Y - thumb.Y) * factor);
         return hand;
     }
 
@@ -741,10 +743,10 @@ public sealed class GestureChainTests : IDisposable
     {
         return new TrackedFace
         {
-            MouthCenter = new Point2f(mouthX, mouthY),
+            MouthCenter = new Vector2(mouthX, mouthY),
             MouthRadius = 35,
-            LeftEar = new Point2f(mouthX + 60, mouthY - 20),
-            RightEar = new Point2f(mouthX - 60, mouthY - 20),
+            LeftEar = new Vector2(mouthX + 60, mouthY - 20),
+            RightEar = new Vector2(mouthX - 60, mouthY - 20),
             EarRadius = 50
         };
     }

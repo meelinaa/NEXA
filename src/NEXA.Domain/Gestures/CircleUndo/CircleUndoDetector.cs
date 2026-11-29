@@ -1,7 +1,7 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.CircleUndo;
 
@@ -80,19 +80,18 @@ public class CircleUndoDetector
             return CircleUndoAction.None; // A short interruption
         }
 
-        Point2f wrist = hand.SmoothedLandmarks2D[0];
-        Point2f indexTip = hand.SmoothedLandmarks2D[8];
-        Point2f middleTip = hand.SmoothedLandmarks2D[12];
-        Point2f tipCenter = new((indexTip.X + middleTip.X) / 2f, (indexTip.Y + middleTip.Y) / 2f);
+        Vector2 wrist = hand.SmoothedLandmarks2D[0];
+        Vector2 indexTip = hand.SmoothedLandmarks2D[8];
+        Vector2 middleTip = hand.SmoothedLandmarks2D[12];
+        Vector2 tipCenter = (indexTip + middleTip) / 2f;
 
         State.WristPos = wrist;
         State.FingerTipsPos = tipCenter;
         State.IsTracking = true;
 
         // 2. Compute Orientation Vector from Wrist to Tips Center
-        double dx = tipCenter.X - wrist.X;
-        double dy = tipCenter.Y - wrist.Y;
-        double angleRad = Math.Atan2(dy, dx);
+        Vector2 direction = tipCenter - wrist;
+        double angleRad = Math.Atan2(direction.Y, direction.X);
         double angleDeg = angleRad * 180.0 / Math.PI;
 
         // 3. Establish Baseline on Gesture Entry or after 3.0s idle reset

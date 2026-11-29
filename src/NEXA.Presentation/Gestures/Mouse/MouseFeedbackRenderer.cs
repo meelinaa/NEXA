@@ -1,6 +1,8 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Gestures.Mouse;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.Mouse;
@@ -26,15 +28,14 @@ public class MouseFeedbackRenderer
         Mat frame,
         TrackedHand? hand,
         DwellClickState dwellState,
-        Point2f lastClickPosition)
+        Vector2 lastClickPosition)
     {
         if (hand == null)
         {
             return;
         }
 
-        Point2f indexTip = hand.SmoothedLandmarks2D[8];
-        Point pt = new((int)Math.Round(indexTip.X), (int)Math.Round(indexTip.Y));
+        Point pt = hand.SmoothedLandmarks2D[8].ToPixel();
 
         // 1. Dwell-Click Radial Charge Ring
         if (dwellState.IsHovering && dwellState.HoverProgress > 0.05)
@@ -60,7 +61,7 @@ public class MouseFeedbackRenderer
         if (dwellState.SinceLastClick.TryGetProgress(FeedbackDuration, out float rippleProgress))
         {
             int rippleRadius = (int)(12 + rippleProgress * 40);
-            Point clickPt = new((int)Math.Round(lastClickPosition.X), (int)Math.Round(lastClickPosition.Y));
+            Point clickPt = lastClickPosition.ToPixel();
 
             Cv2.Circle(frame, clickPt, rippleRadius, new Scalar(0, 255, 255), 2, LineTypes.AntiAlias);
             Cv2.PutText(frame, "* CLICK *", new Point(clickPt.X - 28, clickPt.Y - rippleRadius - 6),

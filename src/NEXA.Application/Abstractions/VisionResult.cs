@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
 
-namespace NEXA.Domain.Abstractions;
+namespace NEXA.Application.Abstractions;
 
 /// <summary>
 /// The hands and the face that were recognized in a frame.

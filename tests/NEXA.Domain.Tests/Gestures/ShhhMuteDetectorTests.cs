@@ -1,9 +1,10 @@
 using System;
+using System.Drawing;
+using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.ShhhMute;
 using NEXA.Domain.Tracking.Face;
 using NEXA.TestSupport;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -20,8 +21,8 @@ public class ShhhMuteDetectorTests
     private readonly ShhhMuteDetector _detector;
     private readonly TrackedFace _face = new()
     {
-        BoundingBox = new Rect2f(500, 200, 200, 260),
-        MouthCenter = new Point2f(MouthX, MouthY),
+        BoundingBox = new RectangleF(500, 200, 200, 260),
+        MouthCenter = new Vector2(MouthX, MouthY),
         MouthRadius = 50
     };
 

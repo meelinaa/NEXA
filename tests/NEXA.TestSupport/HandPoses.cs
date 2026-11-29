@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.TestSupport;
 
@@ -139,7 +139,7 @@ public static class HandPoses
         {
             double px = landmarks[i].X * width * scale;
             double py = landmarks[i].Y * scale;
-            hand.SmoothedLandmarks2D[i] = new Point2f((float)(x + px * cos - py * sin), (float)(y + px * sin + py * cos));
+            hand.SmoothedLandmarks2D[i] = new Vector2((float)(x + px * cos - py * sin), (float)(y + px * sin + py * cos));
         }
 
         hand.Gesture = HandGestureClassifier.Classify(hand);
@@ -157,7 +157,7 @@ public static class HandPoses
     /// <returns>The hand with the gesture that the real classifier recognizes.</returns>
     public static TrackedHand CreateAtFingertip(HandPose pose, float x, float y, float size = 100, double rotation = 0)
     {
-        Point2f fingertip = Create(pose, 0, 0, size, rotation).SmoothedLandmarks2D[8];
+        Vector2 fingertip = Create(pose, 0, 0, size, rotation).SmoothedLandmarks2D[8];
         return Create(pose, x - fingertip.X, y - fingertip.Y, size, rotation);
     }
 }

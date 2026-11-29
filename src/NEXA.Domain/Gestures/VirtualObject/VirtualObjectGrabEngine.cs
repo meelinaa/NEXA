@@ -1,6 +1,6 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.VirtualObject;
 
@@ -36,7 +36,7 @@ public class VirtualObjectGrabEngine
     /// <param name="frameHeight">Camera frame height in pixels.</param>
     public void UpdateGrab(
         TestObject target,
-        Point2f palmCenter,
+        Vector2 palmCenter,
         HandGesture gesture,
         int frameWidth,
         int frameHeight)

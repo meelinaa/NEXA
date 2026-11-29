@@ -1,6 +1,6 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Timing;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.ShhhMute;
 
@@ -56,7 +56,7 @@ public class ShhhMuteState(TimeProvider time)
     /// <summary>
     /// 2D coordinates of the mouth center during the most recent frame.
     /// </summary>
-    public Point2f LastMouthCenter { get; internal set; }
+    public Vector2 LastMouthCenter { get; internal set; }
 
     /// <summary>
     /// Resets the proximity hold timer.

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using NEXA.Application.Configuration;
-using NEXA.Domain.Tracking.Detection;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Infrastructure.Vision.Detection;
 using NEXA.Infrastructure.Vision.Onnx;

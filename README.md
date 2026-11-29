@@ -117,13 +117,14 @@ graph TD
 NEXA/
 ├── NEXA.slnx
 ├── src/
-│   ├── NEXA.Domain/             # Core: no references to other NEXA projects
-│   │   ├── Abstractions/        # Ports (IInputSink, IAudioSink, IFrameSource, ...) and gesture contracts
+│   ├── NEXA.Domain/             # Core: only uses .NET, no packages and no other NEXA projects
+│   │   ├── Abstractions/        # Ports that gestures need (IInputSink, IAudioSink, IScreenshotSink, ...)
 │   │   ├── Filter/              # 1€-filter signal smoothing
 │   │   ├── Gestures/            # Arbitration/ + one folder per feature (detector, state)
-│   │   ├── Timing/              # Timer based on TimeProvider
-│   │   └── Tracking/            # Detection, Face and Hand tracking models
+│   │   ├── Timing/              # Timers based on TimeProvider
+│   │   └── Tracking/            # Face and hand models, hand shapes and poses
 │   ├── NEXA.Application/        # Configuration, gesture coordinator, emergency stop, frame grabber
+│   │   └── Abstractions/        # Ports for the main loop (IFrameSource, IVisionPipeline, IDisplaySink, ...)
 │   ├── NEXA.Infrastructure/     # Adapters (Capture with Phone/, Display, Input, Win32 Output) and ONNX Vision
 │   ├── NEXA.Presentation/       # Gestures/ (controller, renderer per feature) and Overlays/
 │   └── NEXA/                    # Host: Program, Startup, DependencyInjection, Engine, models
@@ -138,7 +139,7 @@ NEXA/
 `NEXA.Presentation` and `NEXA.Infrastructure` do not reference each other. Both depend only on `NEXA.Application` and `NEXA.Domain`, and `NEXA.Application` depends only on `NEXA.Domain`. The host `NEXA` connects all layers. Namespaces match the folder structure, and the feature folders use the same names in `NEXA.Domain/Gestures` and `NEXA.Presentation/Gestures`.
 
 ### Architectural Principles
-1. **Hexagonal Domain (`NEXA.Domain`):** Contains filters, regression, hand tracking, gesture state machines and the ports. It does not reference any other NEXA project. Its only external dependency is OpenCvSharp, mainly for types such as points and rectangles.
+1. **Hexagonal Domain (`NEXA.Domain`):** Contains filters, regression, hand tracking, gesture state machines and the ports for Windows actions. It only uses .NET, for example `Vector2` and `Rectangle`. Windows handles are hidden behind `WindowId`. `NEXA.Application` only uses OpenCV's image type, without processing the images. Architecture tests check these rules and the dependencies between the layers.
 2. **Vertical Slices:** Most features (e.g. `Volume`, `Scroll`, `WindowGrab`, `HearNoEvil`) have a detector and a state class in `NEXA.Domain/Gestures/<Feature>`, and a controller and a renderer in `NEXA.Presentation/Gestures/<Feature>`.
 3. **Central Gesture Coordination (`GestureCoordinator`):** Controllers only contain their own logic. The coordinator decides which gesture may run, based on a fixed order and four priorities: one hand, pointer, two hands and exclusive. It calls `Suspend()` on blocked gestures, which discards everything in progress. Cooldowns keep running. It also checks the emergency stop before every gesture.
 4. **Controllable Time:** Gestures measure time with `TimeProvider`. Tests can therefore simulate several seconds in a fraction of a second, without waiting.

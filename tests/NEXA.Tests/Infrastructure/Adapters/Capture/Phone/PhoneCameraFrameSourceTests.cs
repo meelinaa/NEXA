@@ -4,7 +4,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using NEXA.Infrastructure.Adapters.Capture.Phone;
 using OpenCvSharp;
 using Xunit;

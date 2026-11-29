@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Microsoft.Extensions.Time.Testing;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Gestures;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Arbitration;

@@ -1,8 +1,10 @@
+using NEXA.Application.Abstractions;
 using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.VirtualObject;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.VirtualObject;
@@ -84,11 +86,8 @@ public class VirtualObjectController : IHudStatusProvider, IGestureController
             return;
         }
 
-        Point2f[] lm = hand.SmoothedLandmarks2D;
-        Point2f palmCenter = lm[9];
-
         // 1. Evaluate Grab interaction (clenched fist with required hold duration)
-        _grabEngine.UpdateGrab(TargetObject, palmCenter, hand.Gesture, frameWidth, frameHeight);
+        _grabEngine.UpdateGrab(TargetObject, hand.SmoothedLandmarks2D[9], hand.Gesture, frameWidth, frameHeight);
 
         // 2. Evaluate Zoom interaction via shared WindowResizeDetector
         if (!_grabEngine.State.Active)

@@ -1,9 +1,10 @@
 using System;
+using System.Drawing;
+using System.Numerics;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Filter;
 using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.WindowGrab;
 
@@ -82,9 +83,9 @@ public class WindowGrabDetector
     /// <param name="hand">The tracked hand instance.</param>
     /// <param name="frameWidth">Camera frame width in pixels.</param>
     /// <param name="frameHeight">Camera frame height in pixels.</param>
-    /// <param name="inputSink">The output adapter used to query native OS window handles and geometry.</param>
-    /// <returns>A tuple containing (isGrabbed, targetHwnd, targetX, targetY).</returns>
-    public (bool isGrabbed, IntPtr targetHwnd, int targetX, int targetY) Update(
+    /// <param name="inputSink">The output adapter used to find and move windows.</param>
+    /// <returns>The grabbed window and its new position, or <c>null</c> if no window is grabbed.</returns>
+    public (WindowId Window, int X, int Y)? Update(
         TrackedHand? hand,
         int frameWidth,
         int frameHeight,
@@ -93,7 +94,7 @@ public class WindowGrabDetector
         if (!Enabled)
         {
             Reset();
-            return (false, IntPtr.Zero, 0, 0);
+            return null;
         }
 
         double timestamp = _clock.Elapsed.TotalSeconds;
@@ -110,19 +111,19 @@ public class WindowGrabDetector
                 if (State.ReleaseTimer.Elapsed >= WindowGrabState.ReleaseTolerance)
                 {
                     Reset();
-                    return (false, IntPtr.Zero, 0, 0);
+                    return null;
                 }
 
-                return (true, State.TargetHwnd, State.CurrentTargetX, State.CurrentTargetY);
+                return GetTarget();
             }
 
             ResetHold();
-            return (false, IntPtr.Zero, 0, 0);
+            return null;
         }
 
         // Hand is actively making a fist
         State.ReleaseTimer.Reset();
-        Point2f palmCenter = hand!.SmoothedLandmarks2D[9];
+        Vector2 palmCenter = hand!.SmoothedLandmarks2D[9];
         State.LastPalmCenter = palmCenter;
 
         (double screenX, double screenY) = _coordinateMapper.MapToScreen(palmCenter.X, palmCenter.Y, frameWidth, frameHeight);
@@ -140,11 +141,10 @@ public class WindowGrabDetector
 
             if (State.HoldDurationSeconds >= State.RequiredHoldSeconds)
             {
-                IntPtr hwnd = inputSink.GetWindowAt(currentHandX, currentHandY);
-                if (hwnd != IntPtr.Zero && inputSink.GetWindowBounds(hwnd, out int _, out int _, out int _, out int _, out string title))
+                if (inputSink.GetWindowAt(currentHandX, currentHandY) is { } window && inputSink.GetWindowTitle(window) is { } title)
                 {
                     State.IsGrabbed = true;
-                    State.TargetHwnd = hwnd;
+                    State.TargetWindow = window;
                     State.CachedWindowTitle = title;
 
                     int grabW = ScreenWidth / 2;
@@ -154,9 +154,8 @@ public class WindowGrabDetector
                     int grabX = Math.Clamp(currentHandX - grabW / 2, 0, maxAllowedX);
                     int grabY = Math.Clamp(currentHandY - 25, 0, maxAllowedY);
 
-                    inputSink.SetWindowRect(hwnd, grabX, grabY, grabW, grabH);
-
-                    State.InitialWindowBounds = new Rect(grabX, grabY, grabW, grabH);
+                    State.InitialWindowBounds = new Rectangle(grabX, grabY, grabW, grabH);
+                    inputSink.SetWindowArea(window, State.InitialWindowBounds);
                     State.WindowSize = new Size(grabW, grabH);
                     State.CurrentBounds = State.InitialWindowBounds;
                     State.InitialHandScreenX = currentHandX;
@@ -166,7 +165,7 @@ public class WindowGrabDetector
                     State.ActiveSnap = WindowSnapType.None;
 
                     _smoother.Reset();
-                    _smoother.Filter(new Point2f(grabX, grabY), timestamp);
+                    _smoother.Filter(new Vector2(grabX, grabY), timestamp);
                 }
                 else
                 {
@@ -200,27 +199,32 @@ public class WindowGrabDetector
             if (shouldReanchor)
             {
                 _smoother.Reset();
-                _smoother.Filter(new Point2f(reanchoredX, reanchoredY), timestamp);
+                _smoother.Filter(new Vector2(reanchoredX, reanchoredY), timestamp);
             }
 
             if (State.IsSnapped)
             {
                 State.CurrentTargetX = State.SnapBounds.X;
                 State.CurrentTargetY = State.SnapBounds.Y;
-                return (true, State.TargetHwnd, State.CurrentTargetX, State.CurrentTargetY);
+                return GetTarget();
             }
 
-            Point2f smoothed = _smoother.Filter(new Point2f((float)rawTargetX, (float)rawTargetY), timestamp);
+            Vector2 smoothed = _smoother.Filter(new Vector2((float)rawTargetX, (float)rawTargetY), timestamp);
             int smoothedX = (int)Math.Round(smoothed.X);
             int smoothedY = (int)Math.Round(smoothed.Y);
 
             State.CurrentTargetX = smoothedX;
             State.CurrentTargetY = smoothedY;
 
-            return (true, State.TargetHwnd, State.CurrentTargetX, State.CurrentTargetY);
+            return GetTarget();
         }
 
-        return (false, IntPtr.Zero, 0, 0);
+        return null;
+    }
+
+    private (WindowId Window, int X, int Y)? GetTarget()
+    {
+        return State.TargetWindow is { } window ? (window, State.CurrentTargetX, State.CurrentTargetY) : null;
     }
 
     // Only a fist can grab a window. It may then open a little, because a fast movement is hard to recognize.
@@ -245,12 +249,12 @@ public class WindowGrabDetector
     public void Reset()
     {
         State.IsGrabbed = false;
-        State.TargetHwnd = IntPtr.Zero;
+        State.TargetWindow = null;
         State.CachedWindowTitle = string.Empty;
-        State.InitialWindowBounds = new Rect();
+        State.InitialWindowBounds = new Rectangle();
         State.WindowSize = new Size();
-        State.CurrentBounds = new Rect();
-        State.SnapBounds = new Rect();
+        State.CurrentBounds = new Rectangle();
+        State.SnapBounds = new Rectangle();
         State.ActiveSnap = WindowSnapType.None;
         State.InitialHandScreenX = 0;
         State.InitialHandScreenY = 0;

@@ -1,9 +1,9 @@
 using System;
+using System.Drawing;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -32,7 +32,7 @@ public class WindowGrabDetectorTests
 
         Update(TimeSpan.FromSeconds(0.2), HandPose.Fist);
         Assert.True(_detector.State.IsGrabbed);
-        Assert.NotEqual(IntPtr.Zero, _detector.State.TargetHwnd);
+        Assert.NotNull(_detector.State.TargetWindow);
         Assert.Equal(new Size(960, 540), _detector.State.WindowSize);
         Assert.Equal(_detector.State.InitialWindowBounds, _detector.State.CurrentBounds);
     }
@@ -80,7 +80,7 @@ public class WindowGrabDetectorTests
 
         Assert.False(_detector.State.IsGrabbed);
         Assert.Equal(0.0, _detector.State.HoldDurationSeconds);
-        Assert.Equal(IntPtr.Zero, _detector.State.TargetHwnd);
+        Assert.Null(_detector.State.TargetWindow);
     }
 
     // During fast movements, a fist can look half-closed for a longer time. Relaxed hands are often half-closed,

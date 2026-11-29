@@ -61,7 +61,7 @@ public class TwoHandGestureDetector
     /// Evaluates tracked hands for the current frame to detect Play/Pause, Screenshot, Maximize, or Minimize gestures.
     /// </summary>
     /// <param name="hands">The list of active tracked hands.</param>
-    /// <param name="inputSink">The output adapter holding the focused window handle.</param>
+    /// <param name="inputSink">The output adapter holding the focused window.</param>
     /// <returns>A <see cref="TwoHandGestureDecision"/> if an action was triggered; otherwise, <c>null</c>.</returns>
     public TwoHandGestureDecision? Update(List<TrackedHand>? hands, IInputSink inputSink)
     {
@@ -83,7 +83,7 @@ public class TwoHandGestureDetector
         {
             ResetTouchState();
             State.DownwardHistory.Clear();
-            return new TwoHandGestureDecision(TwoHandAction.PlayPause, IntPtr.Zero);
+            return new TwoHandGestureDecision(TwoHandAction.PlayPause);
         }
 
         // 2. Gesture: Camera-Frame Screenshot (Dual "L" Hands + 2.0s Hold)
@@ -91,7 +91,7 @@ public class TwoHandGestureDetector
         {
             ResetTouchState();
             State.DownwardHistory.Clear();
-            return new TwoHandGestureDecision(TwoHandAction.Screenshot, IntPtr.Zero);
+            return new TwoHandGestureDecision(TwoHandAction.Screenshot);
         }
 
         // Gating for window actions (Maximize / Minimize)
@@ -102,8 +102,7 @@ public class TwoHandGestureDetector
             return null;
         }
 
-        IntPtr targetHwnd = inputSink.LastFocusedHwnd;
-        if (targetHwnd == IntPtr.Zero)
+        if (inputSink.LastFocusedWindow is not { } window)
         {
             return null;
         }
@@ -112,14 +111,14 @@ public class TwoHandGestureDetector
         if (_maximizeDetector.Update(hand1, hand2, State, avgPalmSize))
         {
             State.DownwardHistory.Clear();
-            return new TwoHandGestureDecision(TwoHandAction.Maximize, targetHwnd);
+            return new TwoHandGestureDecision(TwoHandAction.Maximize, window);
         }
 
         // 4. Gesture: Minimize (Dual Synchronous Fast Downward Swipe)
         if (_minimizeDetector.Update(hand1, hand2, State, avgPalmSize))
         {
             ResetTouchState();
-            return new TwoHandGestureDecision(TwoHandAction.Minimize, targetHwnd);
+            return new TwoHandGestureDecision(TwoHandAction.Minimize, window);
         }
 
         return null;

@@ -1,8 +1,8 @@
 using System;
 using System.IO;
 using System.Threading;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
-using NEXA.Domain.Abstractions;
 using NEXA.Domain.Timing;
 using OpenCvSharp;
 using Serilog;

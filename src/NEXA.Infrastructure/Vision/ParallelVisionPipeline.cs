@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Infrastructure.Vision.Face;

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using NEXA.Domain.Timing;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.MonitorThrow;
 
@@ -56,5 +56,5 @@ public class MonitorThrowState(TimeProvider time)
     /// <summary>
     /// 2D image coordinates of the palm center where the throw animation originates.
     /// </summary>
-    public Point2f LastSwipeCenter { get; internal set; }
+    public Vector2 LastSwipeCenter { get; internal set; }
 }

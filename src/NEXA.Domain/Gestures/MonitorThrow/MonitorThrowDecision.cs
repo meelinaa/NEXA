@@ -1,4 +1,4 @@
-using System;
+using NEXA.Domain.Abstractions;
 
 namespace NEXA.Domain.Gestures.MonitorThrow;
 
@@ -15,5 +15,5 @@ namespace NEXA.Domain.Gestures.MonitorThrow;
 /// </para>
 /// </summary>
 /// <param name="Direction">The target transfer direction (Left or Right).</param>
-/// <param name="TargetHwnd">The window handle to transfer.</param>
-public record MonitorThrowDecision(MonitorThrowDirection Direction, IntPtr TargetHwnd);
+/// <param name="Window">The window to transfer.</param>
+public record MonitorThrowDecision(MonitorThrowDirection Direction, WindowId Window);

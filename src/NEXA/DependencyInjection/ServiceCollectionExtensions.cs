@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Extensions.DependencyInjection;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
 using NEXA.Application.Gestures;
 using NEXA.Domain.Abstractions;

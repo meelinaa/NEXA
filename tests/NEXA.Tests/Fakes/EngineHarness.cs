@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
 using NEXA.DependencyInjection;
 using NEXA.Domain.Abstractions;

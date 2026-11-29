@@ -1,6 +1,8 @@
 using System;
+using System.Drawing;
+using System.Numerics;
+using NEXA.Domain.Abstractions;
 using NEXA.Domain.Timing;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.WindowGrab;
 
@@ -13,7 +15,7 @@ namespace NEXA.Domain.Gestures.WindowGrab;
 /// <b>What it does:</b>
 /// <list type="bullet">
 /// <item><description>Tracks continuous fist hold duration toward the 2.0s engagement threshold.</description></item>
-/// <item><description>Holds the captured window handle (HWND), cached window title, and initial desktop bounds.</description></item>
+/// <item><description>Holds the grabbed window, its title, and its initial desktop bounds.</description></item>
 /// <item><description>Maintains initial and current hand screen coordinates for delta translation calculations.</description></item>
 /// <item><description>Tracks edge docking state (Snap Left, Snap Right, Snap Top), lock timer (300ms), and the window size to restore.</description></item>
 /// <item><description>Provides a 120ms time-based release debounce to prevent accidental dropouts during camera tracking flutter.</description></item>
@@ -45,9 +47,9 @@ public class WindowGrabState(TimeProvider time)
     public double RequiredHoldSeconds { get; internal set; } = 2.0;
 
     /// <summary>
-    /// The native window handle (HWND) of the currently grabbed window.
+    /// The grabbed window, or <c>null</c> if there is none.
     /// </summary>
-    public IntPtr TargetHwnd { get; internal set; } = IntPtr.Zero;
+    public WindowId? TargetWindow { get; internal set; }
 
     /// <summary>
     /// The cached title text of the grabbed window, queried strictly once on grab start.
@@ -57,7 +59,7 @@ public class WindowGrabState(TimeProvider time)
     /// <summary>
     /// The initial desktop rectangle (X, Y, Width, Height) of the window when the grab engaged.
     /// </summary>
-    public Rect InitialWindowBounds { get; internal set; }
+    public Rectangle InitialWindowBounds { get; internal set; }
 
     /// <summary>
     /// The current size of the undocked window. Resizing changes it, but <see cref="InitialWindowBounds"/> stays the same.
@@ -67,7 +69,7 @@ public class WindowGrabState(TimeProvider time)
     /// <summary>
     /// The position and size the window currently has on the desktop, including docking and resizing.
     /// </summary>
-    public Rect CurrentBounds { get; internal set; }
+    public Rectangle CurrentBounds { get; internal set; }
 
     /// <summary>
     /// The initial horizontal desktop screen coordinate of the hand when the grab engaged.
@@ -102,12 +104,12 @@ public class WindowGrabState(TimeProvider time)
     /// <summary>
     /// The computed desktop boundary rectangle applied during the active snap state.
     /// </summary>
-    public Rect SnapBounds { get; internal set; }
+    public Rectangle SnapBounds { get; internal set; }
 
     /// <summary>
     /// Most recent 2D palm center position recorded during tracking.
     /// </summary>
-    public Point2f LastPalmCenter { get; internal set; }
+    public Vector2 LastPalmCenter { get; internal set; }
 
     /// <summary>
     /// Measures how long the fist has been held without interruption.

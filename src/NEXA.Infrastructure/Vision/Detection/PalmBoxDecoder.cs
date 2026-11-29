@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using NEXA.Domain.Tracking.Detection;
 using OpenCvSharp;
 using OpenCvSharp.Dnn;
 

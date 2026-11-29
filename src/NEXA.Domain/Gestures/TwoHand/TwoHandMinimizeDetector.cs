@@ -1,6 +1,6 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.TwoHand;
 
@@ -22,8 +22,8 @@ public class TwoHandMinimizeDetector
     /// <returns><c>true</c> if a minimize gesture was triggered; otherwise, <c>false</c>.</returns>
     public bool Update(TrackedHand hand1, TrackedHand hand2, TwoHandGestureState state, double avgPalmSize)
     {
-        Point2f palm1 = hand1.SmoothedLandmarks2D[9];
-        Point2f palm2 = hand2.SmoothedLandmarks2D[9];
+        Vector2 palm1 = hand1.SmoothedLandmarks2D[9];
+        Vector2 palm2 = hand2.SmoothedLandmarks2D[9];
 
         TimeSpan now = state.Now;
 
@@ -36,7 +36,7 @@ public class TwoHandMinimizeDetector
 
         if (state.DownwardHistory.Count >= 3)
         {
-            (Point2f oldestHand1, Point2f oldestHand2, TimeSpan oldestTime) = state.DownwardHistory.Peek();
+            (Vector2 oldestHand1, Vector2 oldestHand2, TimeSpan oldestTime) = state.DownwardHistory.Peek();
             double timeDeltaSec = (now - oldestTime).TotalSeconds;
 
             if (timeDeltaSec is > 0.04 and <= 0.30)
@@ -51,7 +51,7 @@ public class TwoHandMinimizeDetector
                 bool isBothDownward = dy1 >= requiredDownDistance && dy2 >= requiredDownDistance;
                 bool isPrimarilyVertical = dy1 > dx1 * 1.3 && dy2 > dx2 * 1.3;
 
-                double palmCenterDist = Math.Sqrt(Math.Pow(palm1.X - palm2.X, 2) + Math.Pow(palm1.Y - palm2.Y, 2));
+                double palmCenterDist = Vector2.Distance(palm1, palm2);
                 bool isSideBySide = palmCenterDist >= avgPalmSize * 0.8 && palmCenterDist <= avgPalmSize * 4.0;
 
                 if (isBothDownward && isPrimarilyVertical && isSideBySide)
@@ -59,7 +59,7 @@ public class TwoHandMinimizeDetector
                     state.SinceLastTrigger.Restart();
                     state.LastAction = "MINIMIZE";
                     state.SinceLastFeedback.Restart();
-                    state.LastFeedbackCenter = new Point2f((palm1.X + palm2.X) / 2f, (palm1.Y + palm2.Y) / 2f);
+                    state.LastFeedbackCenter = (palm1 + palm2) / 2f;
 
                     state.DownwardHistory.Clear();
                     return true;

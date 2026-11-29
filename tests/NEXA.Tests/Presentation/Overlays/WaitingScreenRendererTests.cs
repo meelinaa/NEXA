@@ -1,4 +1,4 @@
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 using Xunit;

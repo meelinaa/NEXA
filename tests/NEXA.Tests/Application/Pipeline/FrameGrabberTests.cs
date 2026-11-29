@@ -2,8 +2,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Pipeline;
-using NEXA.Domain.Abstractions;
 using OpenCvSharp;
 using Xunit;
 

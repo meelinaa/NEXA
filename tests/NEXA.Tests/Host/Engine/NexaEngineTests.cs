@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using NEXA.Application.Abstractions;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Engine;
 using NEXA.Tests.Fakes;

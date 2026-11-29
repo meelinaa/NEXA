@@ -1,7 +1,8 @@
 using System;
+using System.Numerics;
 using Microsoft.ML.OnnxRuntime;
 using NEXA.Application.Configuration;
-using NEXA.Domain.Tracking.Detection;
+using NEXA.Infrastructure.Vision.Detection;
 using NEXA.Infrastructure.Vision.Onnx;
 using OpenCvSharp;
 
@@ -48,7 +49,7 @@ public class FaceLandmarkEstimator : IDisposable
     /// <param name="face">The Stage 1 BlazeFace detection result.</param>
     /// <param name="confidence">Output detection confidence score.</param>
     /// <returns>An array of 468 2D landmark points in original image coordinates if successful; otherwise, <c>null</c>.</returns>
-    public Point2f[]? Estimate(Mat image, BlazeFaceDetectionResult face, out float confidence)
+    public Vector2[]? Estimate(Mat image, BlazeFaceDetectionResult face, out float confidence)
     {
         confidence = 0f;
         if (image == null || image.Empty() || face == null)
@@ -105,7 +106,7 @@ public class FaceLandmarkEstimator : IDisposable
         double m11 = _invRotMat.At<double>(1, 1);
         double m12 = _invRotMat.At<double>(1, 2);
 
-        Point2f[] landmarks = new Point2f[468];
+        Vector2[] landmarks = new Vector2[468];
         for (int i = 0; i < 468; i++)
         {
             float cropX = rawLandmarks[i * 3 + 0];
@@ -114,7 +115,7 @@ public class FaceLandmarkEstimator : IDisposable
             float unwarpedX = (float)(m00 * cropX + m01 * cropY + m02);
             float unwarpedY = (float)(m10 * cropX + m11 * cropY + m12);
 
-            landmarks[i] = new Point2f(unwarpedX, unwarpedY);
+            landmarks[i] = new Vector2(unwarpedX, unwarpedY);
         }
 
         return landmarks;

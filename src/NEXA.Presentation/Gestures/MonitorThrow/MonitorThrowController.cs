@@ -1,7 +1,9 @@
+using NEXA.Application.Abstractions;
 using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.MonitorThrow;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.MonitorThrow;
@@ -70,7 +72,7 @@ public class MonitorThrowController : IHudStatusProvider, IGestureController
         MonitorThrowDecision? decision = Detector.Update(hand, _inputSink);
         if (decision != null)
         {
-            _inputSink.MoveWindowToAdjacentMonitor(decision.TargetHwnd, decision.Direction == MonitorThrowDirection.Right);
+            _inputSink.MoveWindowToAdjacentMonitor(decision.Window, decision.Direction == MonitorThrowDirection.Right);
         }
     }
 

@@ -19,7 +19,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using OpenCvSharp;
 using Serilog;
 using BadHttpRequestException = Microsoft.AspNetCore.Http.BadHttpRequestException;

@@ -1,4 +1,5 @@
-using OpenCvSharp;
+using System.Drawing;
+using System.Numerics;
 
 namespace NEXA.Domain.Tracking.Hand;
 
@@ -32,12 +33,12 @@ public class TrackedHand
     /// <summary>
     /// The 21 hand landmarks smoothed by <see cref="NEXA.Domain.Filter.OneEuroFilter"/> in 2D frame pixel coordinates.
     /// </summary>
-    public Point2f[] SmoothedLandmarks2D { get; set; } = new Point2f[21];
+    public Vector2[] SmoothedLandmarks2D { get; set; } = new Vector2[21];
 
     /// <summary>
     /// The 21 hand landmarks smoothed by <see cref="NEXA.Domain.Filter.OneEuroFilter"/> in 3D space (X, Y in pixel space, Z in depth units).
     /// </summary>
-    public Point3f[] SmoothedLandmarks3D { get; set; } = new Point3f[21];
+    public Vector3[] SmoothedLandmarks3D { get; set; } = new Vector3[21];
 
     /// <summary>
     /// The recognized pose of the hand.
@@ -68,12 +69,12 @@ public class TrackedHand
     /// <summary>
     /// The visual bounding box enclosing the hand.
     /// </summary>
-    public Rect2f BoundingBox => RawResult.BoundingBox;
+    public RectangleF BoundingBox => RawResult.BoundingBox;
 
     /// <summary>
     /// Gets the estimated 2D pixel coordinate of the palm center (middle knuckle joint index 9).
     /// </summary>
-    public Point2f PalmCenter => SmoothedLandmarks2D.Length > 9 ? SmoothedLandmarks2D[9] : default;
+    public Vector2 PalmCenter => SmoothedLandmarks2D.Length > 9 ? SmoothedLandmarks2D[9] : default;
 
     /// <summary>
     /// Computes the 2D Euclidean pixel distance between two smoothed landmark joints.
@@ -83,10 +84,6 @@ public class TrackedHand
     /// <returns>The straight-line distance in pixels: <c>sqrt((x1-x2)^2 + (y1-y2)^2)</c>.</returns>
     public double Distance(int idx1, int idx2)
     {
-        Point2f p1 = SmoothedLandmarks2D[idx1];
-        Point2f p2 = SmoothedLandmarks2D[idx2];
-        float dx = p1.X - p2.X;
-        float dy = p1.Y - p2.Y;
-        return Math.Sqrt(dx * dx + dy * dy);
+        return Vector2.Distance(SmoothedLandmarks2D[idx1], SmoothedLandmarks2D[idx2]);
     }
 }

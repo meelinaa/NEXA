@@ -1,8 +1,8 @@
 using System;
 using System.Linq;
+using System.Numerics;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Tracking;
@@ -66,8 +66,8 @@ public class HandGestureClassifierTests
 
         for (int i = 0; i < hand.SmoothedLandmarks2D.Length; i++)
         {
-            Point2f point = hand.SmoothedLandmarks2D[i];
-            hand.SmoothedLandmarks2D[i] = new Point2f(1280 - point.X, point.Y);
+            Vector2 point = hand.SmoothedLandmarks2D[i];
+            hand.SmoothedLandmarks2D[i] = new Vector2(1280 - point.X, point.Y);
         }
 
         Assert.Equal(expected, HandGestureClassifier.Classify(hand));
@@ -132,9 +132,9 @@ public class HandGestureClassifierTests
     public void TouchingFingertips_WithOtherFingersExtended_AreAPinch()
     {
         TrackedHand hand = HandPoses.Create(HandPose.Open, 0, 0);
-        hand.SmoothedLandmarks2D[6] = new Point2f(-50, -30);
-        hand.SmoothedLandmarks2D[7] = new Point2f(-68, -25);
-        hand.SmoothedLandmarks2D[8] = new Point2f(-85, -8);
+        hand.SmoothedLandmarks2D[6] = new Vector2(-50, -30);
+        hand.SmoothedLandmarks2D[7] = new Vector2(-68, -25);
+        hand.SmoothedLandmarks2D[8] = new Vector2(-85, -8);
 
         Assert.Equal(HandGesture.Pinch, HandGestureClassifier.Classify(hand));
     }
@@ -143,8 +143,8 @@ public class HandGestureClassifierTests
     public void TouchingFingertips_WithOtherFingersFolded_AreAClosedPinch()
     {
         TrackedHand hand = HandPoses.Create(HandPose.L);
-        Point2f indexTip = hand.SmoothedLandmarks2D[8];
-        hand.SmoothedLandmarks2D[4] = new Point2f(indexTip.X - 10, indexTip.Y + 12);
+        Vector2 indexTip = hand.SmoothedLandmarks2D[8];
+        hand.SmoothedLandmarks2D[4] = new Vector2(indexTip.X - 10, indexTip.Y + 12);
 
         Assert.Equal(HandGesture.PinchClosed, HandGestureClassifier.Classify(hand));
     }
@@ -203,13 +203,13 @@ public class HandGestureClassifierTests
     private static void Rotate(TrackedHand hand, int[] finger, double degrees)
     {
         (double sin, double cos) = Math.SinCos(degrees * Math.PI / 180);
-        Point2f knuckle = hand.SmoothedLandmarks2D[finger[0]];
+        Vector2 knuckle = hand.SmoothedLandmarks2D[finger[0]];
 
         foreach (int joint in finger[1..])
         {
             double x = hand.SmoothedLandmarks2D[joint].X - knuckle.X;
             double y = hand.SmoothedLandmarks2D[joint].Y - knuckle.Y;
-            hand.SmoothedLandmarks2D[joint] = new Point2f((float)(knuckle.X + x * cos - y * sin), (float)(knuckle.Y + x * sin + y * cos));
+            hand.SmoothedLandmarks2D[joint] = new Vector2((float)(knuckle.X + x * cos - y * sin), (float)(knuckle.Y + x * sin + y * cos));
         }
     }
 }

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using OpenCvSharp;
 
 namespace NEXA.Tests.Fakes;

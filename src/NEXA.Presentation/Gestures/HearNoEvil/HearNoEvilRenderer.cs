@@ -36,8 +36,8 @@ public class HearNoEvilRenderer
             int sweepAngle = (int)(state.HoldProgress * 360);
             Scalar chargeColor = new(0, 140, 255); // Vibrant Amber / Orange
 
-            Point leftEarPt = new((int)Math.Round(face.LeftEar.X), (int)Math.Round(face.LeftEar.Y));
-            Point rightEarPt = new((int)Math.Round(face.RightEar.X), (int)Math.Round(face.RightEar.Y));
+            Point leftEarPt = face.LeftEar.ToPixel();
+            Point rightEarPt = face.RightEar.ToPixel();
             int earR = (int)Math.Round(face.EarRadius > 10f ? face.EarRadius * 0.75 : 45.0);
 
             Cv2.Ellipse(frame, leftEarPt, new Size(earR, earR), -90, 0, sweepAngle, chargeColor, 3, LineTypes.AntiAlias);

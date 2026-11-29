@@ -1,5 +1,5 @@
 using System;
-using OpenCvSharp;
+using System.Drawing;
 
 namespace NEXA.Domain.Gestures.WindowGrab;
 
@@ -90,51 +90,51 @@ public class WindowSnapEngine
             if (isNearTop && isNearLeft)
             {
                 state.ActiveSnap = WindowSnapType.TopLeftCorner;
-                state.SnapBounds = new Rect(0, 0, ScreenWidth / 2, ScreenHeight / 2);
+                state.SnapBounds = new Rectangle(0, 0, ScreenWidth / 2, ScreenHeight / 2);
                 state.SnapLockTimer.Restart();
             }
             else if (isNearTop && isNearRight)
             {
                 state.ActiveSnap = WindowSnapType.TopRightCorner;
-                state.SnapBounds = new Rect(ScreenWidth / 2, 0, ScreenWidth / 2, ScreenHeight / 2);
+                state.SnapBounds = new Rectangle(ScreenWidth / 2, 0, ScreenWidth / 2, ScreenHeight / 2);
                 state.SnapLockTimer.Restart();
             }
             else if (isNearBottom && isNearLeft)
             {
                 state.ActiveSnap = WindowSnapType.BottomLeftCorner;
-                state.SnapBounds = new Rect(0, ScreenHeight / 2, ScreenWidth / 2, ScreenHeight / 2);
+                state.SnapBounds = new Rectangle(0, ScreenHeight / 2, ScreenWidth / 2, ScreenHeight / 2);
                 state.SnapLockTimer.Restart();
             }
             else if (isNearBottom && isNearRight)
             {
                 state.ActiveSnap = WindowSnapType.BottomRightCorner;
-                state.SnapBounds = new Rect(ScreenWidth / 2, ScreenHeight / 2, ScreenWidth / 2, ScreenHeight / 2);
+                state.SnapBounds = new Rectangle(ScreenWidth / 2, ScreenHeight / 2, ScreenWidth / 2, ScreenHeight / 2);
                 state.SnapLockTimer.Restart();
             }
             // 2. Check Vertical Halves (50% Width x 100% Height)
             else if (isNearLeft)
             {
                 state.ActiveSnap = WindowSnapType.LeftHalf;
-                state.SnapBounds = new Rect(0, 0, ScreenWidth / 2, ScreenHeight);
+                state.SnapBounds = new Rectangle(0, 0, ScreenWidth / 2, ScreenHeight);
                 state.SnapLockTimer.Restart();
             }
             else if (isNearRight)
             {
                 state.ActiveSnap = WindowSnapType.RightHalf;
-                state.SnapBounds = new Rect(ScreenWidth / 2, 0, ScreenWidth / 2, ScreenHeight);
+                state.SnapBounds = new Rectangle(ScreenWidth / 2, 0, ScreenWidth / 2, ScreenHeight);
                 state.SnapLockTimer.Restart();
             }
             // 3. Check Horizontal Halves (100% Width x 50% Height)
             else if (isNearTop)
             {
                 state.ActiveSnap = WindowSnapType.TopHalf;
-                state.SnapBounds = new Rect(0, 0, ScreenWidth, ScreenHeight / 2);
+                state.SnapBounds = new Rectangle(0, 0, ScreenWidth, ScreenHeight / 2);
                 state.SnapLockTimer.Restart();
             }
             else if (isNearBottom)
             {
                 state.ActiveSnap = WindowSnapType.BottomHalf;
-                state.SnapBounds = new Rect(0, ScreenHeight / 2, ScreenWidth, ScreenHeight / 2);
+                state.SnapBounds = new Rectangle(0, ScreenHeight / 2, ScreenWidth, ScreenHeight / 2);
                 state.SnapLockTimer.Restart();
             }
         }
@@ -186,7 +186,7 @@ public class WindowSnapEngine
                     int restoredX = Math.Clamp(currentHandX - restoredW / 2, 0, maxAllowedX);
                     int restoredY = Math.Clamp(currentHandY - 25, 0, maxAllowedY);
 
-                    state.InitialWindowBounds = new Rect(restoredX, restoredY, restoredW, restoredH);
+                    state.InitialWindowBounds = new Rectangle(restoredX, restoredY, restoredW, restoredH);
                     state.InitialHandScreenX = currentHandX;
                     state.InitialHandScreenY = currentHandY;
 

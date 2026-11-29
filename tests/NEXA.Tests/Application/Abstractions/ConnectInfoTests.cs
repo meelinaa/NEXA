@@ -1,7 +1,7 @@
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using Xunit;
 
-namespace NEXA.Domain.Tests.Abstractions;
+namespace NEXA.Tests.Application.Abstractions;
 
 /// <summary>
 /// Unit tests for <see cref="ConnectInfo"/>.

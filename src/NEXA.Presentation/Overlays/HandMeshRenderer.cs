@@ -1,5 +1,7 @@
+using System.Numerics;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
+using RectangleF = System.Drawing.RectangleF;
 
 namespace NEXA.Presentation.Overlays;
 
@@ -71,13 +73,13 @@ public class HandMeshRenderer
 
         foreach (TrackedHand hand in hands)
         {
-            Point2f[] pts = hand.SmoothedLandmarks2D;
+            Vector2[] pts = hand.SmoothedLandmarks2D;
 
             // 1. Draw crisp glowing bone connection lines (neon green with bright core)
             foreach ((int start, int end) in BoneConnections)
             {
-                Point p1 = new((int)Math.Round(pts[start].X), (int)Math.Round(pts[start].Y));
-                Point p2 = new((int)Math.Round(pts[end].X), (int)Math.Round(pts[end].Y));
+                Point p1 = pts[start].ToPixel();
+                Point p2 = pts[end].ToPixel();
 
                 // Outer thick glowing line
                 Cv2.Line(frame, p1, p2, new Scalar(0, 255, 120), 3, LineTypes.AntiAlias);
@@ -90,7 +92,7 @@ public class HandMeshRenderer
             {
                 for (int i = 0; i < pts.Length; i++)
                 {
-                    Point pt = new((int)Math.Round(pts[i].X), (int)Math.Round(pts[i].Y));
+                    Point pt = pts[i].ToPixel();
 
                     if (Array.IndexOf(FingertipIds, i) >= 0)
                     {
@@ -124,7 +126,7 @@ public class HandMeshRenderer
     /// </summary>
     private static void DrawBoundingBoxAndHUD(Mat frame, TrackedHand hand)
     {
-        Rect2f box = hand.BoundingBox;
+        RectangleF box = hand.BoundingBox;
         int x = (int)Math.Max(0, box.X);
         int y = (int)Math.Max(0, box.Y);
         int w = (int)Math.Min(frame.Width - x, box.Width);

@@ -1,6 +1,6 @@
 using OpenCvSharp;
 
-namespace NEXA.Domain.Tracking.Detection;
+namespace NEXA.Infrastructure.Vision.Detection;
 
 /// <summary>
 /// Data structure representing the output of the Stage 1 Palm Detection model.

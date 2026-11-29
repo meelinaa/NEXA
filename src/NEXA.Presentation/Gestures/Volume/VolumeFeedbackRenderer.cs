@@ -1,5 +1,6 @@
 using System;
 using NEXA.Domain.Gestures.Volume;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.Volume;
@@ -24,7 +25,7 @@ public class VolumeFeedbackRenderer
             return;
         }
 
-        Point center = new((int)Math.Round(state.DialCenter.X), (int)Math.Round(state.DialCenter.Y));
+        Point center = state.DialCenter.ToPixel();
         int radius = 46;
 
         // 1. Background Arc Track (Dark Slate)
@@ -41,7 +42,7 @@ public class VolumeFeedbackRenderer
         Cv2.Ellipse(frame, center, new Size(radius, radius), -90, 0, sweepAngle, volColor, 5, LineTypes.AntiAlias);
 
         // 3. Rotary Pointer Line toward Index Tip
-        Point indexPt = new((int)Math.Round(state.IndexTip.X), (int)Math.Round(state.IndexTip.Y));
+        Point indexPt = state.IndexTip.ToPixel();
         Cv2.Line(frame, center, indexPt, new Scalar(255, 255, 255), 2, LineTypes.AntiAlias);
         Cv2.Circle(frame, indexPt, 5, volColor, -1, LineTypes.AntiAlias);
 

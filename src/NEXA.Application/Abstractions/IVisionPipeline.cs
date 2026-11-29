@@ -1,6 +1,6 @@
 using OpenCvSharp;
 
-namespace NEXA.Domain.Abstractions;
+namespace NEXA.Application.Abstractions;
 
 /// <summary>
 /// Recognizes the hands and the face in a frame. The main loop only knows this interface,

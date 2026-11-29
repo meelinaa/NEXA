@@ -1,10 +1,12 @@
 using System;
+using System.Numerics;
 using Microsoft.ML.OnnxRuntime;
 using NEXA.Application.Configuration;
-using NEXA.Domain.Tracking.Detection;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.Infrastructure.Vision.Detection;
 using NEXA.Infrastructure.Vision.Onnx;
 using OpenCvSharp;
+using RectangleF = System.Drawing.RectangleF;
 
 namespace NEXA.Infrastructure.Vision.Hand;
 
@@ -165,8 +167,8 @@ public class HandLandmarkEstimator : IDisposable
             float finalX = rotX + origCenterX + padBias.X;
             float finalY = rotY + origCenterY + padBias.Y;
 
-            result.Landmarks[i] = new Point3f(finalX, finalY, rawZ);
-            result.Landmarks2D[i] = new Point2f(finalX, finalY);
+            result.Landmarks[i] = new Vector3(finalX, finalY, rawZ);
+            result.Landmarks2D[i] = new Vector2(finalX, finalY);
 
             if (finalX < bMinX) bMinX = finalX;
             if (finalY < bMinY) bMinY = finalY;
@@ -182,7 +184,7 @@ public class HandLandmarkEstimator : IDisposable
         float nbw = bw * HandBoxEnlarge;
         float nbh = bh * HandBoxEnlarge;
 
-        result.BoundingBox = new Rect2f(bcx - nbw / 2.0f, bcy - nbh / 2.0f, nbw, nbh);
+        result.BoundingBox = new RectangleF(bcx - nbw / 2.0f, bcy - nbh / 2.0f, nbw, nbh);
         return result;
     }
 

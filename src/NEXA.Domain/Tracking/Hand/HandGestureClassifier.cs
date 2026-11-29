@@ -1,4 +1,4 @@
-using OpenCvSharp;
+using System.Numerics;
 
 namespace NEXA.Domain.Tracking.Hand;
 
@@ -73,7 +73,7 @@ public static class HandGestureClassifier
 
     private static HandGesture GetDirection(TrackedHand hand, double palmSize)
     {
-        Point2f[] landmarks = hand.SmoothedLandmarks2D;
+        Vector2[] landmarks = hand.SmoothedLandmarks2D;
         float wrist = landmarks[0].Y;
         float middleTip = landmarks[12].Y;
         float middleBase = landmarks[9].Y;

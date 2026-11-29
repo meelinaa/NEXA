@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
 using NEXA.Application.Gestures;
 using NEXA.DependencyInjection;
@@ -57,7 +58,7 @@ public sealed class GestureSimulator : IDisposable
         _arbitrator = _services.GetRequiredService<IGestureArbitrator>();
         _coordinator = _services.GetRequiredService<GestureCoordinator>();
 
-        Input.LastFocusedHwnd = IntPtr.Zero; // No window has been used yet, as after starting the app
+        Input.LastFocusedWindow = null; // No window has been used yet, as after starting the app
     }
 
     /// <summary>Gets the simulated clock.</summary>

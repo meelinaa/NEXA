@@ -1,6 +1,6 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.TwoHand;
 
@@ -41,12 +41,12 @@ public class TwoHandMaximizeDetector
         if (state.IsScreenshotBlocked)
             return false;
 
-        Point2f index1 = hand1.SmoothedLandmarks2D[8];
-        Point2f index2 = hand2.SmoothedLandmarks2D[8];
+        Vector2 index1 = hand1.SmoothedLandmarks2D[8];
+        Vector2 index2 = hand2.SmoothedLandmarks2D[8];
 
         double touchDistance = avgPalmSize * TouchDistance;
 
-        if (index1.DistanceTo(index2) <= touchDistance)
+        if (Vector2.Distance(index1, index2) <= touchDistance)
         {
             // The time only starts when the fingertips move apart, so they can touch for any length of time.
             state.ConsecutiveTouchFrames++;
@@ -73,7 +73,7 @@ public class TwoHandMaximizeDetector
         state.SinceLastTrigger.Restart();
         state.LastAction = "MAXIMIZE";
         state.SinceLastFeedback.Restart();
-        state.LastFeedbackCenter = new Point2f((index1.X + index2.X) / 2f, (index1.Y + index2.Y) / 2f);
+        state.LastFeedbackCenter = (index1 + index2) / 2f;
 
         ResetTouchState(state);
         return true;

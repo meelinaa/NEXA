@@ -2,6 +2,7 @@ using System;
 using NEXA.Application.Common;
 using NEXA.Domain.Gestures.ShhhMute;
 using NEXA.Domain.Tracking.Face;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.ShhhMute;
@@ -32,7 +33,7 @@ public class ShhhMuteRenderer
         // 1. Render Charging Progress Ring when 4 fingers enter proximity
         if (face != null && enabled)
         {
-            Point mouthPt = new((int)Math.Round(face.MouthCenter.X), (int)Math.Round(face.MouthCenter.Y));
+            Point mouthPt = face.MouthCenter.ToPixel();
             int mouthR = (int)Math.Round(face.MouthRadius * 1.50);
 
             if (state.IsInProximity && state.HoldProgress > 0.05)

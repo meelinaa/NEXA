@@ -1,8 +1,8 @@
 using System;
 using System.Threading;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Gestures;
 using NEXA.Application.Pipeline;
-using NEXA.Domain.Abstractions;
 using NEXA.Domain.Timing;
 using NEXA.Presentation.Overlays;
 using OpenCvSharp;

@@ -1,6 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using NEXA.Presentation.Gestures.CircleUndo;
 using NEXA.Presentation.Gestures.HearNoEvil;
 using NEXA.Presentation.Gestures.Lock;
@@ -12,6 +12,7 @@ using NEXA.Presentation.Gestures.TwoHand;
 using NEXA.Presentation.Gestures.VirtualObject;
 using NEXA.Presentation.Gestures.Volume;
 using NEXA.Presentation.Gestures.WindowGrab;
+using NEXA.Presentation.Overlays;
 
 namespace NEXA.Engine;
 

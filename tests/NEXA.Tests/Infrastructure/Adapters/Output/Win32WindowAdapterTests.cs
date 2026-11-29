@@ -18,9 +18,9 @@ public sealed class Win32WindowAdapterTests
     private readonly Win32WindowAdapter _adapter = new();
 
     [Fact]
-    public void SetWindowRect_DoesNotWaitForTheProgram()
+    public void SetWindowArea_DoesNotWaitForTheProgram()
     {
-        WindowState window = ChangeHangingWindow(handle => _adapter.SetWindowRect(handle, 10, 20, 300, 200));
+        WindowState window = ChangeHangingWindow(handle => _adapter.SetWindowArea(handle, new System.Drawing.Rectangle(10, 20, 300, 200)));
 
         Assert.Equal(new Rect(10, 20, 300, 200), window.Bounds);
     }

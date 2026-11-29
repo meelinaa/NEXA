@@ -1,6 +1,6 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Timing;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.Lock;
 
@@ -71,7 +71,7 @@ public class LockSequenceState(TimeProvider time)
     /// <summary>
     /// 2D camera coordinates of the hand when transitioning steps (for floating HUD feedback).
     /// </summary>
-    public Point2f LastHandPos { get; internal set; }
+    public Vector2 LastHandPos { get; internal set; }
 
     /// <summary>
     /// Resets the sequence state machine back to <see cref="LockSequenceStep.Idle"/>.

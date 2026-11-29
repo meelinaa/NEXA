@@ -1,6 +1,6 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.TwoHand;
 
@@ -22,15 +22,15 @@ public class ClapPlayPauseDetector
     /// <returns><c>true</c> if a clap/prayer gesture was triggered; otherwise, <c>false</c>.</returns>
     public bool Update(TrackedHand hand1, TrackedHand hand2, TwoHandGestureState state, double avgPalmSize)
     {
-        Point2f wrist1 = hand1.SmoothedLandmarks2D[0];
-        Point2f wrist2 = hand2.SmoothedLandmarks2D[0];
-        Point2f palm1 = hand1.SmoothedLandmarks2D[9];
-        Point2f palm2 = hand2.SmoothedLandmarks2D[9];
+        Vector2 wrist1 = hand1.SmoothedLandmarks2D[0];
+        Vector2 wrist2 = hand2.SmoothedLandmarks2D[0];
+        Vector2 palm1 = hand1.SmoothedLandmarks2D[9];
+        Vector2 palm2 = hand2.SmoothedLandmarks2D[9];
 
         if (HandShape.Of(hand1).IsOpen && HandShape.Of(hand2).IsOpen)
         {
-            double distPalms = Math.Sqrt(Math.Pow(palm1.X - palm2.X, 2) + Math.Pow(palm1.Y - palm2.Y, 2));
-            double distWrists = Math.Sqrt(Math.Pow(wrist1.X - wrist2.X, 2) + Math.Pow(wrist1.Y - wrist2.Y, 2));
+            double distPalms = Vector2.Distance(palm1, palm2);
+            double distWrists = Vector2.Distance(wrist1, wrist2);
             double clapThreshold = avgPalmSize * 0.50;
 
             if (!state.IsMediaPlayPauseInCooldown && distPalms <= clapThreshold && distWrists <= avgPalmSize * 0.70)
@@ -40,7 +40,7 @@ public class ClapPlayPauseDetector
                 {
                     state.SinceLastPlayPause.Restart();
                     state.ConsecutiveClapFrames = 0;
-                    state.LastMediaFeedbackCenter = new Point2f((palm1.X + palm2.X) / 2f, (palm1.Y + palm2.Y) / 2f);
+                    state.LastMediaFeedbackCenter = (palm1 + palm2) / 2f;
                     state.LastAction = "PLAY / PAUSE";
                     state.SinceLastFeedback.Restart();
                     state.LastFeedbackCenter = state.LastMediaFeedbackCenter;

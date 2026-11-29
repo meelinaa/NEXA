@@ -1,8 +1,8 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.ShhhMute;
 
@@ -97,15 +97,15 @@ public class ShhhMuteDetector
 
     private static bool IsNearMouth(TrackedHand hand, TrackedFace face)
     {
-        Point2f index = hand.SmoothedLandmarks2D[8];
-        Point2f middle = hand.SmoothedLandmarks2D[12];
-        Point2f ring = hand.SmoothedLandmarks2D[16];
-        Point2f pinky = hand.SmoothedLandmarks2D[20];
-        Point2f center = new((index.X + middle.X + ring.X + pinky.X) / 4f, (index.Y + middle.Y + ring.Y + pinky.Y) / 4f);
+        Vector2 index = hand.SmoothedLandmarks2D[8];
+        Vector2 middle = hand.SmoothedLandmarks2D[12];
+        Vector2 ring = hand.SmoothedLandmarks2D[16];
+        Vector2 pinky = hand.SmoothedLandmarks2D[20];
+        Vector2 center = (index + middle + ring + pinky) / 4f;
 
         double distance = Math.Min(
-            center.DistanceTo(face.MouthCenter),
-            Math.Min(index.DistanceTo(face.MouthCenter), middle.DistanceTo(face.MouthCenter)));
+            Vector2.Distance(center, face.MouthCenter),
+            Math.Min(Vector2.Distance(index, face.MouthCenter), Vector2.Distance(middle, face.MouthCenter)));
 
         return distance <= face.MouthRadius * 1.55; // A comfortable margin around the mouth
     }

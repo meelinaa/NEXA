@@ -1,7 +1,7 @@
 using System;
 using OpenCvSharp;
 
-namespace NEXA.Domain.Abstractions;
+namespace NEXA.Application.Abstractions;
 
 /// <summary>
 /// A source of video frames, such as a webcam, a network stream or a phone.

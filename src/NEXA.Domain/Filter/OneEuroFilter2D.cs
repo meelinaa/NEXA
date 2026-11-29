@@ -1,5 +1,5 @@
 using System;
-using OpenCvSharp;
+using System.Numerics;
 
 namespace NEXA.Domain.Filter;
 
@@ -50,7 +50,7 @@ public class OneEuroFilter2D
     /// <param name="point">The raw $(X, Y)$ coordinates.</param>
     /// <param name="timestamp">The frame timestamp in seconds.</param>
     /// <returns>The adaptively smoothed 2D point.</returns>
-    public Point2f Filter(Point2f point, double timestamp)
+    public Vector2 Filter(Vector2 point, double timestamp)
     {
         double dt = _lastTime.HasValue ? timestamp - _lastTime.Value : 1.0 / _freq;
         if (dt <= 0) dt = 1.0 / _freq;
@@ -76,7 +76,7 @@ public class OneEuroFilter2D
         float smoothX = (float)_x.Filter(point.X, alpha);
         float smoothY = (float)_y.Filter(point.Y, alpha);
 
-        return new Point2f(smoothX, smoothY);
+        return new Vector2(smoothX, smoothY);
     }
 
     /// <summary>

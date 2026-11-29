@@ -1,10 +1,10 @@
 using System;
 using System.Linq;
+using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.TwoHand;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -114,9 +114,9 @@ public class CameraFrameScreenshotDetectorTests
     /// <summary>
     /// Moves the whole hand so that one of its fingertips is next to the given position.
     /// </summary>
-    private static void MoveTipTo(TrackedHand hand, int tip, Point2f position, float awayX)
+    private static void MoveTipTo(TrackedHand hand, int tip, Vector2 position, float awayX)
     {
-        Point2f offset = position - hand.SmoothedLandmarks2D[tip] + new Point2f(awayX, 0);
+        Vector2 offset = position - hand.SmoothedLandmarks2D[tip] + new Vector2(awayX, 0);
         for (int i = 0; i < hand.SmoothedLandmarks2D.Length; i++)
         {
             hand.SmoothedLandmarks2D[i] += offset;
@@ -131,7 +131,7 @@ public class CameraFrameScreenshotDetectorTests
                 select (a, b)).ToArray();
     }
 
-    private static double Distance(Point2f a, Point2f b)
+    private static double Distance(Vector2 a, Vector2 b)
     {
         return Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2));
     }

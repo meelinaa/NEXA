@@ -1,6 +1,6 @@
 using System;
 
-namespace NEXA.Domain.Abstractions;
+namespace NEXA.Application.Abstractions;
 
 /// <summary>
 /// A keyboard shortcut that works in every program, not only when the NEXA window is active.

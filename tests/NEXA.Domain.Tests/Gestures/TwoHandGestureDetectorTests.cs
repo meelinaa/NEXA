@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
+using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.TwoHand;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -19,7 +20,7 @@ public class TwoHandGestureDetectorTests
     {
         TwoHandGestureDetector testTwoHand = new();
         FakeInputSink inputSink = new();
-        inputSink.LastFocusedHwnd = new IntPtr(12345);
+        inputSink.LastFocusedWindow = new WindowId(12345);
 
         Assert.False(testTwoHand.State.IsWindowActive, "2-Hand window should be inactive before fist release.");
 
@@ -28,20 +29,20 @@ public class TwoHandGestureDetectorTests
 
         TrackedHand h1 = new();
         TrackedHand h2 = new();
-        h1.SmoothedLandmarks2D[8] = new Point2f(600, 300);
-        h2.SmoothedLandmarks2D[8] = new Point2f(615, 300);
-        h1.SmoothedLandmarks2D[0] = new Point2f(600, 400);
-        h1.SmoothedLandmarks2D[9] = new Point2f(600, 350);
-        h2.SmoothedLandmarks2D[0] = new Point2f(615, 400);
-        h2.SmoothedLandmarks2D[9] = new Point2f(615, 350);
+        h1.SmoothedLandmarks2D[8] = new Vector2(600, 300);
+        h2.SmoothedLandmarks2D[8] = new Vector2(615, 300);
+        h1.SmoothedLandmarks2D[0] = new Vector2(600, 400);
+        h1.SmoothedLandmarks2D[9] = new Vector2(600, 350);
+        h2.SmoothedLandmarks2D[0] = new Vector2(615, 400);
+        h2.SmoothedLandmarks2D[9] = new Vector2(615, 350);
 
         List<TrackedHand> twoHandsList = new() { h1, h2 };
         testTwoHand.Update(twoHandsList, inputSink);
         testTwoHand.Update(twoHandsList, inputSink);
         Assert.True(testTwoHand.State.IsTouchActive, "Touch anchor should be active.");
 
-        h1.SmoothedLandmarks2D[8] = new Point2f(500, 300);
-        h2.SmoothedLandmarks2D[8] = new Point2f(720, 300);
+        h1.SmoothedLandmarks2D[8] = new Vector2(500, 300);
+        h2.SmoothedLandmarks2D[8] = new Vector2(720, 300);
         TwoHandGestureDecision? maxDecision = testTwoHand.Update(twoHandsList, inputSink);
 
         Assert.NotNull(maxDecision);
@@ -147,7 +148,7 @@ public class TwoHandGestureDetectorTests
 
     private static TwoHandGestureDetector CreateReadyDetector(FakeTimeProvider time, out FakeInputSink inputSink)
     {
-        inputSink = new FakeInputSink { LastFocusedHwnd = new IntPtr(12345) };
+        inputSink = new FakeInputSink { LastFocusedWindow = new WindowId(12345) };
         TwoHandGestureDetector detector = new(time: time);
         detector.NotifyFistReleased();
         return detector;
@@ -164,9 +165,9 @@ public class TwoHandGestureDetectorTests
     private static TrackedHand CreatePointingHand(float wristX, float fingertipX)
     {
         TrackedHand hand = new() { Gesture = HandGesture.Pointing };
-        hand.SmoothedLandmarks2D[0] = new Point2f(wristX, 500);
-        hand.SmoothedLandmarks2D[9] = new Point2f(wristX, 400);
-        hand.SmoothedLandmarks2D[8] = new Point2f(fingertipX, 300);
+        hand.SmoothedLandmarks2D[0] = new Vector2(wristX, 500);
+        hand.SmoothedLandmarks2D[9] = new Vector2(wristX, 400);
+        hand.SmoothedLandmarks2D[8] = new Vector2(fingertipX, 300);
         return hand;
     }
 }

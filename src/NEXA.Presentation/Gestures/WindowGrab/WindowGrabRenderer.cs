@@ -3,6 +3,7 @@ using NEXA.Application.Common;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Presentation.Overlays;
 using OpenCvSharp;
+using Rectangle = System.Drawing.Rectangle;
 
 namespace NEXA.Presentation.Gestures.WindowGrab;
 
@@ -34,7 +35,7 @@ public class WindowGrabRenderer
             int radius = 32;
             int angle = (int)(progress * 360);
 
-            Point pt = new((int)Math.Round(state.LastPalmCenter.X), (int)Math.Round(state.LastPalmCenter.Y));
+            Point pt = state.LastPalmCenter.ToPixel();
 
             Cv2.Circle(frame, pt, radius, new Scalar(40, 40, 55), 2, LineTypes.AntiAlias);
             Cv2.Ellipse(frame, pt, new Size(radius, radius), -90, 0, angle, new Scalar(0, 165, 255), 3, LineTypes.AntiAlias);
@@ -48,7 +49,7 @@ public class WindowGrabRenderer
         // 2. Grabbed Window Corner-Bracket / Snap Dock Overlay
         if (state.IsGrabbed && state.CurrentBounds.Width > 0 && state.CurrentBounds.Height > 0)
         {
-            Rect bounds = state.CurrentBounds;
+            Rectangle bounds = state.CurrentBounds;
 
             // Project Top-Left and Bottom-Right desktop bounds back to camera pixel coordinates
             (float camLeft, float camTop) = detector.MapFromScreen(bounds.X, bounds.Y, frame.Width, frame.Height);

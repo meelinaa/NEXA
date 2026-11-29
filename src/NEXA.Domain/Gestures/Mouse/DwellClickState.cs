@@ -1,6 +1,6 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Timing;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.Mouse;
 
@@ -53,7 +53,7 @@ public class DwellClickState(TimeProvider time)
     /// <summary>
     /// The stationary screen coordinate anchor point where the current dwell cycle started.
     /// </summary>
-    public Point2f AnchorScreenPos { get; internal set; }
+    public Vector2 AnchorScreenPos { get; internal set; }
 
     /// <summary>
     /// Measures how long the pointer has stayed at the current anchor point.

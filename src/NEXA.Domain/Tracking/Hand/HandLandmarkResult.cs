@@ -1,4 +1,5 @@
-using OpenCvSharp;
+using System.Drawing;
+using System.Numerics;
 
 namespace NEXA.Domain.Tracking.Hand;
 
@@ -27,17 +28,17 @@ public class HandLandmarkResult
     /// <item><description>Z: Depth relative to the wrist (in normalized image units; negative values mean closer to camera).</description></item>
     /// </list>
     /// </summary>
-    public Point3f[] Landmarks { get; set; } = new Point3f[21];
+    public Vector3[] Landmarks { get; set; } = new Vector3[21];
 
     /// <summary>
     /// The 21 hand landmarks projected onto the 2D image plane in camera frame pixel coordinates (X, Y).
     /// </summary>
-    public Point2f[] Landmarks2D { get; set; } = new Point2f[21];
+    public Vector2[] Landmarks2D { get; set; } = new Vector2[21];
 
     /// <summary>
     /// The tight rectangular bounding box tightly enclosing all 21 finger landmarks in pixel coordinates.
     /// </summary>
-    public Rect2f BoundingBox { get; set; }
+    public RectangleF BoundingBox { get; set; }
 
     /// <summary>
     /// The hand presence confidence probability score (0.0f to 1.0f).

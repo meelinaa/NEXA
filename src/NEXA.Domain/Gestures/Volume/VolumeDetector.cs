@@ -1,8 +1,8 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.Volume;
 
@@ -86,8 +86,7 @@ public class VolumeDetector
             return (State.IsActive, State.SmoothedVolume); // A short interruption
         }
 
-        Point2f indexBase = hand.SmoothedLandmarks2D[5];
-        Point2f indexVec = new(State.IndexTip.X - indexBase.X, State.IndexTip.Y - indexBase.Y);
+        Vector2 indexVec = State.IndexTip - hand.SmoothedLandmarks2D[5];
 
         // 2. Compute Index Finger Rotary Angle
         // Angle in degrees: 0 is horizontal right, -90 is straight up, +90 is straight down

@@ -2,6 +2,7 @@ using System;
 using NEXA.Application.Common;
 using NEXA.Domain.Gestures.CircleUndo;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.CircleUndo;
@@ -28,8 +29,8 @@ public class CircleUndoRenderer
         // 1. Render Holographic Rotary Dial & Pointer
         if (state.IsTracking && hand != null)
         {
-            Point wristPt = new((int)Math.Round(state.WristPos.X), (int)Math.Round(state.WristPos.Y));
-            Point tipsPt = new((int)Math.Round(state.FingerTipsPos.X), (int)Math.Round(state.FingerTipsPos.Y));
+            Point wristPt = state.WristPos.ToPixel();
+            Point tipsPt = state.FingerTipsPos.ToPixel();
 
             int radius = 45;
             Cv2.Circle(frame, wristPt, radius, new Scalar(40, 45, 60), 2, LineTypes.AntiAlias);

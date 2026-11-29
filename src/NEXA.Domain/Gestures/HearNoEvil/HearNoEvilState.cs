@@ -1,6 +1,6 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Timing;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.HearNoEvil;
 
@@ -71,12 +71,12 @@ public class HearNoEvilState(TimeProvider time)
     /// <summary>
     /// Last detected spatial coordinate of the left ear.
     /// </summary>
-    public Point2f LastLeftEar { get; internal set; }
+    public Vector2 LastLeftEar { get; internal set; }
 
     /// <summary>
     /// Last detected spatial coordinate of the right ear.
     /// </summary>
-    public Point2f LastRightEar { get; internal set; }
+    public Vector2 LastRightEar { get; internal set; }
 
     /// <summary>
     /// Resets proximity timers and hold duration.

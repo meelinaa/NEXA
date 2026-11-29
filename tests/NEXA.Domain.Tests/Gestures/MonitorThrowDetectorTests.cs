@@ -1,9 +1,10 @@
 using System;
+using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
+using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.MonitorThrow;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -14,7 +15,7 @@ namespace NEXA.Domain.Tests.Gestures;
 public class MonitorThrowDetectorTests
 {
     private readonly FakeTimeProvider _time = new();
-    private readonly FakeInputSink _inputSink = new() { LastFocusedHwnd = new IntPtr(12345) };
+    private readonly FakeInputSink _inputSink = new() { LastFocusedWindow = new WindowId(12345) };
     private readonly MonitorThrowDetector _detector;
 
     public MonitorThrowDetectorTests()
@@ -56,7 +57,7 @@ public class MonitorThrowDetectorTests
         Update(HandPose.EdgeOn, 500);
         Assert.True(_detector.State.IsEdgeOnPosture);
 
-        _inputSink.LastFocusedHwnd = IntPtr.Zero;
+        _inputSink.LastFocusedWindow = null;
         Update(HandPose.EdgeOn, 500);
 
         Assert.False(_detector.State.IsEdgeOnPosture);
@@ -67,8 +68,8 @@ public class MonitorThrowDetectorTests
         float center = hand.SmoothedLandmarks2D[9].X;
         for (int i = 0; i < hand.SmoothedLandmarks2D.Length; i++)
         {
-            Point2f point = hand.SmoothedLandmarks2D[i];
-            hand.SmoothedLandmarks2D[i] = new Point2f(center + (point.X - center) * 0.2f, point.Y);
+            Vector2 point = hand.SmoothedLandmarks2D[i];
+            hand.SmoothedLandmarks2D[i] = new Vector2(center + (point.X - center) * 0.2f, point.Y);
         }
 
         hand.Gesture = HandGestureClassifier.Classify(hand);

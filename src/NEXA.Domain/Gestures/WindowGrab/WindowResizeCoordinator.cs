@@ -1,7 +1,7 @@
 using System;
+using System.Drawing;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.WindowGrab;
 
@@ -74,7 +74,7 @@ public class WindowResizeCoordinator
     /// <param name="targetX">The dragged X position of the window in its initial size.</param>
     /// <param name="targetY">The dragged Y position of the window in its initial size.</param>
     /// <returns>The new position and size of the window.</returns>
-    public Rect Update(WindowGrabState grabState, TrackedHand? secondaryHand, int targetX, int targetY)
+    public Rectangle Update(WindowGrabState grabState, TrackedHand? secondaryHand, int targetX, int targetY)
     {
         if (grabState.IsSnapped)
         {
@@ -97,7 +97,7 @@ public class WindowResizeCoordinator
         int x = targetX + (grabState.InitialWindowBounds.Width - size.Width) / 2;
         int y = targetY + (grabState.InitialWindowBounds.Height - size.Height) / 2;
 
-        return new Rect(
+        return new Rectangle(
             Math.Clamp(x, 0, Math.Max(0, _screenWidth - size.Width)),
             Math.Clamp(y, 0, Math.Max(0, _screenHeight - size.Height)),
             size.Width,

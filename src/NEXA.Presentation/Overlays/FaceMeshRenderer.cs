@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Tracking.Face;
 using OpenCvSharp;
 
@@ -71,7 +72,7 @@ public class FaceMeshRenderer
             // Draw Landmark Dots on face
             for (int i = 0; i < 468; i++)
             {
-                Point pt = new((int)Math.Round(face.Landmarks[i].X), (int)Math.Round(face.Landmarks[i].Y));
+                Point pt = face.Landmarks[i].ToPixel();
                 if (pt.X > 0 && pt.Y > 0 && pt.X < frame.Width && pt.Y < frame.Height)
                 {
                     Scalar dotColor = (i is 0 or 13 or 14 or 17 or 61 or 291) ? lipColor : pointColor;
@@ -113,7 +114,7 @@ public class FaceMeshRenderer
 
             for (int i = 0; i < 468; i++)
             {
-                Point2f pt = face.Landmarks[i];
+                Vector2 pt = face.Landmarks[i];
                 if (pt.X < minX) minX = pt.X;
                 if (pt.X > maxX) maxX = pt.X;
                 if (pt.Y < minY) minY = pt.Y;
@@ -130,10 +131,10 @@ public class FaceMeshRenderer
             float offsetX = pipX + 12 + (targetW - rangeX * scale) / 2f;
             float offsetY = pipY + 24 + (targetH - rangeY * scale) / 2f;
 
-            Point2f[] pipPts = new Point2f[468];
+            Vector2[] pipPts = new Vector2[468];
             for (int i = 0; i < 468; i++)
             {
-                pipPts[i] = new Point2f(
+                pipPts[i] = new Vector2(
                     offsetX + (face.Landmarks[i].X - minX) * scale,
                     offsetY + (face.Landmarks[i].Y - minY) * scale
                 );
@@ -150,7 +151,7 @@ public class FaceMeshRenderer
         }
     }
 
-    private static void DrawIndexLoop(Mat frame, Point2f[] pts, int[] indices, bool isClosed, Scalar color)
+    private static void DrawIndexLoop(Mat frame, Vector2[] pts, int[] indices, bool isClosed, Scalar color)
     {
         for (int i = 0; i < indices.Length - 1; i++)
         {
@@ -158,8 +159,8 @@ public class FaceMeshRenderer
             int idx2 = indices[i + 1];
             if (idx1 < pts.Length && idx2 < pts.Length)
             {
-                Point p1 = new((int)Math.Round(pts[idx1].X), (int)Math.Round(pts[idx1].Y));
-                Point p2 = new((int)Math.Round(pts[idx2].X), (int)Math.Round(pts[idx2].Y));
+                Point p1 = pts[idx1].ToPixel();
+                Point p2 = pts[idx2].ToPixel();
                 Cv2.Line(frame, p1, p2, color, 1, LineTypes.AntiAlias);
             }
         }
@@ -170,8 +171,8 @@ public class FaceMeshRenderer
             int lastIdx = indices[^1];
             if (firstIdx < pts.Length && lastIdx < pts.Length)
             {
-                Point pFirst = new((int)Math.Round(pts[firstIdx].X), (int)Math.Round(pts[firstIdx].Y));
-                Point pLast = new((int)Math.Round(pts[lastIdx].X), (int)Math.Round(pts[lastIdx].Y));
+                Point pFirst = pts[firstIdx].ToPixel();
+                Point pLast = pts[lastIdx].ToPixel();
                 Cv2.Line(frame, pLast, pFirst, color, 1, LineTypes.AntiAlias);
             }
         }

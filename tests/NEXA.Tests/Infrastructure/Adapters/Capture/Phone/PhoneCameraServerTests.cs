@@ -13,7 +13,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading.Tasks;
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using NEXA.Infrastructure.Adapters.Capture.Phone;
 using OpenCvSharp;
 using Xunit;

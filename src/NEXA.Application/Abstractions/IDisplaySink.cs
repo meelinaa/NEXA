@@ -1,7 +1,7 @@
 using System;
 using OpenCvSharp;
 
-namespace NEXA.Domain.Abstractions;
+namespace NEXA.Application.Abstractions;
 
 /// <summary>
 /// Abstraction contract for presenting rendered camera video frames onto an operating system viewport window.

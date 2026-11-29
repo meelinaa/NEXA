@@ -1,11 +1,12 @@
 using System;
+using System.Drawing;
+using System.Numerics;
 using System.Threading;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -24,14 +25,14 @@ public class WindowSnapEngineTests
         IInputSink inputSink = new FakeInputSink();
 
         detector.State.IsGrabbed = true;
-        detector.State.TargetHwnd = new IntPtr(999);
-        detector.State.InitialWindowBounds = new Rect(400, 300, 960, 540);
+        detector.State.TargetWindow = new WindowId(999);
+        detector.State.InitialWindowBounds = new Rectangle(400, 300, 960, 540);
         detector.State.WindowSize = new Size(800, 600);
         detector.State.InitialHandScreenX = 500;
         detector.State.InitialHandScreenY = 400;
 
         TrackedHand cornerHand = new() { Gesture = HandGesture.Fist };
-        cornerHand.SmoothedLandmarks2D[9] = new Point2f(1280 * 0.15f, 720 * 0.15f);
+        cornerHand.SmoothedLandmarks2D[9] = new Vector2(1280 * 0.15f, 720 * 0.15f);
 
         // Act
         detector.Update(cornerHand, 1280, 720, inputSink);
@@ -68,19 +69,19 @@ public class WindowSnapEngineTests
         IInputSink inputSink = new FakeInputSink();
 
         detector.State.IsGrabbed = true;
-        detector.State.TargetHwnd = new IntPtr(999);
-        detector.State.InitialWindowBounds = new Rect(400, 300, 960, 540);
+        detector.State.TargetWindow = new WindowId(999);
+        detector.State.InitialWindowBounds = new Rectangle(400, 300, 960, 540);
         detector.State.WindowSize = new Size(800, 600);
         detector.State.InitialHandScreenX = 500;
         detector.State.InitialHandScreenY = 400;
 
         TrackedHand hand = new() { Gesture = HandGesture.Fist };
-        hand.SmoothedLandmarks2D[9] = new Point2f(1280 * 0.15f, 720 * 0.15f);
+        hand.SmoothedLandmarks2D[9] = new Vector2(1280 * 0.15f, 720 * 0.15f);
         detector.Update(hand, 1280, 720, inputSink);
 
         // Act
         time.Advance(TimeSpan.FromMilliseconds(310));
-        hand.SmoothedLandmarks2D[9] = new Point2f(1280 * 0.50f, 720 * 0.50f);
+        hand.SmoothedLandmarks2D[9] = new Vector2(1280 * 0.50f, 720 * 0.50f);
         detector.Update(hand, 1280, 720, inputSink);
 
         // Assert

@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.Volume;
 using NEXA.TestSupport;
@@ -129,7 +130,7 @@ public class VolumeDetectorTests
 
     private static double GetIndexAngle(double rotation = 0)
     {
-        OpenCvSharp.Point2f[] landmarks = HandPoses.Create(HandPose.L, rotation: rotation).SmoothedLandmarks2D;
+        Vector2[] landmarks = HandPoses.Create(HandPose.L, rotation: rotation).SmoothedLandmarks2D;
         return Math.Atan2(landmarks[8].Y - landmarks[5].Y, landmarks[8].X - landmarks[5].X) * 180 / Math.PI;
     }
 

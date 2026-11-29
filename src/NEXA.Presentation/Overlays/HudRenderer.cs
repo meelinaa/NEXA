@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using NEXA.Domain.Abstractions;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Overlays;

@@ -1,6 +1,6 @@
 using System;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Gestures;
-using NEXA.Domain.Abstractions;
 using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 

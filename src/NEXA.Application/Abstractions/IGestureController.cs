@@ -1,4 +1,6 @@
-namespace NEXA.Domain.Abstractions;
+using NEXA.Domain.Abstractions;
+
+namespace NEXA.Application.Abstractions;
 
 /// <summary>
 /// A gesture that shares the hands with other gestures, so only one of them may act at a time.
@@ -6,7 +8,7 @@ namespace NEXA.Domain.Abstractions;
 /// A gesture only contains its own logic. The gesture coordinator decides when it may run and tells it when it has to stop.
 /// </para>
 /// </summary>
-public interface IGestureController : IFrameProcessor
+public interface IGestureController
 {
     /// <summary>
     /// Gets the unique name of the gesture.
@@ -27,6 +29,18 @@ public interface IGestureController : IFrameProcessor
     /// Gets a value indicating whether the gesture is in progress, so that other gestures have to wait.
     /// </summary>
     bool IsEngaged { get; }
+
+    /// <summary>
+    /// Updates the gesture for the current frame and performs its action when it is complete.
+    /// </summary>
+    /// <param name="context">The hands and the face in the current frame.</param>
+    void Process(FrameContext context);
+
+    /// <summary>
+    /// Draws the feedback of the gesture onto the current frame.
+    /// </summary>
+    /// <param name="context">The current frame.</param>
+    void Render(FrameContext context);
 
     /// <summary>
     /// Discards everything that is in progress, because another gesture is active or this one is switched off.

@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using OpenCvSharp;
 
 namespace NEXA.Tests.Fakes;
@@ -14,7 +15,7 @@ public static class DrawnFace
     private static readonly Scalar Lips = new(95, 95, 190);
 
     /// <summary>The center of the drawn mouth.</summary>
-    public static readonly Point2f Mouth = new(640, 432);
+    public static readonly Vector2 Mouth = new(640, 432);
 
     /// <summary>The horizontal positions of the drawn ears, seen from the camera.</summary>
     public static readonly (float Left, float Right) Ears = (528, 752);

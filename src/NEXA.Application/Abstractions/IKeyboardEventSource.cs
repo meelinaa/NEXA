@@ -1,4 +1,4 @@
-namespace NEXA.Domain.Abstractions;
+namespace NEXA.Application.Abstractions;
 
 /// <summary>
 /// Reads the keys that are pressed while the NEXA window is active.

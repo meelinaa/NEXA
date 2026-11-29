@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using NEXA.Domain.Filter;
 using NEXA.Domain.Timing;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Tracking.Hand;
 
@@ -137,7 +137,7 @@ public sealed class HandTrackManager
     private static bool IsDuplicate(HandLandmarkResult a, HandLandmarkResult b)
     {
         double size = Math.Max(GetPalmSize(a), GetPalmSize(b));
-        return a.Handedness == b.Handedness && GetCenter(a).DistanceTo(GetCenter(b)) < size * DuplicateDistance;
+        return a.Handedness == b.Handedness && Vector2.Distance(GetCenter(a), GetCenter(b)) < size * DuplicateDistance;
     }
 
     private void MatchKnownHands(TimeSpan now)
@@ -152,7 +152,7 @@ public sealed class HandTrackManager
 
             foreach (HandLandmarkResult detection in _accepted)
             {
-                double movement = track.Center.DistanceTo(GetCenter(detection)) / Math.Max(1.0, track.PalmSize);
+                double movement = Vector2.Distance(track.Center, GetCenter(detection)) / Math.Max(1.0, track.PalmSize);
                 double cost = movement + (track.Side == detection.Handedness ? 0.0 : OtherSidePenalty);
                 if (cost <= MaxMovement)
                 {
@@ -209,14 +209,14 @@ public sealed class HandTrackManager
         return track.IsActive && track.LastFrame == _frame;
     }
 
-    private static Point2f GetCenter(HandLandmarkResult hand)
+    private static Vector2 GetCenter(HandLandmarkResult hand)
     {
         return hand.Landmarks2D[9];
     }
 
     private static double GetPalmSize(HandLandmarkResult hand)
     {
-        return hand.Landmarks2D[0].DistanceTo(hand.Landmarks2D[9]);
+        return Vector2.Distance(hand.Landmarks2D[0], hand.Landmarks2D[9]);
     }
 
     /// <summary>
@@ -244,7 +244,7 @@ public sealed class HandTrackManager
 
         public long LastFrame { get; private set; }
 
-        public Point2f Center { get; private set; }
+        public Vector2 Center { get; private set; }
 
         public double PalmSize { get; private set; }
 
@@ -276,16 +276,16 @@ public sealed class HandTrackManager
 
             for (int i = 0; i < _filters.Length; i++)
             {
-                Point3f point = detection.Landmarks[i];
+                Vector3 point = detection.Landmarks[i];
                 if (smooth)
                 {
-                    point = new Point3f(
+                    point = new Vector3(
                         (float)_filters[i].X.Filter(point.X, now.TotalSeconds),
                         (float)_filters[i].Y.Filter(point.Y, now.TotalSeconds),
                         (float)_filters[i].Z.Filter(point.Z, now.TotalSeconds));
                 }
 
-                Hand.SmoothedLandmarks2D[i] = new Point2f(point.X, point.Y);
+                Hand.SmoothedLandmarks2D[i] = new Vector2(point.X, point.Y);
                 Hand.SmoothedLandmarks3D[i] = point;
             }
         }

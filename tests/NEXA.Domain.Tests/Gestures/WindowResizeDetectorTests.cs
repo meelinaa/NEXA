@@ -1,7 +1,7 @@
+using System.Numerics;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -18,15 +18,15 @@ public class WindowResizeDetectorTests
         // Arrange
         WindowResizeDetector resizeDetector = new();
         TrackedHand zoomHand = new() { Gesture = HandGesture.L };
-        zoomHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
-        zoomHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
-        zoomHand.SmoothedLandmarks2D[4] = new Point2f(470, 400);
-        zoomHand.SmoothedLandmarks2D[8] = new Point2f(530, 400);
+        zoomHand.SmoothedLandmarks2D[0] = new Vector2(500, 500);
+        zoomHand.SmoothedLandmarks2D[9] = new Vector2(500, 400);
+        zoomHand.SmoothedLandmarks2D[4] = new Vector2(470, 400);
+        zoomHand.SmoothedLandmarks2D[8] = new Vector2(530, 400);
 
         // Act
         resizeDetector.Update(zoomHand, 800, 600, 1920, 1080);
-        zoomHand.SmoothedLandmarks2D[4] = new Point2f(440, 400);
-        zoomHand.SmoothedLandmarks2D[8] = new Point2f(560, 400);
+        zoomHand.SmoothedLandmarks2D[4] = new Vector2(440, 400);
+        zoomHand.SmoothedLandmarks2D[8] = new Vector2(560, 400);
         (bool shouldResize, int newWidth, int newHeight) = resizeDetector.Update(zoomHand, 800, 600, 1920, 1080);
 
         // Assert
@@ -42,16 +42,16 @@ public class WindowResizeDetectorTests
         // Arrange
         WindowResizeDetector resizeDetector = new();
         TrackedHand zoomHand = new() { Gesture = HandGesture.L };
-        zoomHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
-        zoomHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
-        zoomHand.SmoothedLandmarks2D[4] = new Point2f(480, 400);
-        zoomHand.SmoothedLandmarks2D[8] = new Point2f(520, 400);
+        zoomHand.SmoothedLandmarks2D[0] = new Vector2(500, 500);
+        zoomHand.SmoothedLandmarks2D[9] = new Vector2(500, 400);
+        zoomHand.SmoothedLandmarks2D[4] = new Vector2(480, 400);
+        zoomHand.SmoothedLandmarks2D[8] = new Vector2(520, 400);
 
         // Act: Initial baseline lock
         resizeDetector.Update(zoomHand, 800, 600, 1920, 1080);
 
         // Tiny 1% variation well inside 3.5% deadzone
-        zoomHand.SmoothedLandmarks2D[8] = new Point2f(520.4f, 400);
+        zoomHand.SmoothedLandmarks2D[8] = new Vector2(520.4f, 400);
         resizeDetector.Update(zoomHand, 800, 600, 1920, 1080);
 
         // Assert
@@ -65,10 +65,10 @@ public class WindowResizeDetectorTests
         // Arrange
         WindowResizeDetector resizeDetector = new();
         TrackedHand zoomHand = new() { Gesture = HandGesture.L };
-        zoomHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
-        zoomHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
-        zoomHand.SmoothedLandmarks2D[4] = new Point2f(470, 400);
-        zoomHand.SmoothedLandmarks2D[8] = new Point2f(530, 400);
+        zoomHand.SmoothedLandmarks2D[0] = new Vector2(500, 500);
+        zoomHand.SmoothedLandmarks2D[9] = new Vector2(500, 400);
+        zoomHand.SmoothedLandmarks2D[4] = new Vector2(470, 400);
+        zoomHand.SmoothedLandmarks2D[8] = new Vector2(530, 400);
         resizeDetector.Update(zoomHand, 800, 600, 1920, 1080);
 
         // Act
@@ -105,15 +105,15 @@ public class WindowResizeDetectorTests
         // Arrange
         WindowResizeDetector resizeDetector = new();
         TrackedHand zoomHand = new() { Gesture = HandGesture.L };
-        zoomHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
-        zoomHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
-        zoomHand.SmoothedLandmarks2D[4] = new Point2f(490, 400);
-        zoomHand.SmoothedLandmarks2D[8] = new Point2f(510, 400);
+        zoomHand.SmoothedLandmarks2D[0] = new Vector2(500, 500);
+        zoomHand.SmoothedLandmarks2D[9] = new Vector2(500, 400);
+        zoomHand.SmoothedLandmarks2D[4] = new Vector2(490, 400);
+        zoomHand.SmoothedLandmarks2D[8] = new Vector2(510, 400);
         resizeDetector.Update(zoomHand, 1200, 800, 1920, 1080);
 
         // Act: Enormous aperture displacement
-        zoomHand.SmoothedLandmarks2D[4] = new Point2f(100, 400);
-        zoomHand.SmoothedLandmarks2D[8] = new Point2f(900, 400);
+        zoomHand.SmoothedLandmarks2D[4] = new Vector2(100, 400);
+        zoomHand.SmoothedLandmarks2D[8] = new Vector2(900, 400);
         (bool _, int clampedWidth, int clampedHeight) = resizeDetector.Update(zoomHand, 1200, 800, 1920, 1080);
 
         // Assert

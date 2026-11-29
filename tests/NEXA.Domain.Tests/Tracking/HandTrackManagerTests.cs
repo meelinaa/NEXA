@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Tracking;
@@ -211,13 +211,13 @@ public class HandTrackManagerTests
     /// </summary>
     private static HandLandmarkResult CreateDetection(float x, float handedness, float confidence = 0.9f)
     {
-        Point2f[] landmarks = HandPoses.Create(HandPose.Open, x).SmoothedLandmarks2D;
+        Vector2[] landmarks = HandPoses.Create(HandPose.Open, x).SmoothedLandmarks2D;
         return new HandLandmarkResult
         {
             Confidence = confidence,
             HandednessScore = handedness,
             Landmarks2D = landmarks,
-            Landmarks = Array.ConvertAll(landmarks, point => new Point3f(point.X, point.Y, 0f))
+            Landmarks = Array.ConvertAll(landmarks, point => new Vector3(point.X, point.Y, 0f))
         };
     }
 
@@ -225,7 +225,7 @@ public class HandTrackManagerTests
     {
         for (int i = 0; i < expected.Landmarks2D.Length; i++)
         {
-            double distance = expected.Landmarks2D[i].DistanceTo(actual.SmoothedLandmarks2D[i]);
+            double distance = Vector2.Distance(expected.Landmarks2D[i], actual.SmoothedLandmarks2D[i]);
             Assert.True(distance < 0.01, $"Landmark {i} is {distance:F2} pixels away from its real position.");
         }
     }

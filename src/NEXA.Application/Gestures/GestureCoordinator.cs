@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NEXA.Application.Abstractions;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Timing;
 using Serilog;

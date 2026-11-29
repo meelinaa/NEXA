@@ -1,6 +1,6 @@
 using OpenCvSharp;
 
-namespace NEXA.Domain.Abstractions;
+namespace NEXA.Presentation.Overlays;
 
 /// <summary>
 /// Abstraction interface for components providing real-time telemetry status lines and highlight colors to the HUD overlay renderer.

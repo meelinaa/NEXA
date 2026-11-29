@@ -1,6 +1,6 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.Mouse;
 
@@ -51,7 +51,7 @@ public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? tim
     /// <summary>
     /// 2D camera coordinates of the index fingertip when the most recent click was triggered.
     /// </summary>
-    public Point2f LastClickPosition { get; private set; }
+    public Vector2 LastClickPosition { get; private set; }
 
     /// <summary>
     /// Internal smoothed horizontal screen coordinate accumulator.
@@ -101,7 +101,7 @@ public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? tim
             return (null, null, false);
         }
 
-        Point2f indexTip = hand.SmoothedLandmarks2D[8]; // Landmark 8 = Index fingertip
+        Vector2 indexTip = hand.SmoothedLandmarks2D[8]; // Landmark 8 = Index fingertip
         (double targetX, double targetY) = MapToScreen(indexTip.X, indexTip.Y, frameWidth, frameHeight);
 
         // 1. Dynamic smoothing with stillness deadzone to eliminate webcam tremor
@@ -139,9 +139,9 @@ public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? tim
     /// <summary>
     /// Updates the dwell hover state machine and returns <c>true</c> when the required dwell duration is achieved.
     /// </summary>
-    private bool UpdateDwellClick(int screenX, int screenY, Point2f indexTip)
+    private bool UpdateDwellClick(int screenX, int screenY, Vector2 indexTip)
     {
-        Point2f currentScreenPt = new(screenX, screenY);
+        Vector2 currentScreenPt = new(screenX, screenY);
 
         // After a click, a resting hand must not click again. The pointer has to move away first.
         if (DwellState.WaitingForMovement)
@@ -191,9 +191,9 @@ public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? tim
         return false;
     }
 
-    private double DistanceToAnchor(Point2f position)
+    private double DistanceToAnchor(Vector2 position)
     {
-        return position.DistanceTo(DwellState.AnchorScreenPos);
+        return Vector2.Distance(position, DwellState.AnchorScreenPos);
     }
 
     /// <summary>

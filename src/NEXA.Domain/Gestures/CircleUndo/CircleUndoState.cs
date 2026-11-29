@@ -1,6 +1,6 @@
 using System;
+using System.Numerics;
 using NEXA.Domain.Timing;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.CircleUndo;
 
@@ -28,12 +28,12 @@ public class CircleUndoState(TimeProvider time)
     /// <summary>
     /// Wrist position (Landmark 0) in 2D camera coordinates.
     /// </summary>
-    public Point2f WristPos { get; internal set; }
+    public Vector2 WristPos { get; internal set; }
 
     /// <summary>
     /// Midpoint between Index tip (8) and Middle tip (12) in 2D camera coordinates.
     /// </summary>
-    public Point2f FingerTipsPos { get; internal set; }
+    public Vector2 FingerTipsPos { get; internal set; }
 
     /// <summary>
     /// Indicates whether the Peace gesture is actively held.
@@ -68,7 +68,7 @@ public class CircleUndoState(TimeProvider time)
     /// <summary>
     /// 2D coordinate where the action was executed.
     /// </summary>
-    public Point2f LastActionCenter { get; internal set; }
+    public Vector2 LastActionCenter { get; internal set; }
 
     /// <summary>
     /// Resets active tracking state back to baseline.

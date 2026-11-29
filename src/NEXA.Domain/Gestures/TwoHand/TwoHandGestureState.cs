@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
+using System.Numerics;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Timing;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.TwoHand;
 
@@ -108,7 +109,7 @@ public class TwoHandGestureState
     /// <summary>
     /// 2D camera coordinates center point where the Play/Pause pulse animation originates.
     /// </summary>
-    public Point2f LastMediaFeedbackCenter { get; internal set; }
+    public Vector2 LastMediaFeedbackCenter { get; internal set; }
 
     // --- Camera Frame Screenshot Tracking ---
 
@@ -120,7 +121,7 @@ public class TwoHandGestureState
     /// <summary>
     /// The live 2D camera coordinates bounding rectangle spanned by all 4 extended fingertips (Thumb 1, Index 1, Thumb 2, Index 2).
     /// </summary>
-    public Rect2f LiveCameraFrameRect { get; internal set; }
+    public RectangleF LiveCameraFrameRect { get; internal set; }
 
     /// <summary>
     /// Measures how long the fingers have touched without interruption before a screenshot is triggered.
@@ -160,7 +161,7 @@ public class TwoHandGestureState
     /// <summary>
     /// 2D camera coordinates rectangle of the most recently captured screenshot.
     /// </summary>
-    public Rect2f LastCapturedFrameRect { get; internal set; }
+    public RectangleF LastCapturedFrameRect { get; internal set; }
 
     /// <summary>
     /// The result of the most recent screenshot.
@@ -187,19 +188,19 @@ public class TwoHandGestureState
     /// <summary>
     /// 2D coordinate of the first hand's index fingertip at the last touch.
     /// </summary>
-    public Point2f TouchPoint1 { get; internal set; }
+    public Vector2 TouchPoint1 { get; internal set; }
 
     /// <summary>
     /// 2D coordinate of the second hand's index fingertip at the last touch.
     /// </summary>
-    public Point2f TouchPoint2 { get; internal set; }
+    public Vector2 TouchPoint2 { get; internal set; }
 
     // --- Minimize Synchronous Downward Tracking ---
 
     /// <summary>
     /// Sliding window queue of dual-hand palm positions for downward velocity analysis. The times come from <see cref="Now"/>.
     /// </summary>
-    public Queue<(Point2f Hand1, Point2f Hand2, TimeSpan Time)> DownwardHistory { get; } = new();
+    public Queue<(Vector2 Hand1, Vector2 Hand2, TimeSpan Time)> DownwardHistory { get; } = new();
 
     // --- Visual Feedback & Telemetry ---
 
@@ -216,5 +217,5 @@ public class TwoHandGestureState
     /// <summary>
     /// 2D center point between both hands where visual feedback animation originates.
     /// </summary>
-    public Point2f LastFeedbackCenter { get; internal set; }
+    public Vector2 LastFeedbackCenter { get; internal set; }
 }

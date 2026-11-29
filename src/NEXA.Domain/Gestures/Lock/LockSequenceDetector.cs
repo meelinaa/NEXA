@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.Lock;
 
@@ -69,9 +69,7 @@ public class LockSequenceDetector
         TrackedHand hand2 = hands[1];
 
         // Midpoint between both hands for AR badge position
-        float midX = (hand1.SmoothedLandmarks2D[9].X + hand2.SmoothedLandmarks2D[9].X) / 2f;
-        float midY = (hand1.SmoothedLandmarks2D[9].Y + hand2.SmoothedLandmarks2D[9].Y) / 2f;
-        State.LastHandPos = new Point2f(midX, midY);
+        State.LastHandPos = (hand1.SmoothedLandmarks2D[9] + hand2.SmoothedLandmarks2D[9]) / 2f;
 
         // The sequence alternates between open hands and fists
         bool needsOpenHands = State.CurrentStep is LockSequenceStep.Idle or LockSequenceStep.Fist1;

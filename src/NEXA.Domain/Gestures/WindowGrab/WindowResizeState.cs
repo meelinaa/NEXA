@@ -1,4 +1,4 @@
-using OpenCvSharp;
+using System.Numerics;
 
 namespace NEXA.Domain.Gestures.WindowGrab;
 
@@ -70,10 +70,10 @@ public class WindowResizeState
     /// <summary>
     /// 2D camera coordinate of the resizing hand's thumb tip (Landmark 4).
     /// </summary>
-    public Point2f ThumbTip { get; internal set; }
+    public Vector2 ThumbTip { get; internal set; }
 
     /// <summary>
     /// 2D camera coordinate of the resizing hand's index fingertip (Landmark 8).
     /// </summary>
-    public Point2f IndexTip { get; internal set; }
+    public Vector2 IndexTip { get; internal set; }
 }

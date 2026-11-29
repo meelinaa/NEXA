@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Microsoft.ML.OnnxRuntime;
 using NEXA.Application.Configuration;
-using NEXA.Domain.Tracking.Detection;
 using NEXA.Infrastructure.Vision.Onnx;
 using OpenCvSharp;
 using OpenCvSharp.Dnn;

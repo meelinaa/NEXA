@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using NEXA.Domain.Abstractions;
-using OpenCvSharp;
 
 namespace NEXA.Infrastructure.Adapters.Output;
 
@@ -17,7 +17,7 @@ namespace NEXA.Infrastructure.Adapters.Output;
 /// <item><description>Delegates shortcuts, media controls, and security locking to <see cref="Win32KeyboardAdapter"/>.</description></item>
 /// <item><description>Delegates window spatial positioning, resizing, and hit-testing to <see cref="Win32WindowAdapter"/>.</description></item>
 /// <item><description>Delegates display enumeration and multi-monitor translocation to <see cref="Win32MonitorAdapter"/>.</description></item>
-/// <item><description>Maintains centralized <see cref="LastFocusedHwnd"/> and <see cref="LastFocusedTitle"/> focus tracking state.</description></item>
+/// <item><description>Remembers the window that was held last.</description></item>
 /// </list>
 /// </para>
 /// </summary>
@@ -29,7 +29,7 @@ public class Win32InputSink : IInputSink
     private readonly Win32MonitorAdapter _monitor;
 
     /// <inheritdoc/>
-    public IntPtr LastFocusedHwnd { get; set; } = IntPtr.Zero;
+    public WindowId? LastFocusedWindow { get; set; }
 
     /// <inheritdoc/>
     public string LastFocusedTitle { get; set; } = string.Empty;
@@ -96,33 +96,46 @@ public class Win32InputSink : IInputSink
     }
 
     /// <inheritdoc/>
-    public void SetWindowRect(IntPtr hwnd, int x, int y, int width, int height)
+    public void SetWindowArea(WindowId window, Rectangle area)
     {
-        _window.SetWindowRect(hwnd, x, y, width, height);
+        _window.SetWindowArea(GetHandle(window), area);
     }
 
     /// <inheritdoc/>
-    public void BringWindowToForeground(IntPtr hwnd)
+    public void BringWindowToForeground(WindowId window)
     {
-        _window.BringWindowToForeground(hwnd);
+        _window.BringWindowToForeground(GetHandle(window));
     }
 
     /// <inheritdoc/>
-    public void MaximizeWindow(IntPtr hwnd)
+    public void MaximizeWindow(WindowId window)
     {
-        _window.MaximizeWindow(hwnd);
+        _window.MaximizeWindow(GetHandle(window));
     }
 
     /// <inheritdoc/>
-    public void MinimizeWindow(IntPtr hwnd)
+    public void MinimizeWindow(WindowId window)
     {
-        _window.MinimizeWindow(hwnd);
+        _window.MinimizeWindow(GetHandle(window));
     }
 
     /// <inheritdoc/>
-    public void RestoreWindow(IntPtr hwnd)
+    public void RestoreWindow(WindowId window)
     {
-        _window.RestoreWindow(hwnd);
+        _window.RestoreWindow(GetHandle(window));
+    }
+
+    /// <inheritdoc/>
+    public WindowId? GetWindowAt(int screenX, int screenY)
+    {
+        IntPtr handle = _window.GetWindowAt(screenX, screenY);
+        return handle == IntPtr.Zero ? null : new WindowId(handle);
+    }
+
+    /// <inheritdoc/>
+    public string? GetWindowTitle(WindowId window)
+    {
+        return _window.GetWindowTitle(GetHandle(window));
     }
 
     /// <inheritdoc/>
@@ -132,26 +145,19 @@ public class Win32InputSink : IInputSink
     }
 
     /// <inheritdoc/>
-    public List<Rect> GetAllMonitorBounds()
+    public IReadOnlyList<Rectangle> GetMonitors()
     {
-        return _monitor.GetAllMonitorBounds();
+        return _monitor.GetMonitors();
     }
 
     /// <inheritdoc/>
-    public bool MoveWindowToAdjacentMonitor(IntPtr hwnd, bool toRight)
+    public bool MoveWindowToAdjacentMonitor(WindowId window, bool moveRight)
     {
-        return _monitor.MoveWindowToAdjacentMonitor(hwnd, toRight, _window);
+        return _monitor.MoveWindowToAdjacentMonitor(GetHandle(window), moveRight, _window);
     }
 
-    /// <inheritdoc/>
-    public IntPtr GetWindowAt(int screenX, int screenY)
+    private static IntPtr GetHandle(WindowId window)
     {
-        return _window.GetWindowAt(screenX, screenY);
-    }
-
-    /// <inheritdoc/>
-    public bool GetWindowBounds(IntPtr hwnd, out int x, out int y, out int width, out int height, out string title)
-    {
-        return _window.GetWindowBounds(hwnd, out x, out y, out width, out height, out title);
+        return (IntPtr)window.Value;
     }
 }

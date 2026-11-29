@@ -1,6 +1,6 @@
+using System.Numerics;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Tracking;
@@ -42,10 +42,10 @@ public class HandShapeTests
     public void TheThumb_IsComparedWithItsBaseAndWithThePalm(double toBase, double toPalm, FingerState expected)
     {
         TrackedHand hand = new();
-        hand.SmoothedLandmarks2D[17] = new Point2f(0, 0);
-        hand.SmoothedLandmarks2D[2] = new Point2f(0, 1000);
-        hand.SmoothedLandmarks2D[4] = new Point2f(0, (float)(1000 * toBase));
-        hand.SmoothedLandmarks2D[9] = new Point2f((float)(1000 * toBase / toPalm), 0);
+        hand.SmoothedLandmarks2D[17] = new Vector2(0, 0);
+        hand.SmoothedLandmarks2D[2] = new Vector2(0, 1000);
+        hand.SmoothedLandmarks2D[4] = new Vector2(0, (float)(1000 * toBase));
+        hand.SmoothedLandmarks2D[9] = new Vector2((float)(1000 * toBase / toPalm), 0);
 
         Assert.Equal(expected, HandShape.Of(hand).Thumb);
     }
@@ -100,8 +100,8 @@ public class HandShapeTests
     private static FingerState[] GetStates(int middleJoint, int tip, double ratio)
     {
         TrackedHand hand = new();
-        hand.SmoothedLandmarks2D[middleJoint] = new Point2f(600, -800);
-        hand.SmoothedLandmarks2D[tip] = new Point2f((float)(600 * ratio), (float)(-800 * ratio));
+        hand.SmoothedLandmarks2D[middleJoint] = new Vector2(600, -800);
+        hand.SmoothedLandmarks2D[tip] = new Vector2((float)(600 * ratio), (float)(-800 * ratio));
 
         HandShape shape = HandShape.Of(hand);
         return [shape.Index, shape.Middle, shape.Ring, shape.Pinky];

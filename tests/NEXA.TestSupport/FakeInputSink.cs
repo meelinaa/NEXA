@@ -1,7 +1,6 @@
-using System;
 using System.Collections.Generic;
+using System.Drawing;
 using NEXA.Domain.Abstractions;
-using OpenCvSharp;
 
 namespace NEXA.TestSupport;
 
@@ -20,7 +19,7 @@ public class FakeInputSink : IInputSink
     /// <summary>
     /// The window that <see cref="GetWindowAt"/> finds at every position. By default, this is the last focused window.
     /// </summary>
-    public IntPtr? WindowAtEveryPosition { get; set; }
+    public WindowId? WindowAtEveryPosition { get; set; }
 
     public int TotalScrollDelta { get; private set; } = 0;
     public bool IsWorkstationLocked { get; private set; } = false;
@@ -28,21 +27,21 @@ public class FakeInputSink : IInputSink
     public int UndoCount { get; private set; } = 0;
     public int RedoCount { get; private set; } = 0;
 
-    public IntPtr LastFocusedHwnd { get; set; } = (IntPtr)0x1000;
+    public WindowId? LastFocusedWindow { get; set; } = new WindowId(0x1000);
     public string LastFocusedTitle { get; set; } = "Test Window";
 
     public int ScreenWidth { get; set; } = 1920;
     public int ScreenHeight { get; set; } = 1080;
 
-    public List<Rect> MonitorBounds { get; set; } = new()
+    public List<Rectangle> Monitors { get; set; } = new()
     {
-        new Rect(0, 0, 1920, 1080),
-        new Rect(1920, 0, 1920, 1080)
+        new Rectangle(0, 0, 1920, 1080),
+        new Rectangle(1920, 0, 1920, 1080)
     };
 
-    public Dictionary<IntPtr, (Rect Bounds, string Title)> Windows { get; } = new()
+    public Dictionary<WindowId, (Rectangle Bounds, string Title)> Windows { get; } = new()
     {
-        [(IntPtr)0x1000] = (new Rect(100, 100, 800, 600), "Test Window")
+        [new WindowId(0x1000)] = (new Rectangle(100, 100, 800, 600), "Test Window")
     };
 
     public void MoveCursor(int x, int y)
@@ -82,59 +81,40 @@ public class FakeInputSink : IInputSink
         RedoCount++;
     }
 
-    public void SetWindowRect(IntPtr hwnd, int x, int y, int width, int height)
+    public void SetWindowArea(WindowId window, Rectangle area)
     {
-        string title = Windows.TryGetValue(hwnd, out (Rect Bounds, string Title) win) ? win.Title : "Dynamic Window";
-        Windows[hwnd] = (new Rect(x, y, width, height), title);
+        Windows[window] = (area, GetWindowTitle(window) ?? "New window");
     }
 
-    public void BringWindowToForeground(IntPtr hwnd)
+    public void BringWindowToForeground(WindowId window)
     {
-        LastFocusedHwnd = hwnd;
-        if (Windows.TryGetValue(hwnd, out (Rect Bounds, string Title) win))
-        {
-            LastFocusedTitle = win.Title;
-        }
+        LastFocusedWindow = window;
+        LastFocusedTitle = GetWindowTitle(window) ?? LastFocusedTitle;
     }
 
-    public void MaximizeWindow(IntPtr hwnd)
+    public void MaximizeWindow(WindowId window)
     {
-        SetWindowRect(hwnd, 0, 0, ScreenWidth, ScreenHeight);
+        SetWindowArea(window, new Rectangle(0, 0, ScreenWidth, ScreenHeight));
     }
 
-    public void MinimizeWindow(IntPtr hwnd)
+    public void MinimizeWindow(WindowId window)
     {
-        SetWindowRect(hwnd, -32000, -32000, 0, 0);
+        SetWindowArea(window, new Rectangle(-32000, -32000, 0, 0));
     }
 
-    public void RestoreWindow(IntPtr hwnd)
+    public void RestoreWindow(WindowId window)
     {
-        SetWindowRect(hwnd, 100, 100, 800, 600);
+        SetWindowArea(window, new Rectangle(100, 100, 800, 600));
     }
 
-    public IntPtr GetWindowAt(int screenX, int screenY)
+    public WindowId? GetWindowAt(int screenX, int screenY)
     {
-        return WindowAtEveryPosition ?? LastFocusedHwnd;
+        return WindowAtEveryPosition ?? LastFocusedWindow;
     }
 
-    public bool GetWindowBounds(IntPtr hwnd, out int x, out int y, out int width, out int height, out string title)
+    public string? GetWindowTitle(WindowId window)
     {
-        if (Windows.TryGetValue(hwnd, out (Rect Bounds, string Title) win))
-        {
-            x = win.Bounds.X;
-            y = win.Bounds.Y;
-            width = win.Bounds.Width;
-            height = win.Bounds.Height;
-            title = win.Title;
-            return true;
-        }
-
-        x = 100;
-        y = 100;
-        width = 800;
-        height = 600;
-        title = "Mock Window";
-        return true;
+        return Windows.TryGetValue(window, out (Rectangle Bounds, string Title) existing) ? existing.Title : null;
     }
 
     public (int width, int height) GetScreenResolution()
@@ -142,12 +122,12 @@ public class FakeInputSink : IInputSink
         return (ScreenWidth, ScreenHeight);
     }
 
-    public List<Rect> GetAllMonitorBounds()
+    public IReadOnlyList<Rectangle> GetMonitors()
     {
-        return new List<Rect>(MonitorBounds);
+        return Monitors;
     }
 
-    public bool MoveWindowToAdjacentMonitor(IntPtr hwnd, bool moveRight)
+    public bool MoveWindowToAdjacentMonitor(WindowId window, bool moveRight)
     {
         MonitorMoveCount++;
         LastMonitorMoveWasRight = moveRight;

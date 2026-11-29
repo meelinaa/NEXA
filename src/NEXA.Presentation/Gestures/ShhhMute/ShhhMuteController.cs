@@ -1,10 +1,12 @@
 using System;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.ShhhMute;
 using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.ShhhMute;

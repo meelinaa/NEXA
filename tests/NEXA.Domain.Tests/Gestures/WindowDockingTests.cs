@@ -1,7 +1,7 @@
 using System;
+using System.Drawing;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.WindowGrab;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -24,7 +24,7 @@ public class WindowDockingTests
     }
 
     // The columns are: hand position, docked area, and a position that is far enough away to undock the window.
-    public static TheoryData<WindowSnapType, Point, Rect, Point> Zones => new()
+    public static TheoryData<WindowSnapType, Point, Rectangle, Point> Zones => new()
     {
         { WindowSnapType.LeftHalf, new(100, 500), new(0, 0, 1000, 1000), new(321, 500) },
         { WindowSnapType.RightHalf, new(1900, 500), new(1000, 0, 1000, 1000), new(1679, 500) },
@@ -42,7 +42,7 @@ public class WindowDockingTests
 
     [Theory]
     [MemberData(nameof(Zones))]
-    public void EveryZone_DocksAndUndocks(WindowSnapType zone, Point hand, Rect area, Point away)
+    public void EveryZone_DocksAndUndocks(WindowSnapType zone, Point hand, Rectangle area, Point away)
     {
         MoveHand(hand);
         Assert.Equal(zone, _state.ActiveSnap);
@@ -62,7 +62,7 @@ public class WindowDockingTests
 
         Assert.False(_state.IsSnapped);
         Assert.Equal(new Point(Math.Clamp(away.X - 300, 0, 1400), Math.Clamp(away.Y - 25, 0, 600)), position);
-        Assert.Equal(new Rect(position!.Value, new Size(600, 400)), _state.InitialWindowBounds);
+        Assert.Equal(new Rectangle(position!.Value, new Size(600, 400)), _state.InitialWindowBounds);
         Assert.Equal((away.X, away.Y), (_state.InitialHandScreenX, _state.InitialHandScreenY));
     }
 
@@ -98,7 +98,7 @@ public class WindowDockingTests
 
         MoveHand(new Point(1000, 500));
 
-        Assert.Equal(new Rect(500, 475, 1000, 500), _state.InitialWindowBounds);
+        Assert.Equal(new Rectangle(500, 475, 1000, 500), _state.InitialWindowBounds);
     }
 
     private static int Closer(int away, int hand)

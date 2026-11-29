@@ -3,7 +3,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using BenchmarkDotNet.Attributes;
 using NEXA.Application.Configuration;
-using NEXA.Domain.Tracking.Detection;
 using NEXA.Infrastructure.Vision.Detection;
 using NEXA.Infrastructure.Vision.Face;
 using NEXA.Infrastructure.Vision.Hand;

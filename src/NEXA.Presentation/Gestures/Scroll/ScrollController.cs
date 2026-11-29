@@ -1,7 +1,9 @@
 using System;
+using NEXA.Application.Abstractions;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Scroll;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.Scroll;

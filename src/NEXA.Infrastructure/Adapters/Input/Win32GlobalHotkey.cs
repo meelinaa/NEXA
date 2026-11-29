@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Threading;
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 
 namespace NEXA.Infrastructure.Adapters.Input;
 

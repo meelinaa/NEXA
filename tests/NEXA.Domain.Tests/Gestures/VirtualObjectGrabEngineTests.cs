@@ -1,8 +1,8 @@
 using System;
+using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.VirtualObject;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -94,6 +94,6 @@ public class VirtualObjectGrabEngineTests
 
     private void Update(float x, float y, HandGesture gesture)
     {
-        _engine.UpdateGrab(_target, new Point2f(x, y), gesture, 1280, 720);
+        _engine.UpdateGrab(_target, new Vector2(x, y), gesture, 1280, 720);
     }
 }

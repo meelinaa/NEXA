@@ -1,5 +1,5 @@
 using System.Threading;
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using OpenCvSharp;
 
 namespace NEXA.Tests.Fakes;

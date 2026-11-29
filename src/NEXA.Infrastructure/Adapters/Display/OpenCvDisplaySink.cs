@@ -1,4 +1,4 @@
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using OpenCvSharp;
 
 namespace NEXA.Infrastructure.Adapters.Display;

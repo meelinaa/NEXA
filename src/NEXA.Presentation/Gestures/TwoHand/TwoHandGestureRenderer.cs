@@ -104,7 +104,7 @@ public class TwoHandGestureRenderer
         }
 
         // 3. Active 3.0s Window Status Banner (Top Center)
-        if (state.IsWindowActive && inputSink.LastFocusedHwnd != IntPtr.Zero)
+        if (state.IsWindowActive && inputSink.LastFocusedWindow != null)
         {
             string rawTitle = TextSanitizer.ToSafeAscii(inputSink.LastFocusedTitle);
             string winTitle = rawTitle.Length > 20

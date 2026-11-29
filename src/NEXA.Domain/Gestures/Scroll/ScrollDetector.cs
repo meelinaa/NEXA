@@ -1,6 +1,6 @@
+using System.Numerics;
 using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.Scroll;
 
@@ -82,7 +82,7 @@ public class ScrollDetector
     /// <summary>
     /// 2D image coordinates of the palm center when the swipe was initiated.
     /// </summary>
-    public Point2f LastSwipePoint { get; private set; }
+    public Vector2 LastSwipePoint { get; private set; }
 
     /// <summary>
     /// Initial impulse velocity magnitude assigned to the momentum accumulator.
@@ -221,7 +221,7 @@ public class ScrollDetector
 
         _invalidGestureFrameCount = 0;
 
-        Point2f palmCenter = hand.SmoothedLandmarks2D[9];
+        Vector2 palmCenter = hand.SmoothedLandmarks2D[9];
         TimeSpan now = _clock.Elapsed;
 
         State.History.Enqueue((palmCenter.Y, now));

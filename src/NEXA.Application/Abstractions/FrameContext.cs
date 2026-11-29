@@ -3,12 +3,12 @@ using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 
-namespace NEXA.Domain.Abstractions;
+namespace NEXA.Application.Abstractions;
 
 /// <summary>
 /// Context object encapsulating current frame telemetry, computer vision inference results, and viewport dimensions.
 /// <para>
-/// <b>What it is:</b> An immutable parameter aggregate passed to <see cref="IFrameProcessor"/> pipeline components.
+/// <b>What it is:</b> An immutable parameter aggregate passed to <see cref="IGestureController"/>.
 /// </para>
 /// </summary>
 public class FrameContext

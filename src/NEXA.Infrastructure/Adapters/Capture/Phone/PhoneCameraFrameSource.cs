@@ -3,7 +3,7 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using OpenCvSharp;
 using Serilog;
 

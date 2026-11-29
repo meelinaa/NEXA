@@ -1,6 +1,5 @@
-using System;
 using System.Collections.Generic;
-using OpenCvSharp;
+using System.Drawing;
 
 namespace NEXA.Domain.Abstractions;
 
@@ -48,47 +47,49 @@ public interface IInputSink
     void SendRedo();
 
     /// <summary>
-    /// Sets both position and dimensions of a top-level native window in a single atomic OS operation.
+    /// Sets the position and size of a window in a single operation.
     /// </summary>
-    void SetWindowRect(IntPtr hwnd, int x, int y, int width, int height);
+    void SetWindowArea(WindowId window, Rectangle area);
 
     /// <summary>
-    /// Brings a top-level native window to the foreground and activates it.
+    /// Brings a window to the foreground and activates it.
     /// </summary>
-    void BringWindowToForeground(IntPtr hwnd);
+    void BringWindowToForeground(WindowId window);
 
     /// <summary>
-    /// Maximizes a top-level native window.
+    /// Maximizes a window.
     /// </summary>
-    void MaximizeWindow(IntPtr hwnd);
+    void MaximizeWindow(WindowId window);
 
     /// <summary>
-    /// Minimizes a top-level native window to the taskbar.
+    /// Minimizes a window to the taskbar.
     /// </summary>
-    void MinimizeWindow(IntPtr hwnd);
+    void MinimizeWindow(WindowId window);
 
     /// <summary>
-    /// Restores a maximized or minimized native window back to its normal floating state.
+    /// Restores a maximized or minimized window back to its normal floating state.
     /// </summary>
-    void RestoreWindow(IntPtr hwnd);
+    void RestoreWindow(WindowId window);
 
     /// <summary>
-    /// Retrieves the native window handle (HWND) located at the specified desktop pixel coordinates.
+    /// Finds the window at the specified desktop position.
     /// </summary>
-    IntPtr GetWindowAt(int screenX, int screenY);
+    /// <returns>The window, or <c>null</c> if there is no suitable window.</returns>
+    WindowId? GetWindowAt(int screenX, int screenY);
 
     /// <summary>
-    /// Retrieves the window bounds and window title for a given native window handle.
+    /// Gets the title of a window.
     /// </summary>
-    bool GetWindowBounds(IntPtr hwnd, out int x, out int y, out int width, out int height, out string title);
+    /// <returns>The title, or <c>null</c> if the window no longer exists.</returns>
+    string? GetWindowTitle(WindowId window);
 
     /// <summary>
-    /// Gets or sets the cached handle of the most recently focused target window.
+    /// Gets or sets the window that was held last, or <c>null</c> if no window has been held yet.
     /// </summary>
-    IntPtr LastFocusedHwnd { get; set; }
+    WindowId? LastFocusedWindow { get; set; }
 
     /// <summary>
-    /// Gets or sets the cached title of the most recently focused target window.
+    /// Gets or sets the title of the window that was held last.
     /// </summary>
     string LastFocusedTitle { get; set; }
 
@@ -98,12 +99,12 @@ public interface IInputSink
     (int width, int height) GetScreenResolution();
 
     /// <summary>
-    /// Gets the bounding rectangles of all currently attached and enabled physical desktop displays.
+    /// Gets the areas of all monitors on the desktop.
     /// </summary>
-    List<Rect> GetAllMonitorBounds();
+    IReadOnlyList<Rectangle> GetMonitors();
 
     /// <summary>
     /// Relocates a window to an adjacent monitor to the right or left.
     /// </summary>
-    bool MoveWindowToAdjacentMonitor(IntPtr hwnd, bool moveRight);
+    bool MoveWindowToAdjacentMonitor(WindowId window, bool moveRight);
 }

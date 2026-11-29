@@ -1,5 +1,5 @@
+using System.Numerics;
 using NEXA.Domain.Filter;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Filter;
@@ -15,10 +15,10 @@ public class OneEuroFilter2DTests
     {
         // Arrange
         OneEuroFilter2D filter = new(freq: 30.0, minCutoff: 1.0, beta: 0.001);
-        Point2f initial = filter.Filter(new Point2f(100f, 100f), 0.0);
+        Vector2 initial = filter.Filter(new Vector2(100f, 100f), 0.0);
 
         // Act: Introduce sudden 50px jitter spike on a single frame
-        Point2f smoothedSpike = filter.Filter(new Point2f(150f, 100f), 0.033);
+        Vector2 smoothedSpike = filter.Filter(new Vector2(150f, 100f), 0.033);
 
         // Assert: Filter should heavily damp the 50px jump
         Assert.True(smoothedSpike.X < 135f, $"Smoothed spike X was {smoothedSpike.X}, expected < 135f.");
@@ -30,10 +30,10 @@ public class OneEuroFilter2DTests
     {
         // Arrange
         OneEuroFilter2D filter = new(freq: 30.0, minCutoff: 1.0, beta: 0.01);
-        Point2f target = new(500f, 300f);
+        Vector2 target = new(500f, 300f);
 
         // Act
-        Point2f result = new(0, 0);
+        Vector2 result = new(0, 0);
         for (int i = 0; i < 30; i++)
         {
             result = filter.Filter(target, i * 0.033);
@@ -50,12 +50,12 @@ public class OneEuroFilter2DTests
     {
         // Arrange
         OneEuroFilter2D filter = new(freq: 30.0, minCutoff: 0.5, beta: 0.001);
-        filter.Filter(new Point2f(100f, 100f), 0.0);
-        filter.Filter(new Point2f(100f, 100f), 0.033);
+        filter.Filter(new Vector2(100f, 100f), 0.0);
+        filter.Filter(new Vector2(100f, 100f), 0.033);
 
         // Act
         filter.Reset();
-        Point2f resetJump = filter.Filter(new Point2f(900f, 900f), 0.100);
+        Vector2 resetJump = filter.Filter(new Vector2(900f, 900f), 0.100);
 
         // Assert: After reset, the first point must be adopted without smoothing lag
         Assert.Equal(900f, resetJump.X, 1);
@@ -70,8 +70,8 @@ public class OneEuroFilter2DTests
         OneEuroFilter2D filter = new(freq: 30.0, minCutoff: 1.2, beta: 0.005);
 
         // Act: Apply symmetric diagonal displacement (X = Y = 100 -> 200)
-        filter.Filter(new Point2f(100f, 100f), 0.0);
-        Point2f filtered = filter.Filter(new Point2f(200f, 200f), 0.033);
+        filter.Filter(new Vector2(100f, 100f), 0.0);
+        Vector2 filtered = filter.Filter(new Vector2(200f, 200f), 0.033);
 
         // Assert: Both X and Y must receive identical isotropic smoothing
         Assert.Equal(filtered.X, filtered.Y, 3);
@@ -85,10 +85,10 @@ public class OneEuroFilter2DTests
     {
         // Arrange
         OneEuroFilter2D filter = new(freq: 30.0, minCutoff: 1.0, beta: 0.01);
-        filter.Filter(new Point2f(50f, 50f), 1.0);
+        filter.Filter(new Vector2(50f, 50f), 1.0);
 
         // Act & Assert
-        Point2f result = filter.Filter(new Point2f(60f, 60f), invalidTimestamp);
+        Vector2 result = filter.Filter(new Vector2(60f, 60f), invalidTimestamp);
         Assert.True(!float.IsNaN(result.X) && !float.IsInfinity(result.X));
     }
 }

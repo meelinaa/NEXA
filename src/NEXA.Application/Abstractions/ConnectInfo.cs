@@ -1,4 +1,4 @@
-namespace NEXA.Domain.Abstractions;
+namespace NEXA.Application.Abstractions;
 
 /// <summary>
 /// What another device needs to connect to NEXA and send frames.

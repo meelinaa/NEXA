@@ -1,10 +1,10 @@
 using System;
 using OpenCvSharp;
 
-namespace NEXA.Domain.Tracking.Detection;
+namespace NEXA.Infrastructure.Vision.Detection;
 
 /// <summary>
-/// Domain data transfer model representing the output of the Stage 1 BlazeFace object detector.
+/// Data transfer model representing the output of the Stage 1 BlazeFace object detector.
 /// <para>
 /// <b>What it is:</b> Calibrated bounding box and 6 facial keypoints extracted from the camera frame.
 /// </para>

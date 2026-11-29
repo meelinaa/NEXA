@@ -1,6 +1,7 @@
 using System;
+using System.Drawing;
+using System.Numerics;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.TwoHand;
 
@@ -59,13 +60,13 @@ public class CameraFrameScreenshotDetector
             return false;
         }
 
-        Rect2f frame = state.LiveCameraFrameRect;
+        RectangleF frame = state.LiveCameraFrameRect;
         state.LastCapturedFrameRect = frame;
         state.SinceLastScreenshot.Restart(); // 2.0s cooldown
         state.IsCameraFrameActive = false;
         state.LastAction = "SCREENSHOT";
         state.SinceLastFeedback.Restart();
-        state.LastFeedbackCenter = new Point2f(frame.X + frame.Width / 2f, frame.Y + frame.Height / 2f);
+        state.LastFeedbackCenter = new Vector2(frame.X + frame.Width / 2f, frame.Y + frame.Height / 2f);
         ResetHold(state);
         return true;
     }
@@ -85,33 +86,33 @@ public class CameraFrameScreenshotDetector
     // One touching pair of fingertips is enough
     private static bool AreFingertipsTouching(TrackedHand hand1, TrackedHand hand2, double avgPalmSize)
     {
-        Point2f index1 = hand1.SmoothedLandmarks2D[8];
-        Point2f index2 = hand2.SmoothedLandmarks2D[8];
-        Point2f thumb1 = hand1.SmoothedLandmarks2D[4];
-        Point2f thumb2 = hand2.SmoothedLandmarks2D[4];
+        Vector2 index1 = hand1.SmoothedLandmarks2D[8];
+        Vector2 index2 = hand2.SmoothedLandmarks2D[8];
+        Vector2 thumb1 = hand1.SmoothedLandmarks2D[4];
+        Vector2 thumb2 = hand2.SmoothedLandmarks2D[4];
 
         // Forgiving touch threshold (~75-90px) accommodating natural finger gap distances
         double maxDistance = Math.Max(75.0, avgPalmSize * 0.75);
 
-        return index1.DistanceTo(index2) <= maxDistance ||
-               thumb1.DistanceTo(thumb2) <= maxDistance ||
-               index1.DistanceTo(thumb2) <= maxDistance ||
-               thumb1.DistanceTo(index2) <= maxDistance;
+        return Vector2.Distance(index1, index2) <= maxDistance ||
+               Vector2.Distance(thumb1, thumb2) <= maxDistance ||
+               Vector2.Distance(index1, thumb2) <= maxDistance ||
+               Vector2.Distance(thumb1, index2) <= maxDistance;
     }
 
     // The rectangle around the thumb and index fingertips of both hands
-    private static Rect2f GetFrame(TrackedHand hand1, TrackedHand hand2)
+    private static RectangleF GetFrame(TrackedHand hand1, TrackedHand hand2)
     {
-        Point2f index1 = hand1.SmoothedLandmarks2D[8];
-        Point2f index2 = hand2.SmoothedLandmarks2D[8];
-        Point2f thumb1 = hand1.SmoothedLandmarks2D[4];
-        Point2f thumb2 = hand2.SmoothedLandmarks2D[4];
+        Vector2 index1 = hand1.SmoothedLandmarks2D[8];
+        Vector2 index2 = hand2.SmoothedLandmarks2D[8];
+        Vector2 thumb1 = hand1.SmoothedLandmarks2D[4];
+        Vector2 thumb2 = hand2.SmoothedLandmarks2D[4];
 
         float minX = Math.Min(Math.Min(thumb1.X, index1.X), Math.Min(thumb2.X, index2.X));
         float maxX = Math.Max(Math.Max(thumb1.X, index1.X), Math.Max(thumb2.X, index2.X));
         float minY = Math.Min(Math.Min(thumb1.Y, index1.Y), Math.Min(thumb2.Y, index2.Y));
         float maxY = Math.Max(Math.Max(thumb1.Y, index1.Y), Math.Max(thumb2.Y, index2.Y));
 
-        return new Rect2f(minX, minY, Math.Max(20f, maxX - minX), Math.Max(20f, maxY - minY));
+        return new RectangleF(minX, minY, Math.Max(20f, maxX - minX), Math.Max(20f, maxY - minY));
     }
 }

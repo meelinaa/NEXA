@@ -40,13 +40,13 @@ public class TwoHandActionExecutor
     /// <param name="state">The two-hand gesture state container for storing output file paths.</param>
     public void Execute(TwoHandGestureDecision decision, TwoHandGestureState state)
     {
-        if (decision.Action == TwoHandAction.Maximize)
+        if (decision is { Action: TwoHandAction.Maximize, Window: { } windowToMaximize })
         {
-            _inputSink.MaximizeWindow(decision.TargetHwnd);
+            _inputSink.MaximizeWindow(windowToMaximize);
         }
-        else if (decision.Action == TwoHandAction.Minimize)
+        else if (decision is { Action: TwoHandAction.Minimize, Window: { } windowToMinimize })
         {
-            _inputSink.MinimizeWindow(decision.TargetHwnd);
+            _inputSink.MinimizeWindow(windowToMinimize);
         }
         else if (decision.Action == TwoHandAction.Screenshot)
         {

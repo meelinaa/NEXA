@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
 using NEXA.DependencyInjection;
 using NEXA.Domain.Abstractions;

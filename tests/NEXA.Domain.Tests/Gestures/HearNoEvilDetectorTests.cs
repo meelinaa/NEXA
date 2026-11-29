@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.HearNoEvil;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -18,8 +18,8 @@ public class HearNoEvilDetectorTests
 
     private static readonly TrackedFace Face = new()
     {
-        LeftEar = new Point2f(750, 400),
-        RightEar = new Point2f(450, 400),
+        LeftEar = new Vector2(750, 400),
+        RightEar = new Vector2(450, 400),
         EarRadius = 60f
     };
 
@@ -137,10 +137,10 @@ public class HearNoEvilDetectorTests
     private static TrackedHand CreateHand(float x, float y)
     {
         TrackedHand hand = new();
-        hand.SmoothedLandmarks2D[0] = new Point2f(x, y);
-        hand.SmoothedLandmarks2D[4] = new Point2f(x - 10, y - 10);
-        hand.SmoothedLandmarks2D[8] = new Point2f(x, y - 20);
-        hand.SmoothedLandmarks2D[9] = new Point2f(x, y);
+        hand.SmoothedLandmarks2D[0] = new Vector2(x, y);
+        hand.SmoothedLandmarks2D[4] = new Vector2(x - 10, y - 10);
+        hand.SmoothedLandmarks2D[8] = new Vector2(x, y - 20);
+        hand.SmoothedLandmarks2D[9] = new Vector2(x, y);
         return hand;
     }
 }

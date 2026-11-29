@@ -1,5 +1,6 @@
+using System.Numerics;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
-using NEXA.Domain.Abstractions;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Infrastructure.Vision;
 using NEXA.Infrastructure.Vision.Face;
@@ -44,7 +45,7 @@ public class ParallelVisionPipelineTests
         TrackedFace face = Assert.IsType<TrackedFace>(result.Face);
         Assert.Empty(result.Hands);
         Assert.InRange(face.Confidence, 0.9f, 1.0f); // Was above 10 before, so more than 1000 %
-        Assert.True(face.MouthCenter.DistanceTo(DrawnFace.Mouth) < 15, $"The mouth was found at {face.MouthCenter}.");
+        Assert.True(Vector2.Distance(face.MouthCenter, DrawnFace.Mouth) < 15, $"The mouth was found at {face.MouthCenter}.");
         Assert.InRange(face.RightEar.X, DrawnFace.Ears.Left - 25, DrawnFace.Ears.Left + 25);
         Assert.InRange(face.LeftEar.X, DrawnFace.Ears.Right - 25, DrawnFace.Ears.Right + 25);
     }

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.WindowGrab;
@@ -23,7 +25,7 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
     private readonly WindowResizeCoordinator _resizeCoordinator;
     private readonly WindowGrabRenderer _renderer;
 
-    private IntPtr _lastForegroundHwnd = IntPtr.Zero;
+    private WindowId? _lastForegroundWindow;
     private bool _wasGrabbedLastFrame = false;
 
     /// <summary>
@@ -115,22 +117,19 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
             }
         }
 
-        (bool isGrabbed, IntPtr hwnd, int targetX, int targetY) = Detector.Update(primaryHand, frameWidth, frameHeight, _inputSink);
-
-        if (isGrabbed && hwnd != IntPtr.Zero)
+        if (Detector.Update(primaryHand, frameWidth, frameHeight, _inputSink) is (WindowId window, int targetX, int targetY))
         {
-            if (_lastForegroundHwnd != hwnd)
+            if (_lastForegroundWindow != window)
             {
-                _inputSink.BringWindowToForeground(hwnd);
-                _lastForegroundHwnd = hwnd;
-                _inputSink.LastFocusedHwnd = hwnd;
+                _inputSink.BringWindowToForeground(window);
+                _lastForegroundWindow = window;
+                _inputSink.LastFocusedWindow = window;
                 _inputSink.LastFocusedTitle = State.CachedWindowTitle;
             }
 
             // Docking, the size set by the second hand and the dragged position result in the new window area
-            Rect bounds = _resizeCoordinator.Update(State, secondaryHand, targetX, targetY);
-            State.CurrentBounds = bounds;
-            _inputSink.SetWindowRect(hwnd, bounds.X, bounds.Y, bounds.Width, bounds.Height);
+            State.CurrentBounds = _resizeCoordinator.Update(State, secondaryHand, targetX, targetY);
+            _inputSink.SetWindowArea(window, State.CurrentBounds);
 
             _wasGrabbedLastFrame = true;
         }
@@ -143,7 +142,7 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
     private void EndGrab()
     {
         _resizeCoordinator.Reset();
-        _lastForegroundHwnd = IntPtr.Zero;
+        _lastForegroundWindow = null;
 
         if (_wasGrabbedLastFrame)
         {

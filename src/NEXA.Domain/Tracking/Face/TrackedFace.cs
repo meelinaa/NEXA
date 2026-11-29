@@ -1,5 +1,6 @@
 using System;
-using OpenCvSharp;
+using System.Drawing;
+using System.Numerics;
 
 namespace NEXA.Domain.Tracking.Face;
 
@@ -14,17 +15,17 @@ public class TrackedFace
     /// <summary>
     /// The 2D bounding box surrounding the face in camera pixel coordinates.
     /// </summary>
-    public Rect2f BoundingBox { get; set; }
+    public RectangleF BoundingBox { get; set; }
 
     /// <summary>
     /// All 468 discrete 2D facial landmark contour coordinates in camera pixel space.
     /// </summary>
-    public Point2f[] Landmarks { get; set; } = new Point2f[468];
+    public Vector2[] Landmarks { get; set; } = new Vector2[468];
 
     /// <summary>
     /// The exact center point of the mouth lips in camera pixel coordinates.
     /// </summary>
-    public Point2f MouthCenter { get; set; }
+    public Vector2 MouthCenter { get; set; }
 
     /// <summary>
     /// Proximity radius around the mouth center for the "Shhh" gesture.
@@ -34,12 +35,12 @@ public class TrackedFace
     /// <summary>
     /// Estimated position of the left ear tragion / side of head (Landmark 454).
     /// </summary>
-    public Point2f LeftEar { get; set; }
+    public Vector2 LeftEar { get; set; }
 
     /// <summary>
     /// Estimated position of the right ear tragion / side of head (Landmark 234).
     /// </summary>
-    public Point2f RightEar { get; set; }
+    public Vector2 RightEar { get; set; }
 
     /// <summary>
     /// Proximity radius around each ear for the "Hear No Evil" gesture.

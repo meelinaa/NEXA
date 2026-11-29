@@ -1,6 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using NEXA.Infrastructure.Adapters.Input;
 
 namespace NEXA.Infrastructure.Adapters.Display;

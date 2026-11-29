@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using NEXA.Application.Configuration;
 using NEXA.Domain.Filter;
 using NEXA.Domain.Timing;
-using NEXA.Domain.Tracking.Detection;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Infrastructure.Vision.Detection;
 using NEXA.Infrastructure.Vision.Onnx;
 using OpenCvSharp;
 using Serilog;
+using RectangleF = System.Drawing.RectangleF;
 
 namespace NEXA.Infrastructure.Vision.Face;
 
@@ -93,7 +94,7 @@ public class FaceTracker : IDisposable
             .First();
 
         // 2. Stage 2: Regress 468 facial landmarks from the cropped/aligned face patch
-        Point2f[]? rawLandmarks = _landmarkEstimator.Estimate(frame, primaryFace, out float confidence);
+        Vector2[]? rawLandmarks = _landmarkEstimator.Estimate(frame, primaryFace, out float confidence);
         if (rawLandmarks == null || rawLandmarks.Length < 468)
             return null;
 
@@ -105,25 +106,25 @@ public class FaceTracker : IDisposable
 
         // 4. Smooth the Head Bounding Box
         Rect2d rawBox = primaryFace.Box;
-        Point2f smoothedPos = _boxPosFilter.Filter(new Point2f((float)rawBox.X, (float)rawBox.Y), timestamp);
-        Point2f smoothedSize = _boxSizeFilter.Filter(new Point2f((float)rawBox.Width, (float)rawBox.Height), timestamp);
-        Rect2f smoothedBox = new(smoothedPos.X, smoothedPos.Y, smoothedSize.X, smoothedSize.Y);
+        Vector2 smoothedPos = _boxPosFilter.Filter(new Vector2((float)rawBox.X, (float)rawBox.Y), timestamp);
+        Vector2 smoothedSize = _boxSizeFilter.Filter(new Vector2((float)rawBox.Width, (float)rawBox.Height), timestamp);
+        RectangleF smoothedBox = new(smoothedPos.X, smoothedPos.Y, smoothedSize.X, smoothedSize.Y);
 
         // 5. Derive Anatomical Keypoints from 468-point MediaPipe Index Standard
         // Top Lip: 0, Bottom Lip: 17
-        Point2f topLip = _trackedFace.Landmarks[0];
-        Point2f bottomLip = _trackedFace.Landmarks[17];
-        Point2f mouthCenter = new((topLip.X + bottomLip.X) / 2.0f, (topLip.Y + bottomLip.Y) / 2.0f);
+        Vector2 topLip = _trackedFace.Landmarks[0];
+        Vector2 bottomLip = _trackedFace.Landmarks[17];
+        Vector2 mouthCenter = (topLip + bottomLip) / 2.0f;
 
         // Mouth Corners: Right: 61, Left: 291
-        Point2f rightCorner = _trackedFace.Landmarks[61];
-        Point2f leftCorner = _trackedFace.Landmarks[291];
-        double mouthWidth = Math.Sqrt(Math.Pow(leftCorner.X - rightCorner.X, 2) + Math.Pow(leftCorner.Y - rightCorner.Y, 2));
+        Vector2 rightCorner = _trackedFace.Landmarks[61];
+        Vector2 leftCorner = _trackedFace.Landmarks[291];
+        double mouthWidth = Vector2.Distance(leftCorner, rightCorner);
         float mouthRadius = (float)Math.Max(35.0, mouthWidth * 0.70);
 
-        Point2f leftEar = _trackedFace.Landmarks[454];   // Left ear tragion / head side
-        Point2f rightEar = _trackedFace.Landmarks[234];  // Right ear tragion / head side
-        double earDist = Math.Sqrt(Math.Pow(leftEar.X - rightEar.X, 2) + Math.Pow(leftEar.Y - rightEar.Y, 2));
+        Vector2 leftEar = _trackedFace.Landmarks[454];   // Left ear tragion / head side
+        Vector2 rightEar = _trackedFace.Landmarks[234];  // Right ear tragion / head side
+        double earDist = Vector2.Distance(leftEar, rightEar);
         float earRadius = (float)Math.Max(50.0, earDist * 0.35);
 
         _trackedFace.BoundingBox = smoothedBox;

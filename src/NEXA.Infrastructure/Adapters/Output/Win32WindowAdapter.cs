@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
 using NEXA.Application.Common;
@@ -25,13 +26,10 @@ public class Win32WindowAdapter
     /// Atomically moves and resizes a native OS window in a single system call without altering its Z-order.
     /// </summary>
     /// <param name="hwnd">Native Win32 window handle pointer (HWND).</param>
-    /// <param name="x">Target horizontal desktop coordinate.</param>
-    /// <param name="y">Target vertical desktop coordinate.</param>
-    /// <param name="width">Target window width in pixels.</param>
-    /// <param name="height">Target window height in pixels.</param>
-    public void SetWindowRect(IntPtr hwnd, int x, int y, int width, int height)
+    /// <param name="area">The new position and size on the desktop.</param>
+    public void SetWindowArea(IntPtr hwnd, Rectangle area)
     {
-        SetPosition(hwnd, x, y, width, height,
+        SetPosition(hwnd, area.X, area.Y, area.Width, area.Height,
             Win32NativeInterop.SWP_NOZORDER | Win32NativeInterop.SWP_NOACTIVATE);
     }
 
@@ -129,38 +127,35 @@ public class Win32WindowAdapter
     }
 
     /// <summary>
-    /// Queries the bounding rectangle and window title for a given window handle.
+    /// Gets the position and size of a window.
     /// </summary>
-    /// <param name="hwnd">Window handle pointer (HWND).</param>
-    /// <param name="x">Left pixel coordinate on the desktop.</param>
-    /// <param name="y">Top pixel coordinate on the desktop.</param>
-    /// <param name="width">Width of the window in pixels.</param>
-    /// <param name="height">Height of the window in pixels.</param>
-    /// <param name="title">Cached title text of the window.</param>
-    /// <returns><c>true</c> if valid window metrics and title were retrieved; otherwise, <c>false</c>.</returns>
-    public bool GetWindowBounds(IntPtr hwnd, out int x, out int y, out int width, out int height, out string title)
+    /// <param name="hwnd">Native Win32 window handle pointer (HWND).</param>
+    /// <returns>The area on the desktop, or <c>null</c> if the window no longer exists.</returns>
+    public Rectangle? GetWindowArea(IntPtr hwnd)
     {
-        x = y = width = height = 0;
-        title = string.Empty;
-
-        if (hwnd == IntPtr.Zero)
-            return false;
-
         if (!Win32NativeInterop.GetWindowRect(hwnd, out Win32NativeInterop.RECT rect))
         {
-            return false;
+            return null;
         }
 
-        x = rect.Left;
-        y = rect.Top;
-        width = Math.Max(1, rect.Right - rect.Left);
-        height = Math.Max(1, rect.Bottom - rect.Top);
+        return new Rectangle(rect.Left, rect.Top, Math.Max(1, rect.Right - rect.Left), Math.Max(1, rect.Bottom - rect.Top));
+    }
 
-        StringBuilder sb = new(512);
-        Win32NativeInterop.GetWindowText(hwnd, sb, sb.Capacity);
-        title = TextSanitizer.ToSafeAscii(sb.ToString());
+    /// <summary>
+    /// Gets the title of a window.
+    /// </summary>
+    /// <param name="hwnd">Native Win32 window handle pointer (HWND).</param>
+    /// <returns>The title in characters that the overlays can show, or <c>null</c> if the window no longer exists.</returns>
+    public string? GetWindowTitle(IntPtr hwnd)
+    {
+        if (GetWindowArea(hwnd) == null)
+        {
+            return null;
+        }
 
-        return true;
+        StringBuilder title = new(512);
+        Win32NativeInterop.GetWindowText(hwnd, title, title.Capacity);
+        return TextSanitizer.ToSafeAscii(title.ToString());
     }
 
     // Without SWP_NOZORDER, the window also moves to the top, because the second parameter is HWND_TOP (0)

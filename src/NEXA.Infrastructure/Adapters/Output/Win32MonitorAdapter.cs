@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using NEXA.Infrastructure.Adapters.Output.Native;
-using OpenCvSharp;
 
 namespace NEXA.Infrastructure.Adapters.Output;
 
@@ -32,9 +32,9 @@ public class Win32MonitorAdapter
     /// Enumerates the desktop pixel bounds of all active physical and virtual display monitors.
     /// </summary>
     /// <returns>A list of bounding rectangles in virtual desktop screen space, sorted left-to-right.</returns>
-    public List<Rect> GetAllMonitorBounds()
+    public List<Rectangle> GetMonitors()
     {
-        List<Rect> monitors = new();
+        List<Rectangle> monitors = new();
 
         Win32NativeInterop.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hMon, IntPtr hdc, ref Win32NativeInterop.RECT rc, IntPtr data) =>
         {
@@ -44,7 +44,7 @@ public class Win32MonitorAdapter
             {
                 int w = Math.Max(1, mi.rcMonitor.Right - mi.rcMonitor.Left);
                 int h = Math.Max(1, mi.rcMonitor.Bottom - mi.rcMonitor.Top);
-                monitors.Add(new Rect(mi.rcMonitor.Left, mi.rcMonitor.Top, w, h));
+                monitors.Add(new Rectangle(mi.rcMonitor.Left, mi.rcMonitor.Top, w, h));
             }
             return true;
         }, IntPtr.Zero);
@@ -52,7 +52,7 @@ public class Win32MonitorAdapter
         if (monitors.Count == 0)
         {
             (int sw, int sh) = GetScreenResolution();
-            monitors.Add(new Rect(0, 0, sw, sh));
+            monitors.Add(new Rectangle(0, 0, sw, sh));
         }
 
         // Sort monitors spatially from left to right along horizontal coordinate
@@ -68,28 +68,25 @@ public class Win32MonitorAdapter
     /// <returns><c>true</c> if successfully transferred to a different display; otherwise, <c>false</c>.</returns>
     public bool MoveWindowToAdjacentMonitor(IntPtr hwnd, bool toRight, Win32WindowAdapter windowAdapter)
     {
-        if (hwnd == IntPtr.Zero || windowAdapter == null)
-            return false;
-
-        if (!windowAdapter.GetWindowBounds(hwnd, out int winX, out int winY, out int winW, out int winH, out _))
+        if (windowAdapter.GetWindowArea(hwnd) is not { } window)
         {
             return false;
         }
 
-        List<Rect> monitors = GetAllMonitorBounds();
+        List<Rectangle> monitors = GetMonitors();
         if (monitors.Count <= 1)
         {
             return false; // Multi-monitor transfer requires at least 2 active displays
         }
 
-        int centerX = winX + winW / 2;
-        int centerY = winY + winH / 2;
+        int centerX = window.X + window.Width / 2;
+        int centerY = window.Y + window.Height / 2;
 
         // Identify source monitor containing the window center
         int sourceIndex = -1;
         for (int i = 0; i < monitors.Count; i++)
         {
-            Rect m = monitors[i];
+            Rectangle m = monitors[i];
             if (centerX >= m.Left && centerX < m.Right && centerY >= m.Top && centerY < m.Bottom)
             {
                 sourceIndex = i;
@@ -103,7 +100,7 @@ public class Win32MonitorAdapter
             double minDist = double.MaxValue;
             for (int i = 0; i < monitors.Count; i++)
             {
-                Rect m = monitors[i];
+                Rectangle m = monitors[i];
                 double mcx = m.X + m.Width / 2.0;
                 double mcy = m.Y + m.Height / 2.0;
                 double d = Math.Pow(centerX - mcx, 2) + Math.Pow(centerY - mcy, 2);
@@ -119,14 +116,14 @@ public class Win32MonitorAdapter
             ? (sourceIndex + 1) % monitors.Count
             : (sourceIndex - 1 + monitors.Count) % monitors.Count;
 
-        Rect src = monitors[sourceIndex];
-        Rect dst = monitors[targetIndex];
+        Rectangle src = monitors[sourceIndex];
+        Rectangle dst = monitors[targetIndex];
 
         // Maintain relative proportional offsets within monitor workspace
-        double rx = (double)(winX - src.X) / src.Width;
-        double ry = (double)(winY - src.Y) / src.Height;
-        double rw = (double)winW / src.Width;
-        double rh = (double)winH / src.Height;
+        double rx = (double)(window.X - src.X) / src.Width;
+        double ry = (double)(window.Y - src.Y) / src.Height;
+        double rw = (double)window.Width / src.Width;
+        double rh = (double)window.Height / src.Height;
 
         int newW = Math.Clamp((int)Math.Round(rw * dst.Width), 320, dst.Width);
         int newH = Math.Clamp((int)Math.Round(rh * dst.Height), 240, dst.Height);
@@ -136,7 +133,7 @@ public class Win32MonitorAdapter
         newX = Math.Clamp(newX, dst.Left, dst.Right - Math.Min(newW, 120));
         newY = Math.Clamp(newY, dst.Top, dst.Bottom - Math.Min(newH, 120));
 
-        windowAdapter.SetWindowRect(hwnd, newX, newY, newW, newH);
+        windowAdapter.SetWindowArea(hwnd, new Rectangle(newX, newY, newW, newH));
         windowAdapter.BringWindowToForeground(hwnd);
 
         return true;

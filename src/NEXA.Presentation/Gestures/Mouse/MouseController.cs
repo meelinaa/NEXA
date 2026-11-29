@@ -1,8 +1,10 @@
 using System;
+using NEXA.Application.Abstractions;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.Mouse;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.Mouse;

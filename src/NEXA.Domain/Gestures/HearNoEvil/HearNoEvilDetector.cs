@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
+using System.Numerics;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.HearNoEvil;
 
@@ -87,14 +88,14 @@ public class HearNoEvilDetector
         TrackedHand hand2 = hands[1];
 
         // Disambiguation: If fingers are touching (e.g. Screenshot framing box in front of face), Screenshot has strict priority over Mute!
-        Point2f index1 = hand1.SmoothedLandmarks2D[8];
-        Point2f index2 = hand2.SmoothedLandmarks2D[8];
-        Point2f thumb1 = hand1.SmoothedLandmarks2D[4];
-        Point2f thumb2 = hand2.SmoothedLandmarks2D[4];
+        Vector2 index1 = hand1.SmoothedLandmarks2D[8];
+        Vector2 index2 = hand2.SmoothedLandmarks2D[8];
+        Vector2 thumb1 = hand1.SmoothedLandmarks2D[4];
+        Vector2 thumb2 = hand2.SmoothedLandmarks2D[4];
 
-        double distIndex = Math.Sqrt(Math.Pow(index1.X - index2.X, 2) + Math.Pow(index1.Y - index2.Y, 2));
-        double distThumb = Math.Sqrt(Math.Pow(thumb1.X - thumb2.X, 2) + Math.Pow(thumb1.Y - thumb2.Y, 2));
-        double palmDist = Math.Sqrt(Math.Pow(hand1.PalmCenter.X - hand2.PalmCenter.X, 2) + Math.Pow(hand1.PalmCenter.Y - hand2.PalmCenter.Y, 2));
+        double distIndex = Vector2.Distance(index1, index2);
+        double distThumb = Vector2.Distance(thumb1, thumb2);
+        double palmDist = Vector2.Distance(hand1.PalmCenter, hand2.PalmCenter);
 
         if (distIndex < 80.0 || distThumb < 80.0 || palmDist < 120.0)
         {
@@ -161,7 +162,7 @@ public class HearNoEvilDetector
 
     private static bool IsHandNearTarget(
         TrackedHand hand,
-        Point2f target,
+        Vector2 target,
         float radius,
         int[] probeIndices)
     {
@@ -173,17 +174,15 @@ public class HearNoEvilDetector
                 continue;
             }
 
-            Point2f joint = hand.SmoothedLandmarks2D[jointIdx];
-            double dist = Math.Sqrt(Math.Pow(joint.X - target.X, 2) + Math.Pow(joint.Y - target.Y, 2));
-            if (dist <= radius)
+            Vector2 joint = hand.SmoothedLandmarks2D[jointIdx];
+            if (Vector2.Distance(joint, target) <= radius)
             {
                 return true;
             }
         }
 
-        Rect2f box = hand.BoundingBox;
-        Point2f boxCenter = new(box.X + box.Width / 2f, box.Y + box.Height / 2f);
-        double boxDist = Math.Sqrt(Math.Pow(boxCenter.X - target.X, 2) + Math.Pow(boxCenter.Y - target.Y, 2));
-        return boxDist <= radius * 1.25f;
+        RectangleF box = hand.BoundingBox;
+        Vector2 boxCenter = new(box.X + box.Width / 2f, box.Y + box.Height / 2f);
+        return Vector2.Distance(boxCenter, target) <= radius * 1.25f;
     }
 }

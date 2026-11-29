@@ -1,6 +1,6 @@
 using System;
 using Microsoft.Extensions.Time.Testing;
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 

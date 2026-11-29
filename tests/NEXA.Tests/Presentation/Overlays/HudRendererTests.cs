@@ -1,5 +1,5 @@
 using System.Linq;
-using NEXA.Domain.Abstractions;
+using NEXA.Application.Abstractions;
 using NEXA.Presentation.Overlays;
 using NEXA.Tests.Fakes;
 using Xunit;
