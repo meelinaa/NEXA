@@ -1,0 +1,127 @@
+using System;
+using System.Linq;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using NEXA.Application.Configuration;
+using NEXA.Application.Gestures;
+using NEXA.DependencyInjection;
+using NEXA.Domain.Abstractions;
+using NEXA.Domain.Tracking.Face;
+using NEXA.Domain.Tracking.Hand;
+using NEXA.Engine;
+using OpenCvSharp;
+using Xunit;
+
+namespace NEXA.Tests.Fakes;
+
+/// <summary>
+/// Runs all gestures together, like the app does at 30 frames per second.
+/// <para>
+/// The gestures come from the same dependency injection setup as in the app. Only the adapters to Windows and
+/// the clock are replaced, so simulated seconds take only a few milliseconds.
+/// </para>
+/// </summary>
+public sealed class GestureSimulator : IDisposable
+{
+    /// <summary>
+    /// The simulated time between two frames.
+    /// </summary>
+    public static readonly TimeSpan FrameTime = TimeSpan.FromSeconds(1.0 / 30.0);
+
+    private readonly ServiceProvider _services;
+    private readonly GestureCoordinator _coordinator;
+    private readonly IGestureArbitrator _arbitrator;
+    private readonly Mat _frame = new(720, 1280, MatType.CV_8UC3, Scalar.All(0));
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="GestureSimulator"/> class.
+    /// </summary>
+    /// <param name="showDemoObject">Whether to start with the virtual test object (<c>--demo</c>).</param>
+    /// <param name="audio">Optional audio adapter with a prepared state.</param>
+    public GestureSimulator(bool showDemoObject = false, FakeAudioSink? audio = null)
+    {
+        Audio = audio ?? new FakeAudioSink();
+
+        ServiceCollection services = new();
+        services.AddNexaServices(new NexaConfiguration(), showDemoObject);
+        services.AddSingleton<TimeProvider>(Time);
+        services.AddSingleton<IInputSink>(Input);
+        services.AddSingleton<IAudioSink>(Audio);
+        services.AddSingleton<IScreenshotSink>(Screenshots);
+        _services = services.BuildServiceProvider();
+
+        Controllers = _services.GetRequiredService<NexaControllerBundle>();
+        _arbitrator = _services.GetRequiredService<IGestureArbitrator>();
+        _coordinator = new GestureCoordinator(Controllers.Gestures, _arbitrator);
+
+        Input.LastFocusedHwnd = IntPtr.Zero; // No window has been used yet, as after starting the app
+    }
+
+    /// <summary>Gets the simulated clock.</summary>
+    public FakeTimeProvider Time { get; } = new();
+
+    /// <summary>Gets the fake for the mouse, the keyboard and the windows.</summary>
+    public FakeInputSink Input { get; } = new();
+
+    /// <summary>Gets the fake for the speakers and the microphone.</summary>
+    public FakeAudioSink Audio { get; }
+
+    /// <summary>Gets the fake for screenshots.</summary>
+    public FakeScreenshotSink Screenshots { get; } = new();
+
+    /// <summary>Gets all gestures.</summary>
+    public NexaControllerBundle Controllers { get; }
+
+    /// <summary>Gets or sets the visible face.</summary>
+    public TrackedFace? Face { get; set; }
+
+    /// <summary>Gets the name of the gesture that is in progress, or <c>null</c>.</summary>
+    public string? ActiveGesture => _arbitrator.ActiveGesture;
+
+    /// <summary>
+    /// Shows the hands for one frame.
+    /// </summary>
+    /// <param name="hands">The visible hands. The first one is the primary hand.</param>
+    public void ShowFrame(params TrackedHand[] hands)
+    {
+        bool[] enabledBefore = Controllers.Gestures.Select(gesture => gesture.Enabled).ToArray();
+        Time.Advance(FrameTime);
+
+        FrameContext context = new(_frame, [.. hands], Face);
+        _coordinator.Process(context);
+        _coordinator.Render(context);
+
+        // The coordinator switches a gesture off after repeated errors. That must not go unnoticed in a test.
+        Assert.Equal(enabledBefore, Controllers.Gestures.Select(gesture => gesture.Enabled));
+    }
+
+    /// <summary>
+    /// Shows the hands for several frames.
+    /// </summary>
+    /// <param name="frames">The number of frames.</param>
+    /// <param name="hands">The visible hands. The first one is the primary hand.</param>
+    public void ShowFrames(int frames, params TrackedHand[] hands)
+    {
+        for (int i = 0; i < frames; i++)
+        {
+            ShowFrame(hands);
+        }
+    }
+
+    /// <summary>
+    /// Shows the hands for the given time.
+    /// </summary>
+    /// <param name="seconds">The simulated time in seconds.</param>
+    /// <param name="hands">The visible hands. The first one is the primary hand.</param>
+    public void ShowFor(double seconds, params TrackedHand[] hands)
+    {
+        ShowFrames((int)Math.Round(seconds / FrameTime.TotalSeconds), hands);
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        _services.Dispose();
+        _frame.Dispose();
+    }
+}

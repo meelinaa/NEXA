@@ -12,7 +12,16 @@ public class FakeInputSink : IInputSink
 {
     public int CursorX { get; private set; } = 0;
     public int CursorY { get; private set; } = 0;
+    public int CursorMoveCount { get; private set; } = 0;
     public int ClickCount { get; private set; } = 0;
+    public int MonitorMoveCount { get; private set; } = 0;
+    public bool LastMonitorMoveWasRight { get; private set; }
+
+    /// <summary>
+    /// The window that <see cref="GetWindowAt"/> finds at every position. By default, this is the last focused window.
+    /// </summary>
+    public IntPtr? WindowAtEveryPosition { get; set; }
+
     public int TotalScrollDelta { get; private set; } = 0;
     public bool IsWorkstationLocked { get; private set; } = false;
     public int MediaPlayPauseCount { get; private set; } = 0;
@@ -40,6 +49,7 @@ public class FakeInputSink : IInputSink
     {
         CursorX = x;
         CursorY = y;
+        CursorMoveCount++;
     }
 
     public void Click()
@@ -128,7 +138,7 @@ public class FakeInputSink : IInputSink
 
     public IntPtr GetWindowAt(int screenX, int screenY)
     {
-        return LastFocusedHwnd;
+        return WindowAtEveryPosition ?? LastFocusedHwnd;
     }
 
     public bool GetWindowBounds(IntPtr hwnd, out int x, out int y, out int width, out int height, out string title)
@@ -163,6 +173,8 @@ public class FakeInputSink : IInputSink
 
     public bool MoveWindowToAdjacentMonitor(IntPtr hwnd, bool moveRight)
     {
+        MonitorMoveCount++;
+        LastMonitorMoveWasRight = moveRight;
         return true;
     }
 }

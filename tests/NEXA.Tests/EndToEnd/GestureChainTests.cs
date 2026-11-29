@@ -1,0 +1,621 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NEXA.Domain.Gestures.WindowGrab;
+using NEXA.Domain.Tracking.Face;
+using NEXA.Domain.Tracking.Hand;
+using NEXA.Tests.Fakes;
+using OpenCvSharp;
+using Xunit;
+
+namespace NEXA.Tests.EndToEnd;
+
+/// <summary>
+/// Tests how all gestures work together. Each test shows realistic hands to the complete gesture chain and checks
+/// the resulting Windows actions. Testing a single detector does not reveal when gestures block each other.
+/// </summary>
+public sealed class GestureChainTests : IDisposable
+{
+    private static readonly IntPtr Window = 0x1000;
+
+    private readonly GestureSimulator _simulator = new();
+
+    public void Dispose()
+    {
+        _simulator.Dispose();
+    }
+
+    // ---------------------------------------------------------------- Mouse
+
+    [Fact]
+    public void Pointing_MovesTheCursorAndClicksOnce()
+    {
+        _simulator.ShowFor(6, HandPoses.Create(HandPose.Pointing));
+
+        Assert.True(_simulator.Input.CursorMoveCount > 100);
+        Assert.Equal(1, _simulator.Input.ClickCount);
+        Assert.Equal("Mouse", _simulator.ActiveGesture);
+    }
+
+    [Fact]
+    public void MovingPointer_DoesNotClick()
+    {
+        for (int i = 0; i < 90; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.Pointing, 400 + 5 * i));
+        }
+
+        Assert.Equal(0, _simulator.Input.ClickCount);
+    }
+
+    // An old, less strict rule treated this hand as pointing.
+    [Theory]
+    [InlineData(HandPose.OpenSideways)]
+    [InlineData(HandPose.Open)]
+    [InlineData(HandPose.Peace)]
+    [InlineData(HandPose.HalfClosed)]
+    [InlineData(HandPose.Fist)]
+    [InlineData(HandPose.L)]
+    public void OtherPoses_NeverMoveTheCursor(HandPose pose)
+    {
+        _simulator.ShowFor(1, HandPoses.Create(pose));
+
+        Assert.Equal(0, _simulator.Input.CursorMoveCount);
+        Assert.NotEqual("Mouse", _simulator.ActiveGesture);
+    }
+
+    [Fact]
+    public void DisabledMouse_DoesNotBlockOtherGestures()
+    {
+        _simulator.Controllers.Mouse.Enabled = false;
+
+        _simulator.ShowFor(1, HandPoses.Create(HandPose.Pointing));
+
+        Assert.Null(_simulator.ActiveGesture);
+        Assert.Equal(0, _simulator.Input.CursorMoveCount);
+    }
+
+    // ------------------------------------------------------------ Scrolling
+
+    [Theory]
+    [InlineData(-1, -1)] // Moving the hand up scrolls down
+    [InlineData(1, 1)]
+    public void SwipeAfterPointing_Scrolls(int movement, int expectedSign)
+    {
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.Pointing));
+        Swipe(movement);
+        _simulator.ShowFor(1);
+
+        Assert.Equal(expectedSign, Math.Sign(_simulator.Input.TotalScrollDelta));
+    }
+
+    [Fact]
+    public void SwipeWithoutPointingFirst_DoesNotScroll()
+    {
+        Swipe(-1);
+        _simulator.ShowFor(1);
+
+        Assert.Equal(0, _simulator.Input.TotalScrollDelta);
+    }
+
+    [Fact]
+    public void SwipeTooLongAfterPointing_DoesNotScroll()
+    {
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.Pointing));
+        _simulator.ShowFor(3.5);
+        Swipe(-1);
+        _simulator.ShowFor(1);
+
+        Assert.Equal(0, _simulator.Input.TotalScrollDelta);
+    }
+
+    [Fact]
+    public void AfterAnInterruption_ScrollingDoesNotContinue()
+    {
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.Pointing));
+        Swipe(-1);
+        _simulator.ShowFor(2, HandPoses.Create(HandPose.Pointing));
+        int deltaAfterPointing = _simulator.Input.TotalScrollDelta;
+
+        _simulator.ShowFor(2);
+
+        Assert.NotEqual(0, deltaAfterPointing);
+        Assert.Equal(deltaAfterPointing, _simulator.Input.TotalScrollDelta);
+    }
+
+    // ------------------------------------------------------------ Undo/Redo
+
+    [Theory]
+    [InlineData(-70, 1, 0)]
+    [InlineData(70, 0, 1)]
+    public void TurnedPeaceHand_TriggersUndoOrRedoOnce(double degrees, int expectedUndo, int expectedRedo)
+    {
+        _simulator.ShowFor(0.3, HandPoses.Create(HandPose.Peace));
+        for (int i = 1; i <= 10; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.Peace, rotation: degrees * i / 10));
+        }
+
+        Assert.Equal((expectedUndo, expectedRedo), (_simulator.Input.UndoCount, _simulator.Input.RedoCount));
+        Assert.Equal(0, _simulator.Input.CursorMoveCount);
+    }
+
+    [Fact]
+    public void AfterAnInterruption_AStillPeaceHandDoesNothing()
+    {
+        _simulator.ShowFor(0.3, HandPoses.Create(HandPose.Peace));
+        _simulator.ShowFor(1, HandPoses.Create(HandPose.Pointing));
+        _simulator.ShowFor(1, HandPoses.Create(HandPose.Peace, rotation: 60));
+
+        Assert.Equal((0, 0), (_simulator.Input.UndoCount, _simulator.Input.RedoCount));
+    }
+
+    // While both hands are at the ears, the undo gesture does not see the turning hand. It must not continue
+    // with the old angle afterwards.
+    [Fact]
+    public void AfterATwoHandGesture_AStillPeaceHandDoesNothing()
+    {
+        _simulator.Face = CreateFace(640, 350);
+        _simulator.ShowFor(0.3, HandPoses.Create(HandPose.Peace, 580, 330, 60));
+        Assert.Equal("CircleUndo", _simulator.ActiveGesture);
+
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.Peace, 560, 330, 60, rotation: 60), Open(760, 330, 60));
+        Assert.Equal("HearNoEvil", _simulator.ActiveGesture);
+        _simulator.ShowFor(1, HandPoses.Create(HandPose.Peace, 560, 330, 60, rotation: 60));
+
+        Assert.Equal((0, 0), (_simulator.Input.UndoCount, _simulator.Input.RedoCount));
+    }
+
+    // --------------------------------------------------------------- Volume
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(-30)]
+    public void TurnedL_ChangesTheVolumeSlowly(double degrees)
+    {
+        float start = _simulator.Audio.GetMasterVolume();
+        _simulator.ShowFor(0.3, HandPoses.Create(HandPose.L));
+
+        float previous = start;
+        for (int i = 0; i < 60; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.L, rotation: degrees));
+            float current = _simulator.Audio.GetMasterVolume();
+            Assert.True(Math.Abs(current - previous) <= 0.0201f, $"The volume changed from {previous:P0} to {current:P0} in one frame.");
+            previous = current;
+        }
+
+        // Turning by 75 degrees covers the whole range.
+        Assert.Equal(start + degrees / 75.0, previous, 2);
+    }
+
+    [Fact]
+    public void AfterAnInterruption_AStillHandDoesNotChangeTheVolume()
+    {
+        _simulator.Audio.SetMasterVolume(0.3f);
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.L));
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.Pointing));
+
+        _simulator.ShowFor(2, HandPoses.Create(HandPose.L, rotation: 40));
+
+        Assert.Equal(0.3f, _simulator.Audio.GetMasterVolume(), 3);
+    }
+
+    // A two-hand gesture takes over immediately, while the hand still shows an L. The volume control does not
+    // see the hand during this time, so it must not continue with the old angle afterwards.
+    [Fact]
+    public void AfterATwoHandGesture_AStillHandDoesNotChangeTheVolume()
+    {
+        _simulator.Audio.SetMasterVolume(0.3f);
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.L, 400));
+        Assert.Equal("Volume", _simulator.ActiveGesture);
+
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.L, 400, rotation: 40), HandPoses.Create(HandPose.L, 900));
+        Assert.Equal("TwoHand", _simulator.ActiveGesture);
+        _simulator.ShowFor(2, HandPoses.Create(HandPose.L, 400, rotation: 40));
+
+        Assert.Equal(0.3f, _simulator.Audio.GetMasterVolume(), 3);
+    }
+
+    [Fact]
+    public void WithTwoHands_TheVolumeStaysTheSame()
+    {
+        float start = _simulator.Audio.GetMasterVolume();
+        TrackedHand other = HandPoses.Create(HandPose.HalfClosed, x: 1000);
+
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.L, x: 300), other);
+        _simulator.ShowFor(1, HandPoses.Create(HandPose.L, x: 300, rotation: 40), other);
+
+        Assert.Equal(start, _simulator.Audio.GetMasterVolume());
+    }
+
+    // The test object used to take over when the hand was half closed.
+    [Fact]
+    public void TheDemoObject_DoesNotBlockTheVolume()
+    {
+        using GestureSimulator simulator = new(showDemoObject: true);
+        float start = simulator.Audio.GetMasterVolume();
+
+        simulator.ShowFor(0.3, HandPoses.Create(HandPose.HalfClosed));
+        simulator.ShowFor(0.3, HandPoses.Create(HandPose.L));
+        simulator.ShowFor(1, HandPoses.Create(HandPose.L, rotation: 30));
+
+        Assert.True(simulator.Audio.GetMasterVolume() > start + 0.2f);
+    }
+
+    // ----------------------------------------------------- Two-hand gestures
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(10)]
+    [InlineData(40)]
+    public void Clapping_TogglesPlayPauseOnce(int frames)
+    {
+        _simulator.Face = CreateFace(640, 80);
+        _simulator.ShowFrames(10, Open(420), Open(860));
+
+        _simulator.ShowFrames(frames, Open(630), Open(650));
+
+        Assert.Equal(1, _simulator.Input.MediaPlayPauseCount);
+    }
+
+    [Theory]
+    [InlineData(HandPose.Pointing, 110)]
+    [InlineData(HandPose.Open, 110)]
+    public void PullingFingertipsApart_MaximizesTheWindow(HandPose pose, float size)
+    {
+        FocusWindow();
+        (float Left, float Right)[] path = [(600, 680), (620, 660), (635, 645), (636, 644), (636, 644), (600, 680), (560, 720), (520, 760)];
+
+        foreach ((float left, float right) in path)
+        {
+            _simulator.ShowFrame(
+                HandPoses.CreateAtFingertip(pose, left, 300, size, rotation: 25),
+                HandPoses.CreateAtFingertip(pose, right, 300, size, rotation: -25));
+        }
+
+        Assert.Equal(new Rect(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Bounds);
+    }
+
+    [Theory]
+    [InlineData(HandPose.Open)]
+    [InlineData(HandPose.Fist)]
+    public void MovingBothHandsDown_MinimizesTheWindow(HandPose pose)
+    {
+        FocusWindow();
+        _simulator.Face = CreateFace(640, 60);
+        for (int i = 0; i < 14; i++)
+        {
+            float y = 300 + 18 * Math.Max(0, i - 5);
+            _simulator.ShowFrame(HandPoses.Create(pose, 560, y), HandPoses.Create(pose, 740, y));
+        }
+
+        Assert.Equal(-32000, _simulator.Input.Windows[Window].Bounds.X);
+    }
+
+    [Fact]
+    public void DoubleL_TakesOneScreenshot()
+    {
+        _simulator.ShowFor(2.3, HandPoses.Create(HandPose.L, 560), HandPoses.Create(HandPose.L, 600));
+
+        Assert.Equal(1, _simulator.Screenshots.CaptureCount);
+        Assert.Contains("gespeichert", _simulator.Controllers.TwoHand.GetStatusText());
+    }
+
+    [Fact]
+    public void FailedScreenshot_IsShownAsAnError()
+    {
+        _simulator.Screenshots.ShouldSucceed = false;
+
+        _simulator.ShowFor(2.3, HandPoses.Create(HandPose.L, 560), HandPoses.Create(HandPose.L, 600));
+
+        Assert.Equal(1, _simulator.Screenshots.CaptureCount);
+        Assert.Contains("fehlgeschlagen", _simulator.Controllers.TwoHand.GetStatusText());
+        Assert.DoesNotContain("gespeichert", _simulator.Controllers.TwoHand.GetStatusText());
+    }
+
+    // -------------------------------------------------- PC lock and sound mute
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OpenFistOpenFist_LocksThePc_WithAndWithoutAFace(bool withFace)
+    {
+        _simulator.Face = withFace ? CreateFace(640, 80) : null;
+
+        ShowLockSequence();
+
+        Assert.True(_simulator.Input.IsWorkstationLocked);
+    }
+
+    [Fact]
+    public void LockSequence_WithOneHand_DoesNothing()
+    {
+        foreach (HandPose pose in new[] { HandPose.Open, HandPose.Fist, HandPose.Open, HandPose.Fist })
+        {
+            _simulator.ShowFrames(6, HandPoses.Create(pose));
+        }
+
+        Assert.False(_simulator.Input.IsWorkstationLocked);
+    }
+
+    [Fact]
+    public void AfterTheMouse_TheLockSequenceStillWorks()
+    {
+        _simulator.ShowFor(1, HandPoses.Create(HandPose.Pointing, 400), HandPoses.Create(HandPose.Open, 900));
+
+        ShowLockSequence();
+
+        Assert.True(_simulator.Input.IsWorkstationLocked);
+    }
+
+    [Theory]
+    [InlineData(300, 980)]
+    [InlineData(450, 830)]
+    [InlineData(200, 1100)]
+    public void WithoutAFace_TwoFistsDoNotChangeTheSound(float leftX, float rightX)
+    {
+        _simulator.ShowFor(6, HandPoses.Create(HandPose.Fist, leftX), HandPoses.Create(HandPose.Fist, rightX));
+
+        Assert.Equal(0, _simulator.Audio.MuteToggleCount);
+    }
+
+    [Fact]
+    public void HandsAtTheEars_MuteTheSoundOnce()
+    {
+        _simulator.Face = new TrackedFace
+        {
+            MouthCenter = new Point2f(640, 420),
+            MouthRadius = 45,
+            LeftEar = new Point2f(780, 330),
+            RightEar = new Point2f(500, 330),
+            EarRadius = 60
+        };
+
+        _simulator.ShowFor(3.3, Open(800, 340, 80), Open(480, 340, 80));
+
+        Assert.Equal(1, _simulator.Audio.MuteToggleCount);
+        Assert.False(_simulator.Input.IsWorkstationLocked);
+    }
+
+    [Fact]
+    public void OnlyOneHandAtAnEar_DoesNotChangeTheSound()
+    {
+        _simulator.Face = CreateFace(640, 350);
+
+        // The left hand is at the ear, the right hand is far below the other ear.
+        _simulator.ShowFor(3.3, Open(590, 330, 80), Open(1000, 650, 80));
+
+        Assert.Equal(0, _simulator.Audio.MuteToggleCount);
+    }
+
+    [Fact]
+    public void FourFingersAwayFromTheMouth_DoNotMuteTheMicrophone()
+    {
+        _simulator.Face = CreateFace(640, 150);
+
+        _simulator.ShowFor(3.3, HandPoses.Create(HandPose.FourFingers, 640, 600));
+
+        Assert.Equal(0, _simulator.Audio.MicMuteToggleCount);
+    }
+
+    [Fact]
+    public void FourFingersAtTheMouth_MuteTheMicrophoneOnce()
+    {
+        TrackedHand hand = HandPoses.Create(HandPose.FourFingers, 640, 470);
+        Point2f fingertip = hand.SmoothedLandmarks2D[12];
+        _simulator.Face = CreateFace(fingertip.X, fingertip.Y);
+
+        _simulator.ShowFor(3.3, hand);
+
+        Assert.Equal(1, _simulator.Audio.MicMuteToggleCount);
+    }
+
+    [Fact]
+    public void MuteStates_AreReadAtTheStartAndKeptUpToDate()
+    {
+        FakeAudioSink audio = new();
+        audio.SetMicrophoneMute(true);
+        audio.SetMute(true);
+        using GestureSimulator simulator = new(audio: audio);
+        Assert.Contains("STUMM", simulator.Controllers.ShhhMute.GetStatusText());
+        Assert.Contains("STUMM", simulator.Controllers.HearNoEvil.GetStatusText());
+
+        audio.SetMicrophoneMute(false);
+        audio.SetMute(false);
+        simulator.ShowFor(1.1);
+
+        Assert.Contains("Aktiv", simulator.Controllers.ShhhMute.GetStatusText());
+        Assert.Contains("Aktiv", simulator.Controllers.HearNoEvil.GetStatusText());
+    }
+
+    // -------------------------------------------------------------- Windows
+
+    [Fact]
+    public void HeldWindow_CanBeDockedToTheLeftEdge()
+    {
+        GrabWindow();
+        for (int i = 1; i <= 14; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.Fist, 640 - 33 * i));
+        }
+
+        Assert.Equal(WindowSnapType.LeftHalf, _simulator.Controllers.WindowGrab.State.ActiveSnap);
+        Assert.Equal(new Rect(0, 0, 960, 1080), _simulator.Input.Windows[Window].Bounds);
+    }
+
+    // The window used to move with every frame while its size was being changed.
+    [Fact]
+    public void SecondHandWithoutMovement_DoesNotMoveTheWindow()
+    {
+        GrabWindow();
+        TrackedHand fist = HandPoses.Create(HandPose.Fist, 690);
+        _simulator.ShowFor(2, fist);
+        Rect before = _simulator.Input.Windows[Window].Bounds;
+
+        _simulator.ShowFor(1, fist, HandPoses.Create(HandPose.L, 300));
+
+        Assert.Equal(before, _simulator.Input.Windows[Window].Bounds);
+    }
+
+    [Fact]
+    public void SecondHand_ResizesTheWindowAroundItsCenter_AndTheSizeStays()
+    {
+        GrabWindow();
+        TrackedHand fist = HandPoses.Create(HandPose.Fist, 690);
+        _simulator.ShowFor(2, fist);
+        Rect before = _simulator.Input.Windows[Window].Bounds;
+
+        _simulator.ShowFor(0.5, fist, WithFingerDistance(HandPoses.Create(HandPose.L, 300), 1.0f));
+        _simulator.ShowFor(1.5, fist, WithFingerDistance(HandPoses.Create(HandPose.L, 300), 0.8f));
+        Rect resized = _simulator.Input.Windows[Window].Bounds;
+        _simulator.ShowFor(1, fist);
+        Rect after = _simulator.Input.Windows[Window].Bounds;
+
+        Assert.True(resized.Width < before.Width - 100, $"Expected a smaller window, but got {resized} instead of {before}.");
+        Assert.Equal(before.X + before.Width / 2.0, resized.X + resized.Width / 2.0, 2.0);
+        Assert.Equal(before.Y + before.Height / 2.0, resized.Y + resized.Height / 2.0, 2.0);
+        Assert.Equal(resized, after);
+    }
+
+    [Fact]
+    public void HeldWindow_CannotBeInterruptedByThePointer()
+    {
+        GrabWindow();
+
+        _simulator.ShowFor(1, HandPoses.Create(HandPose.Fist), HandPoses.Create(HandPose.Pointing, 1000));
+
+        Assert.Equal("WindowGrab", _simulator.ActiveGesture);
+        Assert.Equal(0, _simulator.Input.CursorMoveCount);
+    }
+
+    // A fist is not meant to hold a window while the other hand is using the mouse.
+    [Fact]
+    public void WhilePointing_AFistOfTheOtherHandDoesNotGrabAWindow()
+    {
+        _simulator.Input.WindowAtEveryPosition = Window;
+
+        _simulator.ShowFor(4, HandPoses.Create(HandPose.Pointing, 400), HandPoses.Create(HandPose.Fist, 900));
+
+        Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
+    }
+
+    // The time of the first fist must not count after another gesture was active.
+    [Fact]
+    public void AfterAnInterruption_TheFistMustBeHeldAgain()
+    {
+        _simulator.Input.WindowAtEveryPosition = Window;
+        _simulator.ShowFor(1, HandPoses.Create(HandPose.Fist));
+        _simulator.ShowFor(3, HandPoses.Create(HandPose.Pointing));
+
+        _simulator.ShowFor(1, HandPoses.Create(HandPose.Fist));
+
+        Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
+    }
+
+    [Fact]
+    public void SwipeWithTheEdgeOfTheHand_MovesTheWindowToTheNextMonitor()
+    {
+        FocusWindow();
+        _simulator.ShowFrames(4, HandPoses.Create(HandPose.EdgeOn, 500));
+        for (int i = 1; i <= 6; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.EdgeOn, 500 + 25 * i));
+        }
+
+        Assert.Equal(1, _simulator.Input.MonitorMoveCount);
+        Assert.True(_simulator.Input.LastMonitorMoveWasRight);
+    }
+
+    [Fact]
+    public void DiagonalSwipeWithTheEdgeOfTheHand_DoesNotMoveTheWindow()
+    {
+        FocusWindow();
+        _simulator.ShowFrames(4, HandPoses.Create(HandPose.EdgeOn, 500, 250));
+        for (int i = 1; i <= 8; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.EdgeOn, 500 + 25 * i, 250 + 25 * i));
+        }
+
+        Assert.Equal(0, _simulator.Input.MonitorMoveCount);
+    }
+
+    // After a fist is released, both hands can control the window for three seconds.
+    [Fact]
+    public void AfterReleasingAWindow_ItCanBeMaximized()
+    {
+        GrabWindow();
+        _simulator.ShowFor(0.3, HandPoses.Create(HandPose.HalfClosed));
+        Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
+
+        foreach (float distance in new[] { 8f, 8f, 8f, 80f, 160f, 240f })
+        {
+            _simulator.ShowFrame(
+                HandPoses.CreateAtFingertip(HandPose.Pointing, 640 - distance / 2, 300, rotation: 25),
+                HandPoses.CreateAtFingertip(HandPose.Pointing, 640 + distance / 2, 300, rotation: -25));
+        }
+
+        Assert.Equal(new Rect(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Bounds);
+    }
+
+    // --------------------------------------------------------------- Helpers
+
+    private void FocusWindow()
+    {
+        _simulator.Input.LastFocusedHwnd = Window;
+        _simulator.Controllers.TwoHand.Detector.NotifyFistReleased();
+    }
+
+    private void GrabWindow()
+    {
+        _simulator.Input.WindowAtEveryPosition = Window;
+        _simulator.ShowFor(2.2, HandPoses.Create(HandPose.Fist));
+        Assert.True(_simulator.Controllers.WindowGrab.State.IsGrabbed);
+        Assert.Equal("WindowGrab", _simulator.ActiveGesture);
+    }
+
+    private void Swipe(int direction)
+    {
+        _simulator.ShowFrames(4, HandPoses.Create(HandPose.Open));
+        for (int i = 1; i <= 6; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.Open, y: 360 + direction * 20 * i));
+        }
+    }
+
+    private void ShowLockSequence()
+    {
+        foreach (HandPose pose in new[] { HandPose.Open, HandPose.Fist, HandPose.Open, HandPose.Fist })
+        {
+            _simulator.ShowFrames(6, HandPoses.Create(pose, 420), HandPoses.Create(pose, 860));
+        }
+    }
+
+    private static TrackedHand Open(float x, float y = 400, float size = 110)
+    {
+        return HandPoses.Create(HandPose.Open, x, y, size);
+    }
+
+    /// <summary>
+    /// Moves the index fingertip closer to the tip of the thumb, as when pinching.
+    /// </summary>
+    private static TrackedHand WithFingerDistance(TrackedHand hand, float factor)
+    {
+        Point2f thumb = hand.SmoothedLandmarks2D[4];
+        Point2f index = hand.SmoothedLandmarks2D[8];
+        hand.SmoothedLandmarks2D[8] = new Point2f(thumb.X + (index.X - thumb.X) * factor, thumb.Y + (index.Y - thumb.Y) * factor);
+        return hand;
+    }
+
+    private static TrackedFace CreateFace(float mouthX, float mouthY)
+    {
+        return new TrackedFace
+        {
+            MouthCenter = new Point2f(mouthX, mouthY),
+            MouthRadius = 35,
+            LeftEar = new Point2f(mouthX + 60, mouthY - 20),
+            RightEar = new Point2f(mouthX - 60, mouthY - 20),
+            EarRadius = 50
+        };
+    }
+}

@@ -133,10 +133,10 @@ public class TwoHandGestureController : IHudStatusProvider, IGestureController
             twoHandStatus = "AUS (Taste T)";
         else if (State.SinceLastPlayPause.IsWithin(MessageDuration))
             twoHandStatus = "> || PLAY / PAUSE gesendet!";
+        else if (State.SinceLastScreenshot.IsWithin(MessageDuration)) // Comes first, because both hands are usually still visible
+            twoHandStatus = GetScreenshotText(State.LastScreenshot);
         else if (State.IsCameraFrameActive)
             twoHandStatus = "Kamera-Rahmen (2s Zusammenhalten)";
-        else if (State.SinceLastScreenshot.IsWithin(MessageDuration))
-            twoHandStatus = GetScreenshotText(State.LastScreenshot);
         else if (State.InCooldown)
             twoHandStatus = $"Cooldown ({State.LastAction})";
         else if (State.IsWindowActive)
@@ -152,9 +152,9 @@ public class TwoHandGestureController : IHudStatusProvider, IGestureController
     {
         if (!Enabled) return new Scalar(160, 160, 160);
         if (State.SinceLastPlayPause.IsWithin(MessageDuration)) return new Scalar(0, 220, 255);
-        if (State.IsCameraFrameActive) return new Scalar(0, 255, 120);
         if (State.SinceLastScreenshot.IsWithin(MessageDuration))
             return State.LastScreenshot.IsSaved ? new Scalar(255, 255, 255) : new Scalar(0, 0, 255);
+        if (State.IsCameraFrameActive) return new Scalar(0, 255, 120);
         if (State.InCooldown) return new Scalar(0, 180, 255);
         if (State.IsWindowActive) return new Scalar(0, 255, 120);
         return new Scalar(120, 120, 120);
