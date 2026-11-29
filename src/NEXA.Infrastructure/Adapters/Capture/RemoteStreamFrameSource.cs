@@ -94,6 +94,7 @@ public class RemoteStreamFrameSource : IFrameSource
         StopReceiver();
         _capture?.Dispose();
         _capture = null;
+        StreamUrl = null;
 
         _listeningPort = port;
         _serverCts = new CancellationTokenSource();

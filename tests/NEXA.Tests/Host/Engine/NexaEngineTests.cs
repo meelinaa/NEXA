@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using NEXA.Domain.Abstractions;
 using NEXA.Engine;
+using NEXA.Infrastructure.Adapters.Capture;
 using NEXA.Infrastructure.Vision.Face;
 using NEXA.Infrastructure.Vision.Hand;
 using NEXA.Presentation.Gestures.CircleUndo;
@@ -63,6 +64,21 @@ public class NexaEngineTests
 
         // Assert
         Assert.Equal(0, displaySink.FramesShown);
+    }
+
+    // Without a webcam, the receiver for the smartphone camera must not start on its own.
+    [Fact]
+    public void Run_WhenNoWebcamIsFound_DoesNotStartTheSmartphoneReceiver()
+    {
+        FakeFrameSource missingWebcam = new(shouldOpenSucceed: false);
+        using SwitchableFrameSource frameSource = new(missingWebcam);
+        NexaEngine engine = CreateEngine(frameSource, new FakeDisplaySink(), new FakeKeyboardEventSource(['q']));
+
+        bool finishedNormally = engine.Run(0);
+
+        Assert.False(finishedNormally);
+        Assert.False(frameSource.RemoteSource.IsReceiverRunning);
+        Assert.Equal(CameraSourceMode.LocalWebcam, frameSource.CurrentMode);
     }
 
     // RIGHT-B[I]CEP: Confirms that pressing exit keycode 'q' stops and terminates the infinite frame loop immediately.

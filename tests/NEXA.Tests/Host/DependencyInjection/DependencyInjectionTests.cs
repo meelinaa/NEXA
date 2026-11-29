@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using NEXA.Application.Configuration;
 using NEXA.DependencyInjection;
 using NEXA.Domain.Abstractions;
 using NEXA.Engine;
@@ -104,11 +105,25 @@ public class DependencyInjectionTests
         Assert.NotNull(commandHandler);
     }
 
+    // Uses the same validation as Program.cs, which reports services that cannot be created.
+    [Fact]
+    public void ServiceCollection_HasNoServiceThatCannotBeCreated()
+    {
+        ServiceCollection services = new();
+        services.AddNexaServices(new NexaConfiguration());
+
+        using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true
+        });
+    }
+
     // The fakes replace the adapters that would access the sound devices, the mouse and the screen.
     private static ServiceProvider BuildProviderWithFakes()
     {
         ServiceCollection services = new();
-        services.AddNexaServices("models/palm_detection.onnx", "models/handpose_estimation.onnx");
+        services.AddNexaServices(new NexaConfiguration());
         services.AddSingleton<IInputSink, FakeInputSink>();
         services.AddSingleton<IAudioSink, FakeAudioSink>();
         services.AddSingleton<IScreenshotSink, FakeScreenshotSink>();

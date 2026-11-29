@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace NEXA.Application.Configuration;
 
 /// <summary>
@@ -8,21 +10,25 @@ public class TrackingOptions
     /// <summary>
     /// File path to the MediaPipe Palm Detection ONNX model.
     /// </summary>
+    [Required]
     public string PalmModelPath { get; set; } = "models/palm_detection.onnx";
 
     /// <summary>
     /// File path to the MediaPipe Hand Landmark Estimation ONNX model.
     /// </summary>
+    [Required]
     public string LandmarkModelPath { get; set; } = "models/handpose_estimation.onnx";
 
     /// <summary>
     /// File path to the BlazeFace face detection model. Without it, NEXA runs without face tracking.
     /// </summary>
+    [Required]
     public string FaceDetectionModelPath { get; set; } = "models/blazeface.onnx";
 
     /// <summary>
     /// File path to the MediaPipe Face Mesh model. Without it, NEXA runs without face tracking.
     /// </summary>
+    [Required]
     public string FaceMeshModelPath { get; set; } = "models/face_mesh.onnx";
 
     /// <summary>
@@ -35,6 +41,7 @@ public class TrackingOptions
     /// Number of CPU threads per model. Use 0 for the ONNX Runtime default. Default is 2, because the four models
     /// otherwise compete for the same CPU cores.
     /// </summary>
+    [Range(0, 256)]
     public int IntraOpThreads { get; set; } = 2;
 
     /// <summary>

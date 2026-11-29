@@ -21,7 +21,7 @@ public class NexaConfigurationTests
         Assert.Equal(720, config.Camera.FrameHeight);
         Assert.Equal(30, config.Camera.TargetFps);
         Assert.Equal(850, config.Gestures.DwellClickMilliseconds);
-        Assert.Equal(18f, config.Gestures.DwellRadiusPixels);
+        Assert.Equal(28f, config.Gestures.DwellRadiusPixels);
         Assert.Equal(0.035, config.Gestures.ResizeDeadzonePercent);
         Assert.Equal(0.15f, config.Gestures.ScreenComfortMarginPercent);
         Assert.Equal(42.0, config.Gestures.UndoRotationThresholdDegrees);

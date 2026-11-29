@@ -48,16 +48,14 @@ public static class ServiceCollectionExtensions
     /// Registers all core NEXA services, adapters, controllers, renderers, and the main execution engine.
     /// </summary>
     /// <param name="services">The service collection to register with.</param>
-    /// <param name="palmModelPath">File path to palm_detection.onnx.</param>
-    /// <param name="landmarkModelPath">File path to handpose_estimation.onnx.</param>
+    /// <param name="configuration">The checked application settings.</param>
     /// <returns>The same service collection for method chaining.</returns>
     public static IServiceCollection AddNexaServices(
         this IServiceCollection services,
-        string palmModelPath,
-        string landmarkModelPath)
+        NexaConfiguration configuration)
     {
         // 0. Configuration & Pipeline Channels
-        services.AddSingleton<NexaConfiguration>();
+        services.AddSingleton(configuration);
         services.AddSingleton<FrameProcessingPipeline>();
         services.AddSingleton<IGestureArbitrator, GestureArbitrator>();
 
@@ -74,20 +72,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDisplaySink, OpenCvDisplaySink>();
         services.AddSingleton<IKeyboardEventSource, OpenCvKeyboardEventSource>();
 
-        // Concrete types for backward compatibility when injected explicitly
-        services.AddSingleton(sp => (Win32InputSink)sp.GetRequiredService<IInputSink>());
-        services.AddSingleton(sp => (Win32AudioSink)sp.GetRequiredService<IAudioSink>());
-        services.AddSingleton(sp => (Win32ScreenshotSink)sp.GetRequiredService<IScreenshotSink>());
-        services.AddSingleton(sp => (OpenCvDisplaySink)sp.GetRequiredService<IDisplaySink>());
-        services.AddSingleton(sp => (OpenCvKeyboardEventSource)sp.GetRequiredService<IKeyboardEventSource>());
-
         // 2. Vision Models & Trackers
-        services.AddSingleton(_ => new HandTracker(new TrackingOptions
-        {
-            PalmModelPath = palmModelPath,
-            LandmarkModelPath = landmarkModelPath
-        }));
-        services.AddSingleton<FaceTracker>();
+        services.AddSingleton(_ => new HandTracker(configuration.Tracking));
+        services.AddSingleton(_ => new FaceTracker(configuration.Tracking));
         services.AddSingleton<IVisionPipeline, AsyncVisionPipeline>();
 
         // 3. Renderers & Visualizers
@@ -109,7 +96,6 @@ public static class ServiceCollectionExtensions
         // 4. Domain Engines & Detectors
         services.AddSingleton<VirtualObjectGrabEngine>();
         services.AddSingleton<WindowResizeDetector>();
-        services.AddSingleton<WindowSnapEngine>();
         services.AddSingleton<ScrollDetector>();
         services.AddSingleton<VolumeDetector>();
         services.AddSingleton<LockSequenceDetector>();
@@ -174,7 +160,8 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IDisplaySink>(),
                 sp.GetRequiredService<IKeyboardEventSource>(),
                 sp.GetRequiredService<IVisionPipeline>(),
-                sp.GetRequiredService<IGestureArbitrator>()
+                sp.GetRequiredService<IGestureArbitrator>(),
+                configuration.Camera
             );
         });
 

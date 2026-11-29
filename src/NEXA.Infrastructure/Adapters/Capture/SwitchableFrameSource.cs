@@ -77,11 +77,16 @@ public class SwitchableFrameSource : IFrameSource
             Logger.Information("Opening local USB Webcam at index {Index}", index);
             return _webcamSource.Open(index);
         }
-        else
+
+        // --url and --phone have already connected this source. Opening it again would replace the connection,
+        // and a failed --url must not start the receiver.
+        if (_remoteSource.IsOpened() || _remoteSource.StreamUrl != null)
         {
-            Logger.Information("Starting remote smartphone camera receiver...");
-            return _remoteSource.Open(index);
+            return _remoteSource.IsOpened();
         }
+
+        Logger.Information("Starting remote smartphone camera receiver...");
+        return _remoteSource.Open(index);
     }
 
     /// <summary>

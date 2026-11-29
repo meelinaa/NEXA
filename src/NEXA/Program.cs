@@ -1,10 +1,11 @@
 using System;
 using System.IO;
-using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
+using global::NEXA.Application.Configuration;
 using global::NEXA.DependencyInjection;
 using global::NEXA.Engine;
 using global::NEXA.Infrastructure.Adapters.Capture;
+using global::NEXA.Startup;
 using Serilog;
 
 // ====================================================================================================
@@ -12,9 +13,9 @@ using Serilog;
 // Main Application Bootstrap & Entry Point (Configured via Dependency Injection)
 // ====================================================================================================
 
-// 0. Bootstrap Serilog before any component is created
-string logDirectory = Path.Combine(AppContext.BaseDirectory, "logs");
-Directory.CreateDirectory(logDirectory);
+// 0. Start logging first. The program folder can be read-only, so the logs go to the user's local app data.
+string logDirectory = Path.Combine(
+    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NEXA", "logs");
 
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Debug()
@@ -35,67 +36,39 @@ try
     Console.WriteLine("==========================================================");
     Console.ResetColor();
 
-    // 1. Resolve ONNX Model Paths with multi-directory fallback
-    string palmModelPath = FindModelPath("palm_detection.onnx");
-    string landmarkModelPath = FindModelPath("handpose_estimation.onnx");
+    // 1. Read the settings and the start options
+    NexaConfiguration configuration = ConfigurationLoader.Load(AppContext.BaseDirectory);
+    CommandLineOptions commandLine = CommandLineOptions.Parse(args);
 
-    if (string.IsNullOrEmpty(palmModelPath) || string.IsNullOrEmpty(landmarkModelPath))
-    {
-        Console.ForegroundColor = ConsoleColor.Red;
-        Console.WriteLine("[ERROR] MediaPipe ONNX Models not found!");
-        Console.WriteLine($"Searched locations: {Path.Combine(AppContext.BaseDirectory, "models")}");
-        Console.ResetColor();
-        return;
-    }
-
-    Console.WriteLine($"[INFO] Palm Detection Model:     {palmModelPath}");
-    Console.WriteLine($"[INFO] Hand Landmark Model:      {landmarkModelPath}");
-    Console.WriteLine("Initializing Dependency Injection Container & Services...");
-
-    // 2. Build and Configure the IoC Dependency Injection Container
+    // 2. Build the container. The validation reports services that cannot be created right away.
     ServiceCollection services = new();
-    services.AddNexaServices(palmModelPath, landmarkModelPath);
+    services.AddNexaServices(configuration);
 
-    using ServiceProvider serviceProvider = services.BuildServiceProvider();
-
-    // 3. Parse Command-Line Options
-    int webcamIndex = 0;
-    string? customStreamUrl = null;
-    bool forcePhoneStream = false;
-
-    for (int i = 0; i < args.Length; i++)
+    using ServiceProvider serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
     {
-        string arg = args[i].ToLowerInvariant();
-        if (arg is "--phone" or "--smartphone" or "--remote")
-        {
-            forcePhoneStream = true;
-        }
-        else if (arg is "--url" && i + 1 < args.Length)
-        {
-            customStreamUrl = args[++i];
-        }
-        else if (arg is "--cam" or "--camera" && i + 1 < args.Length && int.TryParse(args[++i], out int idx))
-        {
-            webcamIndex = idx;
-        }
-    }
+        ValidateOnBuild = true,
+        ValidateScopes = true
+    });
 
+    // 3. Select the video source. The smartphone receiver only starts when the user asks for it.
     SwitchableFrameSource frameSource = serviceProvider.GetRequiredService<SwitchableFrameSource>();
 
-    if (!string.IsNullOrEmpty(customStreamUrl))
+    if (commandLine.StreamUrl != null)
     {
-        Console.WriteLine($"[INFO] Connecting directly to stream URL: {customStreamUrl}");
-        frameSource.ConnectToRemoteStream(customStreamUrl);
+        Console.WriteLine($"[INFO] Connecting directly to stream URL: {commandLine.StreamUrl}");
+        frameSource.ConnectToRemoteStream(commandLine.StreamUrl);
     }
-    else if (forcePhoneStream)
+    else if (commandLine.UseSmartphone)
     {
         Console.WriteLine("[INFO] Activating Wireless Smartphone Camera Stream mode...");
         frameSource.SwitchMode(CameraSourceMode.SmartphoneStream);
     }
 
-    // 4. Resolve and Run Main Execution Engine
+    // 4. Run the engine until the user exits
     NexaEngine engine = serviceProvider.GetRequiredService<NexaEngine>();
-    engine.Run(webcamIndex);
+    bool finishedNormally = engine.Run(commandLine.CameraIndex ?? configuration.Camera.DeviceIndex);
+
+    return finishedNormally ? 0 : 1;
 }
 catch (Exception ex)
 {
@@ -103,30 +76,10 @@ catch (Exception ex)
     Console.WriteLine($"[FATAL ERROR] {ex.Message}");
     Console.ResetColor();
     Log.Fatal(ex, "NEXA terminated unexpectedly.");
+
+    return 1;
 }
 finally
 {
     Log.CloseAndFlush();
-}
-
-static string FindModelPath(string fileName)
-{
-    string[] candidatePaths =
-    [
-        Path.Combine(AppContext.BaseDirectory, "models", fileName),
-        Path.Combine(Directory.GetCurrentDirectory(), "models", fileName),
-        Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "models", fileName),
-        Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "NEXA", "models", fileName),
-        Path.Combine(Directory.GetCurrentDirectory(), "src", "NEXA", "models", fileName)
-    ];
-
-    foreach (string path in candidatePaths)
-    {
-        if (File.Exists(path))
-        {
-            return Path.GetFullPath(path);
-        }
-    }
-
-    return string.Empty;
 }

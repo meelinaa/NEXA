@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
+using NEXA.Application.Configuration;
 using NEXA.Application.Pipeline;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Arbitration;
@@ -42,6 +43,7 @@ public class NexaEngine
     private readonly IKeyboardEventSource _keyboardSource;
     private readonly IVisionPipeline _visionPipeline;
     private readonly IGestureArbitrator _gestureArbitrator;
+    private readonly CameraOptions _cameraOptions;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NexaEngine"/> class.
@@ -61,6 +63,7 @@ public class NexaEngine
     /// <param name="keyboardSource">Optional keyboard event source (defaults to OpenCV WaitKey).</param>
     /// <param name="visionPipeline">Optional asynchronous multi-model vision pipeline.</param>
     /// <param name="gestureArbitrator">Optional gesture arbitrator enforcing mutual exclusion.</param>
+    /// <param name="cameraOptions">Optional camera resolution and frame rate.</param>
     public NexaEngine(
         HandTracker tracker,
         FaceTracker faceTracker,
@@ -76,7 +79,8 @@ public class NexaEngine
         IDisplaySink? displaySink = null,
         IKeyboardEventSource? keyboardSource = null,
         IVisionPipeline? visionPipeline = null,
-        IGestureArbitrator? gestureArbitrator = null)
+        IGestureArbitrator? gestureArbitrator = null,
+        CameraOptions? cameraOptions = null)
     {
         _tracker = tracker;
         _faceTracker = faceTracker;
@@ -93,47 +97,27 @@ public class NexaEngine
         _keyboardSource = keyboardSource ?? new OpenCvKeyboardEventSource();
         _visionPipeline = visionPipeline ?? new AsyncVisionPipeline(tracker, faceTracker);
         _gestureArbitrator = gestureArbitrator ?? new GestureArbitrator();
+        _cameraOptions = cameraOptions ?? new CameraOptions();
     }
 
     /// <summary>
     /// Opens the camera stream and runs the interactive frame processing loop synchronously.
     /// </summary>
     /// <param name="webcamIndex">Index of the camera device.</param>
-    public void Run(int webcamIndex = 0)
+    /// <returns><c>true</c> after a normal exit, or <c>false</c> if the video source could not be opened.</returns>
+    public bool Run(int webcamIndex = 0)
     {
         Console.WriteLine($"Opening Camera (Index {webcamIndex})...");
 
         if (!_frameSource.Open(webcamIndex))
         {
-            if (_frameSource is SwitchableFrameSource switchable)
-            {
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine($"[INFO] Local USB webcam (index {webcamIndex}) not detected or unavailable.");
-                Console.WriteLine("[INFO] Falling back to Wireless Smartphone Camera Receiver (HTTP/WebRTC)...");
-                Console.ResetColor();
-
-                if (!switchable.SwitchMode(CameraSourceMode.SmartphoneStream))
-                {
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("[ERROR] Could not start smartphone camera receiver.");
-                    Console.ResetColor();
-                    return;
-                }
-            }
-            else
-            {
-                Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine($"[ERROR] Could not open webcam (index {webcamIndex}). Please check your camera connection.");
-                Console.ResetColor();
-                return;
-            }
+            PrintVideoSourceError(webcamIndex);
+            return false;
         }
 
-        _frameSource.Set(VideoCaptureProperties.FrameWidth, 1280);
-        _frameSource.Set(VideoCaptureProperties.FrameHeight, 720);
-        _frameSource.Set(VideoCaptureProperties.Fps, 30);
+        ConfigureCamera();
 
-        // Pre-warm ONNX inference sessions & DirectML GPU shaders to eliminate first-frame hitch
+        // Run every model once, so that the first real frame is not slowed down
         _visionPipeline.WarmUpAsync().GetAwaiter().GetResult();
 
         using Mat frame = new();
@@ -154,8 +138,8 @@ public class NexaEngine
                 {
                     bool continueRunning = _commandHandler.ProcessKey(
                         idleKey,
-                        1280,
-                        720,
+                        _cameraOptions.FrameWidth,
+                        _cameraOptions.FrameHeight,
                         _tracker,
                         _handRenderer,
                         _faceRenderer,
@@ -231,6 +215,7 @@ public class NexaEngine
         }
 
         Console.WriteLine("Shutting down NEXA Hand Tracking...");
+        return true;
     }
 
     /// <summary>
@@ -244,21 +229,17 @@ public class NexaEngine
 
         if (!_frameSource.Open(webcamIndex))
         {
-            Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine($"[ERROR] Could not open webcam (index {webcamIndex}). Please check your camera connection.");
-            Console.ResetColor();
+            PrintVideoSourceError(webcamIndex);
             return;
         }
 
-        _frameSource.Set(VideoCaptureProperties.FrameWidth, 1280);
-        _frameSource.Set(VideoCaptureProperties.FrameHeight, 720);
-        _frameSource.Set(VideoCaptureProperties.Fps, 60);
+        ConfigureCamera();
 
         _commandHandler.PrintControls();
 
         using CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
-        // Pre-warm ONNX inference sessions & DirectML GPU shaders in parallel to eliminate first-frame hitch
+        // Run every model once, so that the first real frame is not slowed down
         await _visionPipeline.WarmUpAsync(cts.Token).ConfigureAwait(false);
 
         // Zero-allocation reusable native Mat ring buffer
@@ -411,11 +392,26 @@ public class NexaEngine
     }
 
     /// <summary>
-    /// Explicitly pre-warms the vision pipeline and compiles DirectML shaders in advance.
+    /// Runs every model once, so that the first real frame is not slowed down.
     /// </summary>
     /// <param name="cancellationToken">Optional cancellation token.</param>
     public Task WarmUpAsync(CancellationToken cancellationToken = default)
     {
         return _visionPipeline.WarmUpAsync(cancellationToken);
+    }
+
+    private void ConfigureCamera()
+    {
+        _frameSource.Set(VideoCaptureProperties.FrameWidth, _cameraOptions.FrameWidth);
+        _frameSource.Set(VideoCaptureProperties.FrameHeight, _cameraOptions.FrameHeight);
+        _frameSource.Set(VideoCaptureProperties.Fps, _cameraOptions.TargetFps);
+    }
+
+    private static void PrintVideoSourceError(int webcamIndex)
+    {
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.WriteLine($"[ERROR] Could not open the video source (webcam index {webcamIndex}).");
+        Console.WriteLine("[ERROR] Check the connection or choose another webcam with --cam <index>.");
+        Console.ResetColor();
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NEXA.Infrastructure.Adapters.Capture;
 using NEXA.Tests.Fakes;
 using OpenCvSharp;
@@ -79,5 +80,72 @@ public sealed class SwitchableFrameSourceTests : IDisposable
 
         Assert.True(result);
         Assert.Equal(1, _webcam.OpenCallCount);
+    }
+
+    // Program connects the stream before the engine calls Open. That call must not replace the stream.
+    [Fact]
+    public void Open_AfterConnectingAStream_KeepsTheStream()
+    {
+        string directory = Directory.CreateTempSubdirectory("nexa-video-").FullName;
+        try
+        {
+            string video = CreateGreenVideo(directory);
+            Assert.True(_switchableSource.ConnectToRemoteStream(video));
+
+            bool opened = _switchableSource.Open(0);
+            using Mat frame = new();
+            bool read = _switchableSource.Read(frame);
+
+            Assert.True(opened);
+            Assert.True(read);
+            Assert.Equal(240, frame.Rows);
+            Assert.Equal(320, frame.Cols);
+            Assert.False(_switchableSource.RemoteSource.IsReceiverRunning);
+        }
+        finally
+        {
+            // The video file can only be deleted after it has been closed.
+            _switchableSource.Dispose();
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Open_AfterAFailedStream_DoesNotStartTheReceiver()
+    {
+        string missing = Path.Combine(Path.GetTempPath(), $"nexa-{Guid.NewGuid():N}.avi");
+        Assert.False(_switchableSource.ConnectToRemoteStream(missing));
+
+        bool opened = _switchableSource.Open(0);
+
+        Assert.False(opened);
+        Assert.False(_switchableSource.RemoteSource.IsReceiverRunning);
+    }
+
+    // The engine opens the source again after --phone has started the receiver.
+    [Fact]
+    public void Open_WhenTheReceiverIsRunning_KeepsItsAddress()
+    {
+        _switchableSource.SwitchMode(CameraSourceMode.SmartphoneStream);
+        string? address = _switchableSource.RemoteSource.SmartphoneConnectUrl;
+
+        bool opened = _switchableSource.Open(1);
+
+        Assert.True(opened);
+        Assert.Equal(address, _switchableSource.RemoteSource.SmartphoneConnectUrl);
+    }
+
+    private static string CreateGreenVideo(string directory)
+    {
+        string path = Path.Combine(directory, "green.avi");
+        using VideoWriter writer = new(path, FourCC.MJPG, 10, new Size(320, 240));
+        using Mat green = new(240, 320, MatType.CV_8UC3, new Scalar(0, 200, 0));
+
+        for (int i = 0; i < 10; i++)
+        {
+            writer.Write(green);
+        }
+
+        return path;
     }
 }
