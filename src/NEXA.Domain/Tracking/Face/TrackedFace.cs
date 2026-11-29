@@ -22,11 +22,6 @@ public class TrackedFace
     public Point2f[] Landmarks { get; set; } = new Point2f[468];
 
     /// <summary>
-    /// Compatibility alias referencing facial landmarks.
-    /// </summary>
-    public Point2f[] Landmarks68 => Landmarks;
-
-    /// <summary>
     /// The exact center point of the mouth lips in camera pixel coordinates.
     /// </summary>
     public Point2f MouthCenter { get; set; }
@@ -50,21 +45,6 @@ public class TrackedFace
     /// Proximity radius around each ear for the "Hear No Evil" gesture.
     /// </summary>
     public float EarRadius { get; set; }
-
-    /// <summary>
-    /// Estimated position of the left eye pupil / center (Landmark 386).
-    /// </summary>
-    public Point2f LeftEye { get; set; }
-
-    /// <summary>
-    /// Estimated position of the right eye pupil / center (Landmark 159).
-    /// </summary>
-    public Point2f RightEye { get; set; }
-
-    /// <summary>
-    /// Estimated position of the nose tip (Landmark 1).
-    /// </summary>
-    public Point2f NoseTip { get; set; }
 
     /// <summary>
     /// Detection confidence score [0.0 to 1.0].

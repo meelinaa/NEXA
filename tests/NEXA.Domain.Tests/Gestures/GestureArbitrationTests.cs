@@ -84,15 +84,4 @@ public class GestureArbitrationTests
         Assert.False(_arbitrator.TryAcquire(name!, GesturePriority.Exclusive));
         Assert.Null(_arbitrator.ActiveGesture);
     }
-
-    [Fact]
-    public void Reset_RemovesTheLock()
-    {
-        _arbitrator.TryAcquire("WindowGrab", GesturePriority.Exclusive);
-
-        _arbitrator.Reset();
-
-        Assert.Null(_arbitrator.ActiveGesture);
-        Assert.True(_arbitrator.CanExecute("Scroll"));
-    }
 }

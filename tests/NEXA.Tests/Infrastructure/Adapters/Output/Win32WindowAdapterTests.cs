@@ -26,22 +26,6 @@ public sealed class Win32WindowAdapterTests
     }
 
     [Fact]
-    public void MoveWindow_DoesNotWaitForTheProgram_AndKeepsTheSize()
-    {
-        WindowState window = ChangeHangingWindow(handle => _adapter.MoveWindow(handle, 10, 20));
-
-        Assert.Equal(new Rect(10, 20, StartBounds.Width, StartBounds.Height), window.Bounds);
-    }
-
-    [Fact]
-    public void ResizeWindow_DoesNotWaitForTheProgram_AndKeepsThePosition()
-    {
-        WindowState window = ChangeHangingWindow(handle => _adapter.ResizeWindow(handle, 300, 200));
-
-        Assert.Equal(new Rect(StartBounds.X, StartBounds.Y, 300, 200), window.Bounds);
-    }
-
-    [Fact]
     public void BringWindowToForeground_DoesNotWaitForTheProgram_AndKeepsTheBounds()
     {
         WindowState window = ChangeHangingWindow(_adapter.BringWindowToForeground);

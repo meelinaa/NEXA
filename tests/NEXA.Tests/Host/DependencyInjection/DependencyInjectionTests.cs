@@ -169,7 +169,7 @@ public class DependencyInjectionTests
 
         // With a margin of 25%, 320 of 1280 pixels are already the left edge of the screen.
         Assert.Equal(0.0, bundle.Mouse.Detector.MapToScreen(320, 360, 1280, 720).screenX, 3);
-        Assert.Equal(0.0, bundle.WindowGrab.Detector.MapToScreen(320, 360, 1280, 720).screenX, 3);
+        Assert.Equal(320f, bundle.WindowGrab.Detector.MapFromScreen(0, 0, 1280, 720).camX, 3);
         Assert.True(bundle.Mouse.Detector.MapToScreen(330, 360, 1280, 720).screenX > 0);
     }
 

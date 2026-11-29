@@ -48,16 +48,6 @@ public interface IInputSink
     void SendRedo();
 
     /// <summary>
-    /// Repositions a top-level native window to the specified desktop coordinates.
-    /// </summary>
-    void MoveWindow(IntPtr hwnd, int x, int y);
-
-    /// <summary>
-    /// Resizes a top-level native window to the specified width and height.
-    /// </summary>
-    void ResizeWindow(IntPtr hwnd, int width, int height);
-
-    /// <summary>
     /// Sets both position and dimensions of a top-level native window in a single atomic OS operation.
     /// </summary>
     void SetWindowRect(IntPtr hwnd, int x, int y, int width, int height);

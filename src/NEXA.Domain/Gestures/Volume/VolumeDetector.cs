@@ -66,7 +66,6 @@ public class VolumeDetector
 
         State.DialCenter = p9;
         State.IndexTip = p8;
-        State.ThumbTip = p4;
 
         // 1. Check L-Gesture Finger Geometry
         // Vector Thumb (2 -> 4) and Vector Index (5 -> 8)
@@ -113,7 +112,6 @@ public class VolumeDetector
         // 2. Compute Index Finger Rotary Angle
         // Angle in degrees: 0 is horizontal right, -90 is straight up, +90 is straight down
         double currentAngle = Math.Atan2(indexVec.Y, indexVec.X) * 180.0 / Math.PI;
-        State.LiveAngle = currentAngle;
 
         // 3. Gesture Initiation: Lock Baseline Angle & Capture Starting System Volume
         if (!State.IsActive)
@@ -122,7 +120,6 @@ public class VolumeDetector
             State.BaselineAngle = currentAngle;
             State.BaselineVolume = audioSink.GetMasterVolume();
             State.SmoothedVolume = State.BaselineVolume;
-            State.TargetVolume = State.BaselineVolume;
             State.AngleDelta = 0.0;
             return (true, State.SmoothedVolume);
         }
@@ -144,7 +141,6 @@ public class VolumeDetector
         // Sensitivity: 75 degrees rotation maps to 100% full-scale volume range
         double volumeChange = delta / 75.0;
         float rawTargetVolume = (float)Math.Clamp(State.BaselineVolume + volumeChange, 0.0, 1.0);
-        State.TargetVolume = rawTargetVolume;
 
         // Adaptive smoothing
         float step = (rawTargetVolume - State.SmoothedVolume) * 0.40f;
@@ -160,7 +156,6 @@ public class VolumeDetector
     {
         State.IsActive = false;
         State.BaselineAngle = 0.0;
-        State.LiveAngle = 0.0;
         State.AngleDelta = 0.0;
     }
 }

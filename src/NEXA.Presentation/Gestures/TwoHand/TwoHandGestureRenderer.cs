@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Generic;
 using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.TwoHand;
-using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.TwoHand;
@@ -25,8 +23,7 @@ public class TwoHandGestureRenderer
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="state">The two-hand gesture state container.</param>
     /// <param name="inputSink">The output adapter holding focused window title.</param>
-    /// <param name="hands">The list of active tracked hands.</param>
-    public void Render(Mat frame, TwoHandGestureState state, IInputSink inputSink, List<TrackedHand>? hands)
+    public void Render(Mat frame, TwoHandGestureState state, IInputSink inputSink)
     {
         // 1. Live Camera-Frame Viewfinder Bounding Box (Spanned by dual "L" hands)
         if (state.IsCameraFrameActive && state.LiveCameraFrameRect.Width > 0 && state.LiveCameraFrameRect.Height > 0)

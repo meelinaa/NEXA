@@ -85,8 +85,6 @@ public class CircleUndoDetector
         double angleRad = Math.Atan2(dy, dx);
         double angleDeg = angleRad * 180.0 / Math.PI;
 
-        State.CurrentAngleDeg = angleDeg;
-
         // 3. Establish Baseline on Gesture Entry or after 3.0s idle reset
         if (!State.InitialAngleDeg.HasValue || State.SessionTimer.Elapsed.TotalSeconds > 3.5)
         {

@@ -96,18 +96,6 @@ public class Win32InputSink : IInputSink
     }
 
     /// <inheritdoc/>
-    public void MoveWindow(IntPtr hwnd, int x, int y)
-    {
-        _window.MoveWindow(hwnd, x, y);
-    }
-
-    /// <inheritdoc/>
-    public void ResizeWindow(IntPtr hwnd, int width, int height)
-    {
-        _window.ResizeWindow(hwnd, width, height);
-    }
-
-    /// <inheritdoc/>
     public void SetWindowRect(IntPtr hwnd, int x, int y, int width, int height)
     {
         _window.SetWindowRect(hwnd, x, y, width, height);

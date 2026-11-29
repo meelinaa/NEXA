@@ -70,7 +70,7 @@ public class Win32AudioSinkTests
         Win32AudioSink sink = CreateSink();
 
         sink.SetMasterVolume(0.2f);
-        sink.SetMute(true);
+        sink.ToggleMute();
 
         Assert.Equal(0.2f, sink.GetMasterVolume());
         Assert.True(sink.IsMuted());

@@ -11,22 +11,22 @@ public enum TwoHandAction
     None = 0,
 
     /// <summary>
-    /// Fast two-hand clap toggling media play/pause.
+    /// Both open palms touch: play or pause media.
     /// </summary>
     PlayPause,
 
     /// <summary>
-    /// Two-hand L-shape camera crop box triggering a regional screenshot.
+    /// Both hands show an L and touch for 2 seconds: take a screenshot of the primary screen.
     /// </summary>
     Screenshot,
 
     /// <summary>
-    /// Two-hand outward expansion maximizing the active window.
+    /// Both index fingertips touch and then move apart: maximize the window.
     /// </summary>
     Maximize,
 
     /// <summary>
-    /// Two-hand inward pinch minimizing the active window.
+    /// Both hands move down: minimize the window.
     /// </summary>
     Minimize
 }

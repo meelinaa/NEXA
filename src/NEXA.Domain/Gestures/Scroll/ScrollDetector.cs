@@ -242,11 +242,9 @@ public class ScrollDetector
         double slope = CalculateTrendSlope(State.History, now);
         double speed = Math.Abs(slope);
         State.LastSlope = slope;
-        State.LastSpeed = speed;
 
         (double Y, TimeSpan Time) oldest = State.History.Peek();
         double totalDisplacement = palmCenter.Y - oldest.Y;
-        State.LastDeltaY = totalDisplacement;
 
         // Rest phase enforcement after a prior swipe
         if (State.WaitingForRest)

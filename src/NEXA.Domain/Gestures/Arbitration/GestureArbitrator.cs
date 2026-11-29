@@ -61,15 +61,6 @@ public class GestureArbitrator : IGestureArbitrator
         }
     }
 
-    /// <inheritdoc/>
-    public void Reset()
-    {
-        lock (_lock)
-        {
-            _activeGesture = null;
-        }
-    }
-
     private bool IsAllowed(string gestureName, GesturePriority priority)
     {
         if (string.IsNullOrEmpty(gestureName))

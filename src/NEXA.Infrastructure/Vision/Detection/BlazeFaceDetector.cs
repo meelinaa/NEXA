@@ -180,7 +180,6 @@ public class BlazeFaceDetector : IDisposable
             results.Add(new BlazeFaceDetectionResult
             {
                 Box = candidateBoxes[idx],
-                Score = candidateScores[idx],
                 Keypoints = candidateKeypoints[idx]
             });
         }

@@ -15,8 +15,8 @@ namespace NEXA.Domain.Gestures.ShhhMute;
 /// <list type="number">
 /// <item><description>Detects upright vertical 4-finger posture (Index, Middle, Ring, Pinky extended, Thumb tucked).</description></item>
 /// <item><description>Computes Euclidean distance between the 4 fingertips and tracked mouth center.</description></item>
-/// <item><description>Requires continuous hold inside the mouth target radius for &ge; 0.35s.</description></item>
-/// <item><description>Enforces a 1.5s refractory cooldown after triggering to eliminate toggle flicker.</description></item>
+/// <item><description>Requires continuous hold inside the mouth target radius for &ge; 2.0s.</description></item>
+/// <item><description>Enforces a 5.0s refractory cooldown after triggering to eliminate toggle flicker.</description></item>
 /// </list>
 /// </para>
 /// </summary>
@@ -46,7 +46,7 @@ public class ShhhMuteDetector
     /// </summary>
     /// <param name="hand">The primary tracked hand instance.</param>
     /// <param name="face">The primary tracked face instance.</param>
-    /// <returns><c>true</c> if 4 fingers were held in front of the mouth for 0.35s and mute should be toggled; otherwise, <c>false</c>.</returns>
+    /// <returns><c>true</c> if 4 fingers were held in front of the mouth for 2.0s and mute should be toggled; otherwise, <c>false</c>.</returns>
     public bool Update(TrackedHand? hand, TrackedFace? face)
     {
         if (!Enabled || hand == null || face == null || State.InCooldown)
@@ -82,7 +82,6 @@ public class ShhhMuteDetector
         double distTip12 = Math.Sqrt(Math.Pow(tip12.X - mouth.X, 2) + Math.Pow(tip12.Y - mouth.Y, 2));
 
         double minDist = Math.Min(distCenter, Math.Min(distTip8, distTip12));
-        State.CurrentDistanceToMouth = minDist;
 
         // 2. Evaluate Spatial Proximity to Mouth Target (Allowing comfortable 1.5x mouth radius margin)
         double proximityThreshold = face.MouthRadius * 1.55;
@@ -94,7 +93,7 @@ public class ShhhMuteDetector
                 State.HoldTimer.Restart();
             }
 
-            // 3. Confirm Hold Duration Threshold (0.35s)
+            // 3. Confirm Hold Duration Threshold (2.0s)
             if (State.HoldTimer.Elapsed.TotalSeconds >= State.RequiredHoldSeconds)
             {
                 State.SinceLastToggle.Restart();

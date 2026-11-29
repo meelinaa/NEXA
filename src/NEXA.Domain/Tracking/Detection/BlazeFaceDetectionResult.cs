@@ -6,7 +6,7 @@ namespace NEXA.Domain.Tracking.Detection;
 /// <summary>
 /// Domain data transfer model representing the output of the Stage 1 BlazeFace object detector.
 /// <para>
-/// <b>What it is:</b> Calibrated bounding box, confidence score, and 6 facial keypoints extracted from the camera frame.
+/// <b>What it is:</b> Calibrated bounding box and 6 facial keypoints extracted from the camera frame.
 /// </para>
 /// </summary>
 public class BlazeFaceDetectionResult
@@ -15,11 +15,6 @@ public class BlazeFaceDetectionResult
     /// The calibrated 2D bounding box surrounding the face in full camera pixel coordinates.
     /// </summary>
     public Rect2d Box { get; set; }
-
-    /// <summary>
-    /// Detection confidence score in range [0.0 to 1.0].
-    /// </summary>
-    public float Score { get; set; }
 
     /// <summary>
     /// Six facial anchor keypoints in camera pixel space:

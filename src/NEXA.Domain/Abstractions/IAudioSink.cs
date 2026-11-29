@@ -21,12 +21,6 @@ public interface IAudioSink
     void SetMasterVolume(float volumeLevel);
 
     /// <summary>
-    /// Sets the master audio mute state.
-    /// </summary>
-    /// <param name="isMuted"><c>true</c> to mute audio output; otherwise, <c>false</c>.</param>
-    void SetMute(bool isMuted);
-
-    /// <summary>
     /// Queries whether the master audio output is currently muted.
     /// </summary>
     /// <returns><c>true</c> if muted; otherwise, <c>false</c>.</returns>
@@ -36,12 +30,6 @@ public interface IAudioSink
     /// Toggles the system master audio mute state.
     /// </summary>
     void ToggleMute();
-
-    /// <summary>
-    /// Sets the master microphone input mute state.
-    /// </summary>
-    /// <param name="isMuted"><c>true</c> to mute microphone input; otherwise, <c>false</c>.</param>
-    void SetMicrophoneMute(bool isMuted);
 
     /// <summary>
     /// Queries whether the master microphone input is currently muted.

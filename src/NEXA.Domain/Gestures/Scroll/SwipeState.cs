@@ -43,16 +43,6 @@ public class SwipeState(TimeProvider time)
     public bool WaitingForRest { get; internal set; } = false;
 
     /// <summary>
-    /// The most recently computed absolute speed (in pixels per millisecond).
-    /// </summary>
-    public double LastSpeed { get; internal set; } = 0.0;
-
-    /// <summary>
-    /// The net vertical displacement across the current history window (in pixels).
-    /// </summary>
-    public double LastDeltaY { get; internal set; } = 0.0;
-
-    /// <summary>
     /// The latest linear regression slope value (px/ms) indicating movement direction and speed.
     /// </summary>
     public double LastSlope { get; internal set; } = 0.0;

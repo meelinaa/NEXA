@@ -39,7 +39,7 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
     /// <summary>
     /// The secondary domain detector handling continuous two-hand pinch aperture scaling.
     /// </summary>
-    public WindowResizeDetector ResizeDetector => _resizeCoordinator.Detector;
+    internal WindowResizeDetector ResizeDetector => _resizeCoordinator.Detector;
 
     /// <summary>
     /// Gets or sets a value indicating whether window grabbing and resizing are enabled.
@@ -90,16 +90,7 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
     }
 
     /// <summary>
-    /// Single-hand overload: Evaluates hand tracking data for moving the grabbed desktop window.
-    /// </summary>
-    public void Update(TrackedHand? hand, int frameWidth, int frameHeight)
-    {
-        List<TrackedHand> list = hand != null ? [hand] : [];
-        Update(list, frameWidth, frameHeight);
-    }
-
-    /// <summary>
-    /// Multi-hand evaluation: Moves grabbed window with primary fist hand, executes edge snapping, and resizes window with secondary pinch hand.
+    /// Moves the grabbed window with the fist, docks it to the screen edges and resizes it with the second hand.
     /// </summary>
     /// <param name="hands">The list of active tracked hands.</param>
     /// <param name="frameWidth">Width of the camera frame in pixels.</param>

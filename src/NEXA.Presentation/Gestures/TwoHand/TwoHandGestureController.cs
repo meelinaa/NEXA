@@ -55,15 +55,6 @@ public class TwoHandGestureController : IHudStatusProvider, IGestureController
     public TwoHandGestureState State => Detector.State;
 
     /// <summary>
-    /// Gets or sets the target output directory for saving screenshot PNG files.
-    /// </summary>
-    public string OutputDirectory
-    {
-        get => _actionExecutor.OutputDirectory;
-        set => _actionExecutor.OutputDirectory = value;
-    }
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="TwoHandGestureController"/> class.
     /// </summary>
     /// <param name="inputSink">The output adapter for OS inputs.</param>
@@ -113,16 +104,15 @@ public class TwoHandGestureController : IHudStatusProvider, IGestureController
     /// Renders visual feedback (3.0s window countdown badge, camera viewfinder brackets, white flash, and action animations) onto the camera frame.
     /// </summary>
     /// <param name="frame">The camera image frame to draw on.</param>
-    /// <param name="hands">The list of active tracked hands.</param>
-    public void RenderFeedback(Mat frame, List<TrackedHand>? hands)
+    public void RenderFeedback(Mat frame)
     {
-        _renderer.Render(frame, State, _inputSink, hands);
+        _renderer.Render(frame, State, _inputSink);
     }
 
     /// <inheritdoc/>
     public void Render(FrameContext context)
     {
-        RenderFeedback(context.Frame, context.TrackedHands);
+        RenderFeedback(context.Frame);
     }
 
     /// <inheritdoc/>

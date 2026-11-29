@@ -27,8 +27,7 @@ public class VisionFrameBenchmarks
     private readonly BlazeFaceDetectionResult _faceBox = new()
     {
         Box = new Rect2d(540, 100, 200, 200),
-        Keypoints = Enumerable.Range(0, 6).Select(i => new Point2f(600 + i * 20, 180)).ToArray(),
-        Score = 0.9f
+        Keypoints = Enumerable.Range(0, 6).Select(i => new Point2f(600 + i * 20, 180)).ToArray()
     };
 
     private Mat _frame = null!;

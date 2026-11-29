@@ -13,16 +13,12 @@ namespace NEXA.Presentation.Gestures.TwoHand;
 /// </summary>
 public class TwoHandActionExecutor
 {
+    private static readonly string ScreenshotDirectory = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
+        "NEXA-Screenshots");
+
     private readonly IInputSink _inputSink;
     private readonly IScreenshotSink _screenshotSink;
-
-    /// <summary>
-    /// Gets or sets the target output directory for saving screenshot PNG files.
-    /// </summary>
-    public string OutputDirectory { get; set; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
-        "NEXA-Screenshots"
-    );
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TwoHandActionExecutor"/> class.
@@ -54,7 +50,7 @@ public class TwoHandActionExecutor
         }
         else if (decision.Action == TwoHandAction.Screenshot)
         {
-            state.LastScreenshot = _screenshotSink.CapturePrimaryScreen(OutputDirectory);
+            state.LastScreenshot = _screenshotSink.CapturePrimaryScreen(ScreenshotDirectory);
         }
         else if (decision.Action == TwoHandAction.PlayPause)
         {

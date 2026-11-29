@@ -34,11 +34,6 @@ public class ShhhMuteState(TimeProvider time)
     public double HoldProgress => Math.Clamp(HoldTimer.Elapsed.TotalSeconds / RequiredHoldSeconds, 0.0, 1.0);
 
     /// <summary>
-    /// Current distance in camera pixels between Index fingertip and mouth center.
-    /// </summary>
-    public double CurrentDistanceToMouth { get; internal set; } = double.MaxValue;
-
-    /// <summary>
     /// Measures the time since the last mute toggle, for the 5.0-second cooldown and the AR feedback.
     /// </summary>
     public GestureTimer SinceLastToggle { get; } = new(time);

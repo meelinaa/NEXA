@@ -59,13 +59,12 @@ public class WindowResizeDetector
         double thumbIndexDist = zoomHand.Distance(4, 8);
         double ratio = palmSize > 1.0 ? thumbIndexDist / palmSize : 0.25;
 
-        State.LiveRatio = ratio;
         State.ThumbTip = zoomHand.SmoothedLandmarks2D[4];
         State.IndexTip = zoomHand.SmoothedLandmarks2D[8];
 
         string gesture = zoomHand.Gesture;
         bool isZoomGesture = gesture == "Pinch" || gesture == "Pinch Closed" || gesture == "L" ||
-                             gesture == "Pointing" || gesture == "Tracking" || gesture.Contains("Zoom");
+                             gesture == "Pointing" || gesture == "Tracking";
 
         if (!isZoomGesture)
         {
@@ -73,8 +72,6 @@ public class WindowResizeDetector
             {
                 State.IsActive = false;
                 State.CurrentScale = 1.0;
-                State.LastStableScale = 1.0;
-                State.HasInitializedSmoothing = false;
             }
             return (false, 0, 0);
         }
@@ -87,11 +84,9 @@ public class WindowResizeDetector
             State.BaseWidth = baseWidth;
             State.BaseHeight = baseHeight;
             State.CurrentScale = 1.0;
-            State.LastStableScale = 1.0;
 
             State.SmoothedWidth = baseWidth;
             State.SmoothedHeight = baseHeight;
-            State.HasInitializedSmoothing = true;
             return (false, baseWidth, baseHeight);
         }
 
@@ -138,8 +133,5 @@ public class WindowResizeDetector
         State.IsActive = false;
         State.BaselineRatio = 1.0;
         State.CurrentScale = 1.0;
-        State.LastStableScale = 1.0;
-        State.LiveRatio = 0.0;
-        State.HasInitializedSmoothing = false;
     }
 }

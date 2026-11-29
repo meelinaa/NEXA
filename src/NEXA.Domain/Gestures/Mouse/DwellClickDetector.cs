@@ -44,16 +44,6 @@ public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? tim
     public bool Enabled { get; set; } = true;
 
     /// <summary>
-    /// The physical pixel width of the user's primary monitor display.
-    /// </summary>
-    public int ScreenWidth => mapper.ScreenWidth;
-
-    /// <summary>
-    /// The physical pixel height of the user's primary monitor display.
-    /// </summary>
-    public int ScreenHeight => mapper.ScreenHeight;
-
-    /// <summary>
     /// Gets a value indicating whether the user is pointing. Short interruptions are ignored.
     /// </summary>
     public bool IsPointing => _activation.IsActive;

@@ -121,10 +121,6 @@ public class FaceTracker : IDisposable
         double mouthWidth = Math.Sqrt(Math.Pow(leftCorner.X - rightCorner.X, 2) + Math.Pow(leftCorner.Y - rightCorner.Y, 2));
         float mouthRadius = (float)Math.Max(35.0, mouthWidth * 0.70);
 
-        Point2f leftEye = _trackedFace.Landmarks[386];  // Left pupil / eye center
-        Point2f rightEye = _trackedFace.Landmarks[159]; // Right pupil / eye center
-        Point2f noseTip = _trackedFace.Landmarks[1];    // Nose tip
-
         Point2f leftEar = _trackedFace.Landmarks[454];   // Left ear tragion / head side
         Point2f rightEar = _trackedFace.Landmarks[234];  // Right ear tragion / head side
         double earDist = Math.Sqrt(Math.Pow(leftEar.X - rightEar.X, 2) + Math.Pow(leftEar.Y - rightEar.Y, 2));
@@ -136,9 +132,6 @@ public class FaceTracker : IDisposable
         _trackedFace.LeftEar = leftEar;
         _trackedFace.RightEar = rightEar;
         _trackedFace.EarRadius = earRadius;
-        _trackedFace.LeftEye = leftEye;
-        _trackedFace.RightEye = rightEye;
-        _trackedFace.NoseTip = noseTip;
         _trackedFace.Confidence = confidence;
 
         return _trackedFace;

@@ -10,7 +10,7 @@ namespace NEXA.Domain.Gestures.WindowGrab;
 /// <para>
 /// <b>What it does:</b>
 /// <list type="bullet">
-/// <item><description>Maintains live and baseline thumb-index aperture ratios.</description></item>
+/// <item><description>Maintains the baseline thumb-index aperture ratio.</description></item>
 /// <item><description>Stores initial unscaled window dimensions captured at pinch start.</description></item>
 /// <item><description>Maintains smoothed target width and height values to eliminate resizing jitter.</description></item>
 /// <item><description>Tracks 2D fingertip coordinates for AR measurement caliper visualization.</description></item>
@@ -33,19 +33,9 @@ public class WindowResizeState
     public double BaselineRatio { get; internal set; } = 1.0;
 
     /// <summary>
-    /// The live instantaneous aperture ratio evaluated in the current frame.
-    /// </summary>
-    public double LiveRatio { get; internal set; } = 0.0;
-
-    /// <summary>
     /// The current relative multiplier applied to the base window dimensions (e.g. 1.25 for +25% size).
     /// </summary>
     public double CurrentScale { get; internal set; } = 1.0;
-
-    /// <summary>
-    /// The last stable scaling multiplier before gesture engagement or re-anchoring.
-    /// </summary>
-    public double LastStableScale { get; internal set; } = 1.0;
 
     /// <summary>
     /// The native window pixel width captured at the start of the grab/resize session.
@@ -76,11 +66,6 @@ public class WindowResizeState
     /// Smoothed continuous accumulator for window height.
     /// </summary>
     public double SmoothedHeight { get; internal set; } = 0.0;
-
-    /// <summary>
-    /// Flag indicating whether the exponential smoothing accumulators have been initialized with the base window dimensions.
-    /// </summary>
-    public bool HasInitializedSmoothing { get; internal set; } = false;
 
     /// <summary>
     /// 2D camera coordinate of the resizing hand's thumb tip (Landmark 4).

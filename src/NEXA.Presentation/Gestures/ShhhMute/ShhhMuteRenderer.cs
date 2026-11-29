@@ -2,7 +2,6 @@ using System;
 using NEXA.Application.Common;
 using NEXA.Domain.Gestures.ShhhMute;
 using NEXA.Domain.Tracking.Face;
-using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.ShhhMute;
@@ -22,13 +21,11 @@ public class ShhhMuteRenderer
     /// </summary>
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="face">The detected face instance.</param>
-    /// <param name="hand">The primary tracked hand.</param>
     /// <param name="state">The microphone mute state container.</param>
     /// <param name="enabled">Indicates whether detection is active.</param>
     public void Render(
         Mat frame,
         TrackedFace? face,
-        TrackedHand? hand,
         ShhhMuteState state,
         bool enabled)
     {

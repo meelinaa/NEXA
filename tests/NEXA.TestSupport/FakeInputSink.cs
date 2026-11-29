@@ -82,30 +82,6 @@ public class FakeInputSink : IInputSink
         RedoCount++;
     }
 
-    public void MoveWindow(IntPtr hwnd, int x, int y)
-    {
-        if (Windows.TryGetValue(hwnd, out (Rect Bounds, string Title) win))
-        {
-            Windows[hwnd] = (new Rect(x, y, win.Bounds.Width, win.Bounds.Height), win.Title);
-        }
-        else
-        {
-            Windows[hwnd] = (new Rect(x, y, 800, 600), "Dynamic Window");
-        }
-    }
-
-    public void ResizeWindow(IntPtr hwnd, int width, int height)
-    {
-        if (Windows.TryGetValue(hwnd, out (Rect Bounds, string Title) win))
-        {
-            Windows[hwnd] = (new Rect(win.Bounds.X, win.Bounds.Y, width, height), win.Title);
-        }
-        else
-        {
-            Windows[hwnd] = (new Rect(0, 0, width, height), "Dynamic Window");
-        }
-    }
-
     public void SetWindowRect(IntPtr hwnd, int x, int y, int width, int height)
     {
         string title = Windows.TryGetValue(hwnd, out (Rect Bounds, string Title) win) ? win.Title : "Dynamic Window";

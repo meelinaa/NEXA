@@ -103,7 +103,8 @@ public class ScrollDetectorSwipeTests
             Move(step, frames: 1);
         }
 
-        Assert.True(_detector.State.LastDeltaY > SwipeState.MinDistance);
+        double displacement = _detector.State.History.Last().Y - _detector.State.History.Peek().Y;
+        Assert.True(displacement > SwipeState.MinDistance);
         Assert.True(_detector.State.LastSlope < -SwipeState.MinSpeed);
         Assert.Equal(0, _detector.State.MomentumVelocity);
     }

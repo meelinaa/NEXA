@@ -21,11 +21,6 @@ public class CircleUndoState(TimeProvider time)
     public double? InitialAngleDeg { get; internal set; } = null;
 
     /// <summary>
-    /// Current instantaneous orientation angle in degrees.
-    /// </summary>
-    public double CurrentAngleDeg { get; internal set; } = 0.0;
-
-    /// <summary>
     /// Current signed angular delta from the initial baseline in degrees (negative = left/CCW, positive = right/CW).
     /// </summary>
     public double AngleDeltaDeg { get; internal set; } = 0.0;

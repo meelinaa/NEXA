@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Generic;
 using NEXA.Application.Common;
 using NEXA.Domain.Gestures.HearNoEvil;
 using NEXA.Domain.Tracking.Face;
-using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.HearNoEvil;
@@ -23,13 +21,11 @@ public class HearNoEvilRenderer
     /// </summary>
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="face">The detected face instance.</param>
-    /// <param name="hands">The active tracked hands.</param>
     /// <param name="state">The hear-no-evil state container.</param>
     /// <param name="enabled">Indicates whether detection is active.</param>
     public void Render(
         Mat frame,
         TrackedFace? face,
-        List<TrackedHand> hands,
         HearNoEvilState state,
         bool enabled)
     {

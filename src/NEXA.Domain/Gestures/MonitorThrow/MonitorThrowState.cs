@@ -44,11 +44,6 @@ public class MonitorThrowState(TimeProvider time)
     public bool IsEdgeOnPosture { get; internal set; } = false;
 
     /// <summary>
-    /// The ratio between knuckle distance (Index MCP [5] to Pinky MCP [17]) and palm size (Wrist [0] to Middle MCP [9]).
-    /// </summary>
-    public double KnuckleCompressionRatio { get; internal set; } = 1.0;
-
-    /// <summary>
     /// Sliding window queue of palm positions with the time since the start of the detector.
     /// </summary>
     public Queue<(double X, double Y, TimeSpan Time)> History { get; } = new();

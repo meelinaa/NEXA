@@ -105,16 +105,15 @@ public class ShhhMuteController : IHudStatusProvider, IGestureController
     /// </summary>
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="face">The detected face instance.</param>
-    /// <param name="hand">The primary tracked hand.</param>
-    public void RenderFeedback(Mat frame, TrackedFace? face, TrackedHand? hand)
+    public void RenderFeedback(Mat frame, TrackedFace? face)
     {
-        _renderer.Render(frame, face, hand, State, Enabled);
+        _renderer.Render(frame, face, State, Enabled);
     }
 
     /// <inheritdoc/>
     public void Render(FrameContext context)
     {
-        RenderFeedback(context.Frame, context.PrimaryFace, context.PrimaryHand);
+        RenderFeedback(context.Frame, context.PrimaryFace);
     }
 
     /// <inheritdoc/>

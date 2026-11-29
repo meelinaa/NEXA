@@ -22,30 +22,6 @@ public class Win32WindowAdapter
     private IntPtr _lastFailedWindow;
 
     /// <summary>
-    /// Relocates a native OS window to the specified desktop coordinates without altering its size or Z-order.
-    /// </summary>
-    /// <param name="hwnd">Native Win32 window handle pointer (HWND).</param>
-    /// <param name="x">Target horizontal desktop coordinate.</param>
-    /// <param name="y">Target vertical desktop coordinate.</param>
-    public void MoveWindow(IntPtr hwnd, int x, int y)
-    {
-        SetPosition(hwnd, x, y, 0, 0,
-            Win32NativeInterop.SWP_NOSIZE | Win32NativeInterop.SWP_NOZORDER | Win32NativeInterop.SWP_NOACTIVATE);
-    }
-
-    /// <summary>
-    /// Resizes a native OS window to the specified dimensions without altering its desktop position or Z-order.
-    /// </summary>
-    /// <param name="hwnd">Native Win32 window handle pointer (HWND).</param>
-    /// <param name="width">Target window width in pixels.</param>
-    /// <param name="height">Target window height in pixels.</param>
-    public void ResizeWindow(IntPtr hwnd, int width, int height)
-    {
-        SetPosition(hwnd, 0, 0, width, height,
-            Win32NativeInterop.SWP_NOMOVE | Win32NativeInterop.SWP_NOZORDER | Win32NativeInterop.SWP_NOACTIVATE);
-    }
-
-    /// <summary>
     /// Atomically moves and resizes a native OS window in a single system call without altering its Z-order.
     /// </summary>
     /// <param name="hwnd">Native Win32 window handle pointer (HWND).</param>

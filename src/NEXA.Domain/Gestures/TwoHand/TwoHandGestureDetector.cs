@@ -91,7 +91,7 @@ public class TwoHandGestureDetector
         {
             ResetTouchState();
             State.DownwardHistory.Clear();
-            return new TwoHandGestureDecision(TwoHandAction.Screenshot, IntPtr.Zero, State.LastCapturedFrameRect);
+            return new TwoHandGestureDecision(TwoHandAction.Screenshot, IntPtr.Zero);
         }
 
         // Gating for window actions (Maximize / Minimize)

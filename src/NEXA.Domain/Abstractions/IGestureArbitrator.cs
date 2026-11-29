@@ -34,9 +34,4 @@ public interface IGestureArbitrator
     /// </summary>
     /// <param name="gestureName">The unique identifier of the gesture.</param>
     void Release(string gestureName);
-
-    /// <summary>
-    /// Forcefully resets the active gesture lock to idle.
-    /// </summary>
-    void Reset();
 }

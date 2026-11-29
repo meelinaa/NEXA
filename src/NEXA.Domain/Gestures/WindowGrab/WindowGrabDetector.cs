@@ -259,15 +259,7 @@ public class WindowGrabDetector
     }
 
     /// <summary>
-    /// Maps 2D camera coordinates into desktop screen coordinates with 15% comfort margins.
-    /// </summary>
-    public (double screenX, double screenY) MapToScreen(float x, float y, int frameWidth, int frameHeight)
-    {
-        return _coordinateMapper.MapToScreen(x, y, frameWidth, frameHeight);
-    }
-
-    /// <summary>
-    /// Performs the exact mathematical inverse of <see cref="MapToScreen"/> to map desktop screen coordinates back into camera pixel space.
+    /// Converts desktop coordinates back to camera coordinates, for example to show where the window is.
     /// </summary>
     public (float camX, float camY) MapFromScreen(int screenX, int screenY, int frameWidth, int frameHeight)
     {

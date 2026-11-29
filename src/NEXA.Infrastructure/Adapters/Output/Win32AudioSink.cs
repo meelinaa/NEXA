@@ -57,12 +57,6 @@ public class Win32AudioSink : IAudioSink
     }
 
     /// <inheritdoc/>
-    public void SetMute(bool isMuted)
-    {
-        _speakers.SetMute(isMuted);
-    }
-
-    /// <inheritdoc/>
     public bool IsMuted()
     {
         return _speakers.GetMute();
@@ -71,13 +65,7 @@ public class Win32AudioSink : IAudioSink
     /// <inheritdoc/>
     public void ToggleMute()
     {
-        SetMute(!IsMuted());
-    }
-
-    /// <inheritdoc/>
-    public void SetMicrophoneMute(bool isMuted)
-    {
-        _microphone.SetMute(isMuted);
+        _speakers.SetMute(!_speakers.GetMute());
     }
 
     /// <inheritdoc/>
@@ -89,7 +77,7 @@ public class Win32AudioSink : IAudioSink
     /// <inheritdoc/>
     public void ToggleMicrophoneMute()
     {
-        SetMicrophoneMute(!IsMicrophoneMuted());
+        _microphone.SetMute(!_microphone.GetMute());
     }
 
     /// <summary>

@@ -41,7 +41,6 @@ public class VirtualObjectGrabEngine
         int frameHeight)
     {
         bool isFist = gesture == "Fist";
-        State.LastPalmCenter = palmCenter;
 
         if (isFist)
         {

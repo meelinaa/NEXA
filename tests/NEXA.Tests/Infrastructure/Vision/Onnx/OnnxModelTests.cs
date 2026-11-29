@@ -106,8 +106,7 @@ public class OnnxModelTests
         BlazeFaceDetectionResult face = new()
         {
             Box = new Rect2d(540, 200, 200, 200),
-            Keypoints = Enumerable.Range(0, 6).Select(i => new Point2f(600 + i * 20, 280)).ToArray(),
-            Score = 0.9f
+            Keypoints = Enumerable.Range(0, 6).Select(i => new Point2f(600 + i * 20, 280)).ToArray()
         };
 
         AssertFewAllocations(() => estimator.Estimate(frame, face, out _));

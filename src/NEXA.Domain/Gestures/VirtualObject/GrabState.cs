@@ -1,5 +1,4 @@
 using NEXA.Domain.Timing;
-using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.VirtualObject;
 
@@ -45,11 +44,6 @@ public class GrabState(TimeProvider time)
     /// The fixed spatial offset vector (PalmX - ObjectX, PalmY - ObjectY) recorded at the moment of grab activation.
     /// </summary>
     public (double X, double Y) HandOffsetToObject { get; internal set; }
-
-    /// <summary>
-    /// Most recent 2D palm center position recorded during the gesture.
-    /// </summary>
-    public Point2f LastPalmCenter { get; internal set; }
 
     /// <summary>
     /// High-precision stopwatch measuring continuous fist duration.

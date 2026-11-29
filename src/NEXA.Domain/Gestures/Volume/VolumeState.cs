@@ -30,11 +30,6 @@ public class VolumeState
     public double BaselineAngle { get; internal set; } = 0.0;
 
     /// <summary>
-    /// The instantaneous orientation angle in degrees in the current frame.
-    /// </summary>
-    public double LiveAngle { get; internal set; } = 0.0;
-
-    /// <summary>
     /// The continuous signed angle delta in degrees relative to the baseline orientation.
     /// </summary>
     public double AngleDelta { get; internal set; } = 0.0;
@@ -43,11 +38,6 @@ public class VolumeState
     /// The master audio volume level [0.0 to 1.0] captured at the start of the dial interaction.
     /// </summary>
     public float BaselineVolume { get; internal set; } = 0.5f;
-
-    /// <summary>
-    /// The calculated continuous master audio volume level [0.0 to 1.0] for the current frame.
-    /// </summary>
-    public float TargetVolume { get; internal set; } = 0.5f;
 
     /// <summary>
     /// The exponentially smoothed volume level for jitter-free audio slider adjustment.
@@ -63,9 +53,4 @@ public class VolumeState
     /// 2D camera coordinate of the index fingertip [8].
     /// </summary>
     public Point2f IndexTip { get; internal set; }
-
-    /// <summary>
-    /// 2D camera coordinate of the thumb tip [4].
-    /// </summary>
-    public Point2f ThumbTip { get; internal set; }
 }

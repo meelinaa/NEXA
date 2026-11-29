@@ -27,7 +27,7 @@ public class VirtualObjectController : IHudStatusProvider, IGestureController
     /// <summary>
     /// The window resize detector used for stepless continuous scaling.
     /// </summary>
-    public WindowResizeDetector ResizeDetector => _resizeDetector;
+    internal WindowResizeDetector ResizeDetector => _resizeDetector;
 
     /// <inheritdoc/>
     public string Name => "VirtualObject";
