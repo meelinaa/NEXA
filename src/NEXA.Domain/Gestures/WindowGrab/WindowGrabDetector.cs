@@ -96,10 +96,9 @@ public class WindowGrabDetector
             return (false, IntPtr.Zero, 0, 0);
         }
 
-        bool isFist = hand?.Gesture == HandGesture.Fist;
         double timestamp = _clock.Elapsed.TotalSeconds;
 
-        if (!isFist)
+        if (!IsHolding(hand))
         {
             if (State.IsGrabbed)
             {
@@ -222,6 +221,13 @@ public class WindowGrabDetector
         }
 
         return (false, IntPtr.Zero, 0, 0);
+    }
+
+    // Only a fist can grab a window. It may then open a little, because a fast movement is hard to recognize.
+    private bool IsHolding(TrackedHand? hand)
+    {
+        return hand != null &&
+               (hand.Gesture == HandGesture.Fist || (State.IsGrabbed && !HandShape.Of(hand).HasExtendedFinger));
     }
 
     /// <summary>

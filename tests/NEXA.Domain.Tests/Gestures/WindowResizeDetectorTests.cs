@@ -1,5 +1,6 @@
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.TestSupport;
 using OpenCvSharp;
 using Xunit;
 
@@ -77,6 +78,24 @@ public class WindowResizeDetectorTests
         // Assert
         Assert.False(shouldResize);
         Assert.False(resizeDetector.State.IsActive);
+    }
+
+    // A resting hand is often recognized as Other, so it must not change the size of the window.
+    [Fact]
+    public void AnUnclearHand_CanOnlyContinueResizing()
+    {
+        WindowResizeDetector detector = new();
+        TrackedHand hand = HandPoses.Create(HandPose.L);
+        hand.Gesture = HandGesture.Other;
+
+        detector.Update(hand, 800, 600, 1920, 1080);
+        Assert.False(detector.State.IsActive);
+
+        hand.Gesture = HandGesture.L;
+        detector.Update(hand, 800, 600, 1920, 1080);
+        hand.Gesture = HandGesture.Other;
+        detector.Update(hand, 800, 600, 1920, 1080);
+        Assert.True(detector.State.IsActive);
     }
 
     // RIGHT-BI[C]HECK: Cross-checks maximum aperture zoom clamping against physical desktop monitor boundary constraints.

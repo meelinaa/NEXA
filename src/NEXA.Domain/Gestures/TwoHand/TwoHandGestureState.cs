@@ -40,6 +40,7 @@ public class TwoHandGestureState
         SinceLastTrigger = new GestureTimer(time);
         SinceLastPlayPause = new GestureTimer(time);
         ScreenshotHoldTimer = new GestureTimer(time);
+        ScreenshotPose = new PoseTolerance(time);
         SinceLastScreenshot = new GestureTimer(time);
         SinceLastTouch = new GestureTimer(time);
         SinceLastFeedback = new GestureTimer(time);
@@ -125,6 +126,11 @@ public class TwoHandGestureState
     /// Measures how long the fingers have touched without interruption before a screenshot is triggered.
     /// </summary>
     public GestureTimer ScreenshotHoldTimer { get; }
+
+    /// <summary>
+    /// Ignores short interruptions while the fingers touch.
+    /// </summary>
+    public PoseTolerance ScreenshotPose { get; }
 
     /// <summary>
     /// The required double-touch hold duration in seconds (2.0s) before executing a screenshot.

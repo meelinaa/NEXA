@@ -1,5 +1,4 @@
 using System;
-using System.Threading;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.MonitorThrow;
 using NEXA.Domain.Tracking.Hand;
@@ -14,49 +13,75 @@ namespace NEXA.Domain.Tests.Gestures;
 /// </summary>
 public class MonitorThrowDetectorTests
 {
-    [Fact]
-    public void EdgeOnHand_SwipedRight_TriggersMonitorThrow()
+    private readonly FakeTimeProvider _time = new();
+    private readonly FakeInputSink _inputSink = new() { LastFocusedHwnd = new IntPtr(12345) };
+    private readonly MonitorThrowDetector _detector;
+
+    public MonitorThrowDetectorTests()
     {
-        FakeTimeProvider time = new();
-        MonitorThrowDetector testThrowDetector = new(time);
-        FakeInputSink inputSink = new();
-        inputSink.LastFocusedHwnd = new IntPtr(12345);
+        _detector = new MonitorThrowDetector(_time);
+    }
 
-        TrackedHand bladeHand = new() { Gesture = HandGesture.OpenPalm };
-        bladeHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
-        bladeHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
-        bladeHand.SmoothedLandmarks2D[5] = new Point2f(515, 410);
-        bladeHand.SmoothedLandmarks2D[17] = new Point2f(535, 410);
+    [Theory]
+    [InlineData(45f, MonitorThrowDirection.Right)]
+    [InlineData(-45f, MonitorThrowDirection.Left)]
+    public void SwipingTheEdgeOfTheHand_ThrowsTheWindow(float movement, MonitorThrowDirection expected)
+    {
+        Assert.Null(Update(HandPose.EdgeOn, 500));
+        Assert.Null(Update(HandPose.EdgeOn, 500 + movement));
 
-        testThrowDetector.Update(bladeHand, inputSink);
-        time.Advance(TimeSpan.FromMilliseconds(30));
-        bladeHand.SmoothedLandmarks2D[9] = new Point2f(540, 400);
-        testThrowDetector.Update(bladeHand, inputSink);
-        time.Advance(TimeSpan.FromMilliseconds(30));
-        bladeHand.SmoothedLandmarks2D[9] = new Point2f(590, 400);
-        MonitorThrowDecision? throwDecision = testThrowDetector.Update(bladeHand, inputSink);
+        Assert.Equal(expected, Update(HandPose.EdgeOn, 500 + 2 * movement)?.Direction);
+    }
 
-        Assert.NotNull(throwDecision);
-        Assert.Equal(MonitorThrowDirection.Right, throwDecision.Direction);
+    // A fist or a half-closed hand also looks narrow from the side.
+    [Theory]
+    [InlineData(HandPose.Fist)]
+    [InlineData(HandPose.Claw)]
+    public void AClosedHand_DoesNotThrowTheWindow(HandPose pose)
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            TrackedHand hand = HandPoses.Create(pose, 500 + 45 * i);
+            MakeNarrow(hand);
+
+            Assert.Null(Update(hand));
+            Assert.False(_detector.State.IsEdgeOnPosture);
+        }
     }
 
     // Otherwise, this gesture would block all others until the program ends.
     [Fact]
     public void WithoutFocusedWindow_TheHandDoesNotCountAsEdgeOn()
     {
-        MonitorThrowDetector detector = new(new FakeTimeProvider());
-        FakeInputSink inputSink = new() { LastFocusedHwnd = new IntPtr(12345) };
-        TrackedHand bladeHand = new() { Gesture = HandGesture.OpenPalm };
-        bladeHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
-        bladeHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
-        bladeHand.SmoothedLandmarks2D[5] = new Point2f(515, 410);
-        bladeHand.SmoothedLandmarks2D[17] = new Point2f(535, 410);
-        detector.Update(bladeHand, inputSink);
-        Assert.True(detector.State.IsEdgeOnPosture);
+        Update(HandPose.EdgeOn, 500);
+        Assert.True(_detector.State.IsEdgeOnPosture);
 
-        inputSink.LastFocusedHwnd = IntPtr.Zero;
-        detector.Update(bladeHand, inputSink);
+        _inputSink.LastFocusedHwnd = IntPtr.Zero;
+        Update(HandPose.EdgeOn, 500);
 
-        Assert.False(detector.State.IsEdgeOnPosture);
+        Assert.False(_detector.State.IsEdgeOnPosture);
+    }
+
+    private static void MakeNarrow(TrackedHand hand)
+    {
+        float center = hand.SmoothedLandmarks2D[9].X;
+        for (int i = 0; i < hand.SmoothedLandmarks2D.Length; i++)
+        {
+            Point2f point = hand.SmoothedLandmarks2D[i];
+            hand.SmoothedLandmarks2D[i] = new Point2f(center + (point.X - center) * 0.2f, point.Y);
+        }
+
+        hand.Gesture = HandGestureClassifier.Classify(hand);
+    }
+
+    private MonitorThrowDecision? Update(HandPose pose, float x)
+    {
+        return Update(HandPoses.Create(pose, x));
+    }
+
+    private MonitorThrowDecision? Update(TrackedHand hand)
+    {
+        _time.Advance(TimeSpan.FromMilliseconds(30));
+        return _detector.Update(hand, _inputSink);
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using NEXA.Domain.Abstractions;
+using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 
@@ -13,7 +14,7 @@ namespace NEXA.Domain.Gestures.Volume;
 /// <para>
 /// <b>What it does:</b>
 /// <list type="number">
-/// <item><description><b>L-Gesture Recognition:</b> Verifies that Thumb and Index fingers form a 55°-130° angle while Middle, Ring, and Pinky fingers remain curled into the palm.</description></item>
+/// <item><description><b>L-Gesture Recognition:</b> Only reacts to <see cref="HandGesture.L"/>.</description></item>
 /// <item><description><b>Rotary Angle Estimation:</b> Tracks the angular orientation of the Index finger vector relative to the locked baseline angle.</description></item>
 /// <item><description><b>Continuous Dial Mapping:</b> Maps clock-wise tilt to volume increments and counter-clockwise tilt to volume decrements with a +/-2.0° deadzone.</description></item>
 /// <item><description><b>Adaptive Exponential Smoothing:</b> Smooths volume changes to prevent abrupt audio stepping or jitter.</description></item>
@@ -33,6 +34,17 @@ public class VolumeDetector
     /// differences can come from devices that round the volume.
     /// </summary>
     public const float MaxRoundingError = 0.05f;
+
+    private readonly PoseTolerance _pose;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="VolumeDetector"/> class.
+    /// </summary>
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
+    public VolumeDetector(TimeProvider? time = null)
+    {
+        _pose = new PoseTolerance(time ?? TimeProvider.System);
+    }
 
     /// <summary>
     /// Gets the internal state container tracking baseline angles, volume levels, and dial geometry.
@@ -58,62 +70,24 @@ public class VolumeDetector
             return (false, 0.5f);
         }
 
-        Point2f p0 = hand.SmoothedLandmarks2D[0];   // Wrist
-        Point2f p2 = hand.SmoothedLandmarks2D[2];   // Thumb MCP
-        Point2f p4 = hand.SmoothedLandmarks2D[4];   // Thumb Tip
-        Point2f p5 = hand.SmoothedLandmarks2D[5];   // Index MCP
-        Point2f p8 = hand.SmoothedLandmarks2D[8];   // Index Tip
-        Point2f p9 = hand.SmoothedLandmarks2D[9];   // Middle MCP
-        Point2f p12 = hand.SmoothedLandmarks2D[12]; // Middle Tip
-        Point2f p13 = hand.SmoothedLandmarks2D[13]; // Ring MCP
-        Point2f p16 = hand.SmoothedLandmarks2D[16]; // Ring Tip
-        Point2f p17 = hand.SmoothedLandmarks2D[17]; // Pinky MCP
-        Point2f p20 = hand.SmoothedLandmarks2D[20]; // Pinky Tip
+        State.DialCenter = hand.SmoothedLandmarks2D[9];
+        State.IndexTip = hand.SmoothedLandmarks2D[8];
 
-        State.DialCenter = p9;
-        State.IndexTip = p8;
-
-        // 1. Check L-Gesture Finger Geometry
-        // Vector Thumb (2 -> 4) and Vector Index (5 -> 8)
-        Point2f thumbVec = new(p4.X - p2.X, p4.Y - p2.Y);
-        Point2f indexVec = new(p8.X - p5.X, p8.Y - p5.Y);
-
-        double dot = thumbVec.X * indexVec.X + thumbVec.Y * indexVec.Y;
-        double magThumb = Math.Sqrt(thumbVec.X * thumbVec.X + thumbVec.Y * thumbVec.Y);
-        double magIndex = Math.Sqrt(indexVec.X * indexVec.X + indexVec.Y * indexVec.Y);
-        double cosAngle = dot / Math.Max(1e-5, magThumb * magIndex);
-        double angleDeg = Math.Acos(Math.Clamp(cosAngle, -1.0, 1.0)) * 180.0 / Math.PI;
-
-        bool isAngleL = angleDeg >= 48.0 && angleDeg <= 135.0;
-
-        // Verify Index and Thumb are extended
-        double distThumb0 = hand.Distance(4, 0);
-        double distThumb2 = hand.Distance(2, 0);
-        double distIndex0 = hand.Distance(8, 0);
-        double distIndex5 = hand.Distance(5, 0);
-        bool isThumbExtended = distThumb0 > distThumb2 * 1.05;
-        bool isIndexExtended = distIndex0 > distIndex5 * 1.10;
-
-        // Verify Middle, Ring, Pinky are curled inward
-        double distMiddle0 = hand.Distance(12, 0);
-        double distMiddle9 = hand.Distance(9, 0);
-        double distRing0 = hand.Distance(16, 0);
-        double distRing13 = hand.Distance(13, 0);
-        double distPinky0 = hand.Distance(20, 0);
-        double distPinky17 = hand.Distance(17, 0);
-
-        bool isMiddleCurled = distMiddle0 < distMiddle9 * 1.25;
-        bool isRingCurled = distRing0 < distRing13 * 1.25;
-        bool isPinkyCurled = distPinky0 < distPinky17 * 1.25;
-
-        bool isLPosture = (hand.Gesture == HandGesture.L || (isAngleL && isThumbExtended && isIndexExtended)) &&
-                          isMiddleCurled && isRingCurled && isPinkyCurled;
-
-        if (!isLPosture)
+        // 1. Check the L Gesture
+        bool isL = hand.Gesture == HandGesture.L;
+        if (!_pose.Update(isL))
         {
             Reset();
             return (false, State.SmoothedVolume);
         }
+
+        if (!isL)
+        {
+            return (State.IsActive, State.SmoothedVolume); // A short interruption
+        }
+
+        Point2f indexBase = hand.SmoothedLandmarks2D[5];
+        Point2f indexVec = new(State.IndexTip.X - indexBase.X, State.IndexTip.Y - indexBase.Y);
 
         // 2. Compute Index Finger Rotary Angle
         // Angle in degrees: 0 is horizontal right, -90 is straight up, +90 is straight down
@@ -163,6 +137,7 @@ public class VolumeDetector
     /// </summary>
     public void Reset()
     {
+        _pose.Reset();
         State.IsActive = false;
         State.BaselineAngle = 0.0;
         State.AngleDelta = 0.0;

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.TwoHand;
 using NEXA.Domain.Tracking.Hand;
@@ -57,33 +56,7 @@ public class TwoHandGestureDetectorTests
         TwoHandGestureDetector testScreenDetector = new(time: time);
         FakeInputSink inputSink = new();
 
-        TrackedHand lHand1 = new() { Gesture = HandGesture.L };
-        lHand1.SmoothedLandmarks2D[0] = new Point2f(400, 500);
-        lHand1.SmoothedLandmarks2D[2] = new Point2f(360, 470);
-        lHand1.SmoothedLandmarks2D[4] = new Point2f(320, 470);
-        lHand1.SmoothedLandmarks2D[5] = new Point2f(400, 430);
-        lHand1.SmoothedLandmarks2D[8] = new Point2f(400, 360);
-        lHand1.SmoothedLandmarks2D[9] = new Point2f(400, 430);
-        lHand1.SmoothedLandmarks2D[12] = new Point2f(400, 470);
-        lHand1.SmoothedLandmarks2D[13] = new Point2f(420, 440);
-        lHand1.SmoothedLandmarks2D[16] = new Point2f(420, 480);
-        lHand1.SmoothedLandmarks2D[17] = new Point2f(440, 450);
-        lHand1.SmoothedLandmarks2D[20] = new Point2f(440, 490);
-
-        TrackedHand lHand2 = new() { Gesture = HandGesture.L };
-        lHand2.SmoothedLandmarks2D[0] = new Point2f(600, 500);
-        lHand2.SmoothedLandmarks2D[2] = new Point2f(560, 470);
-        lHand2.SmoothedLandmarks2D[4] = new Point2f(330, 470);
-        lHand2.SmoothedLandmarks2D[5] = new Point2f(600, 430);
-        lHand2.SmoothedLandmarks2D[8] = new Point2f(410, 360);
-        lHand2.SmoothedLandmarks2D[9] = new Point2f(600, 430);
-        lHand2.SmoothedLandmarks2D[12] = new Point2f(600, 470);
-        lHand2.SmoothedLandmarks2D[13] = new Point2f(620, 440);
-        lHand2.SmoothedLandmarks2D[16] = new Point2f(620, 480);
-        lHand2.SmoothedLandmarks2D[17] = new Point2f(640, 450);
-        lHand2.SmoothedLandmarks2D[20] = new Point2f(640, 490);
-
-        List<TrackedHand> dualLHands = new() { lHand1, lHand2 };
+        List<TrackedHand> dualLHands = [HandPoses.Create(HandPose.L, 560), HandPoses.Create(HandPose.L, 600)];
 
         testScreenDetector.Update(dualLHands, inputSink);
         time.Advance(TimeSpan.FromSeconds(1.9));
@@ -102,25 +75,7 @@ public class TwoHandGestureDetectorTests
         TwoHandGestureDetector testPlayPauseDetector = new();
         FakeInputSink inputSink = new();
 
-        TrackedHand palmHand1 = new() { Gesture = HandGesture.OpenPalm };
-        palmHand1.SmoothedLandmarks2D[0] = new Point2f(500, 500);
-        palmHand1.SmoothedLandmarks2D[9] = new Point2f(500, 400);
-        palmHand1.SmoothedLandmarks2D[4] = new Point2f(470, 430);
-        palmHand1.SmoothedLandmarks2D[8] = new Point2f(490, 320);
-        palmHand1.SmoothedLandmarks2D[12] = new Point2f(510, 310);
-        palmHand1.SmoothedLandmarks2D[16] = new Point2f(530, 325);
-        palmHand1.SmoothedLandmarks2D[20] = new Point2f(545, 345);
-
-        TrackedHand palmHand2 = new() { Gesture = HandGesture.OpenPalm };
-        palmHand2.SmoothedLandmarks2D[0] = new Point2f(515, 500);
-        palmHand2.SmoothedLandmarks2D[9] = new Point2f(515, 400);
-        palmHand2.SmoothedLandmarks2D[4] = new Point2f(545, 430);
-        palmHand2.SmoothedLandmarks2D[8] = new Point2f(525, 320);
-        palmHand2.SmoothedLandmarks2D[12] = new Point2f(505, 310);
-        palmHand2.SmoothedLandmarks2D[16] = new Point2f(485, 325);
-        palmHand2.SmoothedLandmarks2D[20] = new Point2f(470, 345);
-
-        List<TrackedHand> dualPalmHands = new() { palmHand1, palmHand2 };
+        List<TrackedHand> dualPalmHands = [HandPoses.Create(HandPose.Open, 500), HandPoses.Create(HandPose.Open, 515)];
 
         testPlayPauseDetector.Update(dualPalmHands, inputSink);
         TwoHandGestureDecision? playPauseDecision = testPlayPauseDetector.Update(dualPalmHands, inputSink);

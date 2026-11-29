@@ -1,4 +1,5 @@
 using System;
+using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 
@@ -22,6 +23,8 @@ namespace NEXA.Domain.Gestures.CircleUndo;
 /// </summary>
 public class CircleUndoDetector
 {
+    private readonly PoseTolerance _pose;
+
     /// <summary>
     /// Gets the internal state machine tracking wrist angles and cooldowns.
     /// </summary>
@@ -43,7 +46,9 @@ public class CircleUndoDetector
     /// <param name="time">Optional source of the time. The system time is used by default.</param>
     public CircleUndoDetector(TimeProvider? time = null)
     {
-        State = new CircleUndoState(time ?? TimeProvider.System);
+        time ??= TimeProvider.System;
+        State = new CircleUndoState(time);
+        _pose = new PoseTolerance(time);
     }
 
     /// <summary>
@@ -63,11 +68,16 @@ public class CircleUndoDetector
         }
 
         // 1. Verify Peace Gesture Posture
-        bool isPeace = IsPeacePosture(hand);
-        if (!isPeace)
+        bool isPeace = hand.Gesture == HandGesture.Peace;
+        if (!_pose.Update(isPeace))
         {
             State.Reset();
             return CircleUndoAction.None;
+        }
+
+        if (!isPeace)
+        {
+            return CircleUndoAction.None; // A short interruption
         }
 
         Point2f wrist = hand.SmoothedLandmarks2D[0];
@@ -120,34 +130,5 @@ public class CircleUndoDetector
         }
 
         return CircleUndoAction.None;
-    }
-
-    /// <summary>
-    /// Helper evaluating whether the hand is forming a strict Peace / Victory posture.
-    /// </summary>
-    public static bool IsPeacePosture(TrackedHand hand)
-    {
-        if (hand.Gesture == HandGesture.Peace)
-            return true;
-
-        double distIndex0 = hand.Distance(8, 0);
-        double distIndex5 = hand.Distance(5, 0);
-        double distMiddle0 = hand.Distance(12, 0);
-        double distMiddle9 = hand.Distance(9, 0);
-        double distRing0 = hand.Distance(16, 0);
-        double distRing13 = hand.Distance(13, 0);
-        double distPinky0 = hand.Distance(20, 0);
-        double distPinky17 = hand.Distance(17, 0);
-
-        bool isIndexExtended = distIndex0 > distIndex5 * 1.10;
-        bool isMiddleExtended = distMiddle0 > distMiddle9 * 1.10;
-        bool isRingCurled = distRing0 < distRing13 * 1.30;
-        bool isPinkyCurled = distPinky0 < distPinky17 * 1.30;
-
-        double distTips = hand.Distance(8, 12);
-        double palmSize = hand.Distance(0, 9);
-        bool areTipsSeparated = distTips >= palmSize * 0.12;
-
-        return isIndexExtended && isMiddleExtended && isRingCurled && isPinkyCurled && areTipsSeparated;
     }
 }

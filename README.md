@@ -310,6 +310,22 @@ This test used the real models and a real window. The camera was simulated, and 
 
 The test PC is fast enough for a 30 FPS camera, so the difference is small there. With 60 FPS, the previous loop could not process every frame, mainly because of `WaitKey(1)`. Slower PCs have not been measured.
 
+### Hand Poses
+NEXA uses the same rules for all gestures to decide whether a finger is extended or folded ([`HandShape`](src/NEXA.Domain/Tracking/Hand/HandShape.cs)). Their limits were set with 16,476 hands from the validation data of [HaGRIDv2](https://github.com/hukenovs/hagrid), a public dataset for hand gestures. After that, they were checked once with 16,315 hands of other people from its test data:
+
+| Pose | Used For | Recognized (Before → Now) | Examples of Wrong Detections (Before → Now) |
+| :--- | :--- | :---: | :--- |
+| L with one hand | Volume | 99.7 → 99.5 % | Pointing hands: 15.5 → **0.0 %** |
+| L in a frame of both hands | Screenshot | 91.2 → 88.2 % | Hands with the rock sign: 72.8 → **0.3 %** |
+| Open hand | Clap, PC lock | 100 → 100 % | OK signs: 86.7 → **0.8 %**, hands without a gesture: 89.7 → **54.7 %** |
+| Fist | PC lock | 99.7 → 98.5 % | Gripping hands: 84.9 → **10.6 %** |
+| Peace sign | Undo / Redo | 99.2 → 97.7 % | Hands without a gesture: 10.5 → **0.3 %** |
+| Four fingers, folded thumb | Microphone | 76.0 → **99.0 %** | Claw-like hands: 49.6 → **3.1 %** |
+
+The first values come from the previous rules, when most of these gestures had their own limits. They compared the fingertips with the base of the fingers and used limits of 1.05 to 1.30. The best limit for this ratio would have been 1.59. Comparing the fingertips with the middle joints works better. The new rules miss some real poses a little more often, but cause far fewer accidental actions. Short interruptions of up to 0.15 s no longer cancel these gestures (except the clap and the PC lock).
+
+Only the hand landmarks, which MediaPipe had detected in the photos, and the image sizes were used. They show single moments, not movements. NEXA does not contain any data from the dataset.
+
 ---
 
 ## 9. Known Limitations & Roadmap

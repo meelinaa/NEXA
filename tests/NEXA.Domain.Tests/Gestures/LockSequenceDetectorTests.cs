@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.Lock;
 using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
+using NEXA.TestSupport;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -114,29 +114,13 @@ public class LockSequenceDetectorTests
         Assert.Equal(LockSequenceStep.Idle, detector.State.CurrentStep);
     }
 
-    private static TrackedHand CreateOpenHand(float posX)
+    private static TrackedHand CreateOpenHand(float x)
     {
-        TrackedHand hand = new() { Gesture = HandGesture.OpenPalm };
-        hand.SmoothedLandmarks2D[0] = new Point2f(posX, 500);
-        hand.SmoothedLandmarks2D[9] = new Point2f(posX, 400);
-        hand.SmoothedLandmarks2D[4] = new Point2f(posX - 30, 430);
-        hand.SmoothedLandmarks2D[8] = new Point2f(posX - 10, 320);
-        hand.SmoothedLandmarks2D[12] = new Point2f(posX + 10, 310);
-        hand.SmoothedLandmarks2D[16] = new Point2f(posX + 30, 325);
-        hand.SmoothedLandmarks2D[20] = new Point2f(posX + 45, 345);
-        return hand;
+        return HandPoses.Create(HandPose.Open, x);
     }
 
-    private static TrackedHand CreateFistHand(float posX)
+    private static TrackedHand CreateFistHand(float x)
     {
-        TrackedHand hand = new() { Gesture = HandGesture.Fist };
-        hand.SmoothedLandmarks2D[0] = new Point2f(posX, 500);
-        hand.SmoothedLandmarks2D[9] = new Point2f(posX, 400);
-        hand.SmoothedLandmarks2D[4] = new Point2f(posX - 10, 430);
-        hand.SmoothedLandmarks2D[8] = new Point2f(posX, 440);
-        hand.SmoothedLandmarks2D[12] = new Point2f(posX, 440);
-        hand.SmoothedLandmarks2D[16] = new Point2f(posX, 440);
-        hand.SmoothedLandmarks2D[20] = new Point2f(posX, 440);
-        return hand;
+        return HandPoses.Create(HandPose.Fist, x);
     }
 }

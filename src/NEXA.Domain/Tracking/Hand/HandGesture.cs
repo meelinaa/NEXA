@@ -16,12 +16,12 @@ public enum HandGesture
     Other,
 
     /// <summary>
-    /// All fingers are folded.
+    /// All fingers are folded. The thumb does not matter, unless it points up.
     /// </summary>
     Fist,
 
     /// <summary>
-    /// An open hand that points up.
+    /// An open hand that points up. All fingers are extended, and the thumb does not matter.
     /// </summary>
     HandUp,
 
@@ -36,17 +36,17 @@ public enum HandGesture
     OpenPalm,
 
     /// <summary>
-    /// Only the index finger is extended.
+    /// Only the index finger is extended, and the other fingers are folded.
     /// </summary>
     Pointing,
 
     /// <summary>
-    /// The index finger is extended, and the thumb is spread far to the side.
+    /// The thumb and index finger are extended, and the other fingers are folded.
     /// </summary>
     L,
 
     /// <summary>
-    /// The index and middle finger are extended.
+    /// The index and middle finger are extended, and the ring and little finger are folded.
     /// </summary>
     Peace,
 
@@ -56,12 +56,12 @@ public enum HandGesture
     Pinch,
 
     /// <summary>
-    /// The thumb and the index fingertip touch, and the other fingers are folded.
+    /// The tip of the extended index finger touches the thumb, and no other finger is extended.
     /// </summary>
     PinchClosed,
 
     /// <summary>
-    /// The index and little finger are extended.
+    /// The index and little finger are extended, and the fingers between them are folded.
     /// </summary>
     Rock,
 

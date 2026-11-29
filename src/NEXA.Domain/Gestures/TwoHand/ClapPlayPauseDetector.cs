@@ -27,11 +27,7 @@ public class ClapPlayPauseDetector
         Point2f palm1 = hand1.SmoothedLandmarks2D[9];
         Point2f palm2 = hand2.SmoothedLandmarks2D[9];
 
-
-        bool isOpenPalm1 = IsOpenPalmPosture(hand1);
-        bool isOpenPalm2 = IsOpenPalmPosture(hand2);
-
-        if (isOpenPalm1 && isOpenPalm2)
+        if (HandShape.Of(hand1).IsOpen && HandShape.Of(hand2).IsOpen)
         {
             double distPalms = Math.Sqrt(Math.Pow(palm1.X - palm2.X, 2) + Math.Pow(palm1.Y - palm2.Y, 2));
             double distWrists = Math.Sqrt(Math.Pow(wrist1.X - wrist2.X, 2) + Math.Pow(wrist1.Y - wrist2.Y, 2));
@@ -63,33 +59,5 @@ public class ClapPlayPauseDetector
         }
 
         return false;
-    }
-
-    /// <summary>
-    /// Helper evaluating whether an individual hand is in Open Palm posture with all 5 extended fingers.
-    /// </summary>
-    public static bool IsOpenPalmPosture(TrackedHand hand)
-    {
-        if (hand.Gesture == HandGesture.OpenPalm)
-            return true;
-
-        double distThumb0 = hand.Distance(4, 0);
-        double distThumb2 = hand.Distance(2, 0);
-        double distIndex0 = hand.Distance(8, 0);
-        double distIndex5 = hand.Distance(5, 0);
-        double distMiddle0 = hand.Distance(12, 0);
-        double distMiddle9 = hand.Distance(9, 0);
-        double distRing0 = hand.Distance(16, 0);
-        double distRing13 = hand.Distance(13, 0);
-        double distPinky0 = hand.Distance(20, 0);
-        double distPinky17 = hand.Distance(17, 0);
-
-        bool isThumbExtended = distThumb0 > distThumb2 * 1.05;
-        bool isIndexExtended = distIndex0 > distIndex5 * 1.10;
-        bool isMiddleExtended = distMiddle0 > distMiddle9 * 1.10;
-        bool isRingExtended = distRing0 > distRing13 * 1.10;
-        bool isPinkyExtended = distPinky0 > distPinky17 * 1.10;
-
-        return isThumbExtended && isIndexExtended && isMiddleExtended && isRingExtended && isPinkyExtended;
     }
 }

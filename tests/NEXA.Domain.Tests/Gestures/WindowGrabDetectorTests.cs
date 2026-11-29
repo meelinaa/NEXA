@@ -27,10 +27,10 @@ public class WindowGrabDetectorTests
     [Fact]
     public void Fist_HoldsTheWindowAfterTwoSeconds()
     {
-        Update(TimeSpan.FromSeconds(1.9), HandGesture.Fist);
+        Update(TimeSpan.FromSeconds(1.9), HandPose.Fist);
         Assert.False(_detector.State.IsGrabbed);
 
-        Update(TimeSpan.FromSeconds(0.2), HandGesture.Fist);
+        Update(TimeSpan.FromSeconds(0.2), HandPose.Fist);
         Assert.True(_detector.State.IsGrabbed);
         Assert.NotEqual(IntPtr.Zero, _detector.State.TargetHwnd);
         Assert.Equal(new Size(960, 540), _detector.State.WindowSize);
@@ -40,21 +40,21 @@ public class WindowGrabDetectorTests
     [Fact]
     public void OpeningTheHandTooEarly_StartsOver()
     {
-        Update(TimeSpan.FromSeconds(1.5), HandGesture.Fist);
-        Update(FrameTime, HandGesture.OpenPalm);
+        Update(TimeSpan.FromSeconds(1.5), HandPose.Fist);
+        Update(FrameTime, HandPose.Open);
         Assert.Equal(0.0, _detector.State.HoldDurationSeconds);
 
-        Update(TimeSpan.FromSeconds(1.5), HandGesture.Fist);
+        Update(TimeSpan.FromSeconds(1.5), HandPose.Fist);
         Assert.False(_detector.State.IsGrabbed);
     }
 
     [Fact]
     public void HeldWindow_FollowsTheHand()
     {
-        Update(TimeSpan.FromSeconds(2.2), HandGesture.Fist, 640);
+        Update(TimeSpan.FromSeconds(2.2), HandPose.Fist, 640);
         int startX = _detector.State.CurrentTargetX;
 
-        Update(TimeSpan.FromSeconds(1), HandGesture.Fist, 700);
+        Update(TimeSpan.FromSeconds(1), HandPose.Fist, 700);
 
         Assert.True(_detector.State.CurrentTargetX > startX);
     }
@@ -62,19 +62,19 @@ public class WindowGrabDetectorTests
     [Fact]
     public void HeldWindow_IgnoresAShortInterruption_AndIsReleasedAfterALongerOne()
     {
-        Update(TimeSpan.FromSeconds(2.2), HandGesture.Fist);
+        Update(TimeSpan.FromSeconds(2.2), HandPose.Fist);
 
-        Update(TimeSpan.FromMilliseconds(60), HandGesture.OpenPalm);
+        Update(TimeSpan.FromMilliseconds(60), HandPose.Open);
         Assert.True(_detector.State.IsGrabbed);
 
-        Update(TimeSpan.FromMilliseconds(200), HandGesture.OpenPalm);
+        Update(TimeSpan.FromMilliseconds(200), HandPose.Open);
         Assert.False(_detector.State.IsGrabbed);
     }
 
     [Fact]
     public void Reset_ReleasesTheWindow()
     {
-        Update(TimeSpan.FromSeconds(2.2), HandGesture.Fist);
+        Update(TimeSpan.FromSeconds(2.2), HandPose.Fist);
 
         _detector.Reset();
 
@@ -83,10 +83,25 @@ public class WindowGrabDetectorTests
         Assert.Equal(IntPtr.Zero, _detector.State.TargetHwnd);
     }
 
-    private void Update(TimeSpan duration, HandGesture gesture, float x = 640)
+    // During fast movements, a fist can look half-closed for a longer time. Relaxed hands are often half-closed,
+    // too, so they must not grab a window.
+    [Fact]
+    public void AHalfClosedHand_CanHoldAWindowButNotGrabIt()
     {
-        TrackedHand hand = new() { Gesture = gesture };
-        hand.SmoothedLandmarks2D[9] = new Point2f(x, 360);
+        Update(TimeSpan.FromSeconds(3), HandPose.Claw);
+        Assert.False(_detector.State.IsGrabbed);
+
+        Update(TimeSpan.FromSeconds(2.2), HandPose.Fist);
+        Update(TimeSpan.FromSeconds(1), HandPose.Claw);
+        Assert.True(_detector.State.IsGrabbed);
+
+        Update(TimeSpan.FromMilliseconds(200), HandPose.Pointing);
+        Assert.False(_detector.State.IsGrabbed);
+    }
+
+    private void Update(TimeSpan duration, HandPose pose, float x = 640)
+    {
+        TrackedHand hand = HandPoses.Create(pose, x);
 
         for (TimeSpan elapsed = TimeSpan.Zero; elapsed < duration; elapsed += FrameTime)
         {

@@ -71,14 +71,39 @@ public class CameraFrameScreenshotDetectorTests
         Assert.False(_state.IsCameraFrameActive);
     }
 
-    // While holding still, the recognized gesture can briefly change. The shape of the hand is therefore also checked.
+    // Single frames can be recognized incorrectly.
     [Fact]
-    public void AnL_IsAlsoRecognizedByItsShape()
+    public void AShortInterruption_DoesNotStopTheCountdown()
     {
-        TrackedHand hand = HandPoses.Create(HandPose.L);
-        hand.Gesture = HandGesture.Other;
+        Assert.False(UpdateFrame());
+        _time.Advance(TimeSpan.FromSeconds(1.9));
+        Assert.False(UpdateFrame());
 
-        Assert.True(CameraFrameScreenshotDetector.IsLPosture(hand));
+        _time.Advance(TimeSpan.FromSeconds(0.05));
+        Assert.False(UpdateFrame(HandPose.HalfClosed));
+        Assert.True(_state.IsCameraFrameActive);
+
+        _time.Advance(TimeSpan.FromSeconds(0.05));
+        Assert.True(UpdateFrame());
+    }
+
+    [Fact]
+    public void ALongerInterruption_StopsTheCountdown()
+    {
+        Assert.False(UpdateFrame());
+        _time.Advance(TimeSpan.FromSeconds(1.8));
+        Assert.False(UpdateFrame());
+
+        _time.Advance(TimeSpan.FromSeconds(0.2));
+        Assert.False(UpdateFrame(HandPose.HalfClosed));
+        Assert.False(_state.IsCameraFrameActive);
+
+        Assert.False(UpdateFrame());
+    }
+
+    private bool UpdateFrame(HandPose pose = HandPose.L)
+    {
+        return Update(HandPoses.Create(pose, 560), HandPoses.Create(HandPose.L, 600));
     }
 
     private bool Update(TrackedHand first, TrackedHand second)

@@ -37,13 +37,18 @@ public enum HandPose
     /// <summary>Four fingers are extended and the thumb is folded in. Derived from <see cref="Open"/>.</summary>
     FourFingers,
 
+    /// <summary>All fingers are half folded, like a claw. Derived from <see cref="Open"/>.</summary>
+    Claw,
+
     /// <summary>The edge of the hand points to the camera. Derived from <see cref="Open"/>.</summary>
     EdgeOn
 }
 
 /// <summary>
 /// Creates realistic hands for tests. The real models detected these landmarks in public MediaPipe test photos,
-/// and the real classifier assigns the gesture. The derived poses were adjusted until the code recognized them.
+/// and the real classifier assigns the gesture. The folded thumb of <see cref="HandPose.FourFingers"/> and the
+/// fingers of <see cref="HandPose.Claw"/> match typical values from the HaGRIDv2 dataset. The other derived poses
+/// were adjusted until the code recognized them.
 /// </summary>
 public static class HandPoses
 {
@@ -100,9 +105,15 @@ public static class HandPoses
         ],
         [HandPose.FourFingers] =
         [
-            (21.4f, 97.7f), (-21.7f, 87.2f), (-14.2f, 29.8f), (-24.1f, 13.8f), (-34.4f, 1.9f), (-28.0f, 6.4f), (-41.9f, -43.6f),
+            (21.4f, 97.7f), (-15.0f, 82.0f), (-36.0f, 52.0f), (-8.0f, 32.0f), (20.0f, 22.0f), (-28.0f, 6.4f), (-41.9f, -43.6f),
             (-49.4f, -73.6f), (-54.9f, -97.8f), (0.0f, 0.0f), (-4.4f, -56.5f), (-7.3f, -91.1f), (-8.0f, -118.4f), (25.9f, 2.8f),
             (28.9f, -48.9f), (31.5f, -81.3f), (34.7f, -107.5f), (49.1f, 11.7f), (58.2f, -27.6f), (64.3f, -52.6f), (70.4f, -74.0f)
+        ],
+        [HandPose.Claw] =
+        [
+            (21.4f, 97.7f), (-21.7f, 87.2f), (-53.2f, 56.1f), (-72.7f, 24.5f), (-93.2f, 1.0f), (-28.0f, 6.4f), (-41.9f, -43.6f),
+            (-48.0f, -58.0f), (-45.7f, -52.1f), (0.0f, 0.0f), (-4.4f, -56.5f), (-8.0f, -72.0f), (-5.9f, -65.8f), (25.9f, 2.8f),
+            (28.9f, -48.9f), (31.0f, -64.0f), (29.4f, -57.7f), (49.1f, 11.7f), (58.2f, -27.6f), (62.0f, -41.0f), (60.4f, -35.1f)
         ]
     };
 

@@ -81,9 +81,9 @@ public class MonitorThrowDetector
         double knuckleDist = hand.Distance(5, 17); // Distance between Index MCP and Pinky MCP
         double knuckleRatio = knuckleDist / Math.Max(1.0, palmSize);
 
-        // Verify edge-on posture: Knuckles compressed in 2D projection and hand is not a fist
-        bool isNotFist = hand.Gesture is not (HandGesture.Fist or HandGesture.PinchClosed);
-        bool isEdgeOn = isNotFist && knuckleRatio <= EdgeOnThreshold;
+        // Verify edge-on posture: Knuckles compressed in 2D projection and the hand is not closed
+        bool isClosed = hand.Gesture == HandGesture.PinchClosed || !HandShape.Of(hand).HasExtendedFinger;
+        bool isEdgeOn = !isClosed && knuckleRatio <= EdgeOnThreshold;
         State.IsEdgeOnPosture = isEdgeOn;
 
         if (!isEdgeOn)

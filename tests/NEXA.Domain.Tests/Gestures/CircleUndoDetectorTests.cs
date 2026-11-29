@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.CircleUndo;
-using NEXA.Domain.Tracking.Hand;
-using OpenCvSharp;
+using NEXA.TestSupport;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -11,38 +10,51 @@ namespace NEXA.Domain.Tests.Gestures;
 /// </summary>
 public class CircleUndoDetectorTests
 {
-    [Fact]
-    public void PeaceSign_WristTwistLeftAndRight_TriggersUndoAndRedo()
+    private readonly FakeTimeProvider _time = new();
+    private readonly CircleUndoDetector _detector;
+
+    public CircleUndoDetectorTests()
     {
-        FakeTimeProvider time = new();
-        CircleUndoDetector testUndoDetector = new(time);
+        _detector = new CircleUndoDetector(_time);
+    }
 
-        TrackedHand peaceHand = new() { Gesture = HandGesture.Peace };
-        peaceHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
-        peaceHand.SmoothedLandmarks2D[4] = new Point2f(470, 430);
-        peaceHand.SmoothedLandmarks2D[5] = new Point2f(480, 420);
-        peaceHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
-        peaceHand.SmoothedLandmarks2D[13] = new Point2f(520, 420);
-        peaceHand.SmoothedLandmarks2D[16] = new Point2f(520, 450);
-        peaceHand.SmoothedLandmarks2D[17] = new Point2f(540, 430);
-        peaceHand.SmoothedLandmarks2D[20] = new Point2f(540, 460);
+    [Theory]
+    [InlineData(-41, CircleUndoAction.None)]
+    [InlineData(-43, CircleUndoAction.Undo)]
+    [InlineData(41, CircleUndoAction.None)]
+    [InlineData(43, CircleUndoAction.Redo)]
+    public void TurningThePeaceSign_TriggersUndoOrRedo(double rotation, CircleUndoAction expected)
+    {
+        Assert.Equal(CircleUndoAction.None, Update(HandPose.Peace, 0));
 
-        peaceHand.SmoothedLandmarks2D[8] = new Point2f(490, 380);
-        peaceHand.SmoothedLandmarks2D[12] = new Point2f(510, 380);
-        testUndoDetector.Update(peaceHand);
+        Assert.Equal(expected, Update(HandPose.Peace, rotation));
+    }
 
-        // Twist Left (Undo)
-        peaceHand.SmoothedLandmarks2D[8] = new Point2f(370, 380);
-        peaceHand.SmoothedLandmarks2D[12] = new Point2f(390, 380);
-        CircleUndoAction undoAction = testUndoDetector.Update(peaceHand);
-        Assert.Equal(CircleUndoAction.Undo, undoAction);
+    // Single frames can be recognized incorrectly.
+    [Fact]
+    public void AShortInterruption_IsIgnored()
+    {
+        Update(HandPose.Peace, 0);
 
-        // Twist Right (Redo)
-        time.Advance(TimeSpan.FromSeconds(1.1));
-        testUndoDetector.Update(peaceHand);
-        peaceHand.SmoothedLandmarks2D[8] = new Point2f(610, 380);
-        peaceHand.SmoothedLandmarks2D[12] = new Point2f(630, 380);
-        CircleUndoAction redoAction = testUndoDetector.Update(peaceHand);
-        Assert.Equal(CircleUndoAction.Redo, redoAction);
+        Update(HandPose.HalfClosed, 20);
+        _time.Advance(TimeSpan.FromMilliseconds(100));
+
+        Assert.Equal(CircleUndoAction.Redo, Update(HandPose.Peace, 43));
+    }
+
+    [Fact]
+    public void AfterALongerInterruption_TheGestureStartsOver()
+    {
+        Update(HandPose.Peace, 0);
+
+        _time.Advance(TimeSpan.FromMilliseconds(200));
+        Update(HandPose.HalfClosed, 20);
+
+        Assert.Equal(CircleUndoAction.None, Update(HandPose.Peace, 43));
+    }
+
+    private CircleUndoAction Update(HandPose pose, double rotation)
+    {
+        return _detector.Update(HandPoses.Create(pose, rotation: rotation));
     }
 }

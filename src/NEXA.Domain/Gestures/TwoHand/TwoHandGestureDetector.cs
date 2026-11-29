@@ -131,9 +131,7 @@ public class TwoHandGestureDetector
     public void Suspend()
     {
         State.IsCameraFrameActive = false;
-        State.ScreenshotHoldTimer.Reset();
-        State.ScreenshotHoldDurationSeconds = 0.0;
-        State.ScreenshotHoldProgress = 0.0;
+        CameraFrameScreenshotDetector.ResetHold(State);
         State.ConsecutiveClapFrames = 0;
         ResetTouchState();
         State.DownwardHistory.Clear();

@@ -27,6 +27,7 @@ public class HandGestureClassifierTests
     [InlineData(HandPose.ThumbsUp, HandGesture.ThumbsUp)]
     [InlineData(HandPose.L, HandGesture.L)]
     [InlineData(HandPose.FourFingers, HandGesture.HandUp)]
+    [InlineData(HandPose.Claw, HandGesture.Other)]
     public void Poses_AreRecognized(HandPose pose, HandGesture expected)
     {
         Assert.Equal(expected, HandPoses.Create(pose).Gesture);
@@ -153,6 +154,26 @@ public class HandGestureClassifierTests
     {
         TrackedHand hand = HandPoses.Create(HandPose.Open);
         Fold(hand, Middle, Pinky);
+
+        Assert.Equal(HandGesture.Other, HandGestureClassifier.Classify(hand));
+    }
+
+    // Three extended fingers used to count as an open hand.
+    [Fact]
+    public void ThreeExtendedFingers_AreNoOpenHand()
+    {
+        TrackedHand hand = HandPoses.Create(HandPose.Open);
+        Fold(hand, Pinky);
+
+        Assert.Equal(HandGesture.Other, HandGestureClassifier.Classify(hand));
+    }
+
+    // Relaxed hands often look like this. If they counted as a pinch, they would move the pointer.
+    [Fact]
+    public void TouchingFingertips_WithoutAnExtendedFinger_AreNoPinch()
+    {
+        TrackedHand hand = HandPoses.Create(HandPose.Claw);
+        hand.SmoothedLandmarks2D[4] = hand.SmoothedLandmarks2D[8];
 
         Assert.Equal(HandGesture.Other, HandGestureClassifier.Classify(hand));
     }

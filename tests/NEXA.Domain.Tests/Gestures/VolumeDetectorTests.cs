@@ -1,4 +1,5 @@
 using System;
+using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.Volume;
 using NEXA.TestSupport;
 using Xunit;
@@ -11,7 +12,13 @@ namespace NEXA.Domain.Tests.Gestures;
 public class VolumeDetectorTests
 {
     private readonly FakeAudioSink _audio = new();
-    private readonly VolumeDetector _detector = new();
+    private readonly FakeTimeProvider _time = new();
+    private readonly VolumeDetector _detector;
+
+    public VolumeDetectorTests()
+    {
+        _detector = new VolumeDetector(_time);
+    }
 
     // The volume only changes when the hand turns by at least 2 degrees.
     [Theory]
@@ -74,6 +81,34 @@ public class VolumeDetectorTests
 
         Turn(5 + 7.5, frames: 60);
         Assert.Equal(after + 0.1, _audio.GetMasterVolume(), 3);
+    }
+
+    // Single frames can be recognized incorrectly. The gesture must not start over, because the turn so far would be lost.
+    [Fact]
+    public void AShortInterruption_IsIgnored()
+    {
+        _audio.SetMasterVolume(0.5f);
+        Turn(0);
+
+        _time.Advance(TimeSpan.FromMilliseconds(100));
+        (bool isActive, float volume) = _detector.Update(HandPoses.Create(HandPose.HalfClosed), _audio);
+        Assert.Equal((true, 0.5f), (isActive, volume));
+
+        Turn(15, frames: 60);
+        Assert.Equal(0.7, _audio.GetMasterVolume(), 3);
+    }
+
+    [Fact]
+    public void AfterALongerInterruption_TheGestureStartsOver()
+    {
+        _audio.SetMasterVolume(0.5f);
+        Turn(0);
+
+        _time.Advance(TimeSpan.FromMilliseconds(200));
+        Assert.False(_detector.Update(HandPoses.Create(HandPose.HalfClosed), _audio).isActive);
+
+        Turn(15, frames: 60);
+        Assert.Equal(0.5, _audio.GetMasterVolume(), 3);
     }
 
     // Some devices round the volume. This must not stop the gesture.

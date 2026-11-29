@@ -62,8 +62,9 @@ public class WindowResizeDetector
         State.ThumbTip = zoomHand.SmoothedLandmarks2D[4];
         State.IndexTip = zoomHand.SmoothedLandmarks2D[8];
 
+        // A resting hand is often half-closed (Other), so it can only continue the gesture
         bool isZoomGesture = zoomHand.Gesture is HandGesture.Pinch or HandGesture.PinchClosed or HandGesture.L
-            or HandGesture.Pointing or HandGesture.Other;
+            or HandGesture.Pointing || (State.IsActive && zoomHand.Gesture == HandGesture.Other);
 
         if (!isZoomGesture)
         {

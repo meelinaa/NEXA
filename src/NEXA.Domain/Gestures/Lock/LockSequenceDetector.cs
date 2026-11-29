@@ -75,9 +75,11 @@ public class LockSequenceDetector
 
         // The sequence alternates between open hands and fists
         bool needsOpenHands = State.CurrentStep is LockSequenceStep.Idle or LockSequenceStep.Fist1;
+        HandShape shape1 = HandShape.Of(hand1);
+        HandShape shape2 = HandShape.Of(hand2);
         bool hasRequiredPose = needsOpenHands
-            ? IsOpenPalm(hand1) && IsOpenPalm(hand2)
-            : IsFist(hand1) && IsFist(hand2);
+            ? shape1.IsOpen && shape2.IsOpen
+            : shape1.IsFist && shape2.IsFist;
 
         // Only consecutive frames count, so single misdetected frames cannot add up
         State.ConsecutivePoseFrames = hasRequiredPose ? State.ConsecutivePoseFrames + 1 : 0;
@@ -98,58 +100,5 @@ public class LockSequenceDetector
         State.SinceLastLock.Restart();
         State.Reset();
         return true;
-    }
-
-    /// <summary>
-    /// Evaluates whether the hand is in an Open Palm posture.
-    /// </summary>
-    private static bool IsOpenPalm(TrackedHand hand)
-    {
-        if (hand.Gesture == HandGesture.OpenPalm)
-        {
-            return true;
-        }
-
-        double distThumb0 = hand.Distance(4, 0);
-        double distThumb2 = hand.Distance(2, 0);
-        double distIndex0 = hand.Distance(8, 0);
-        double distIndex5 = hand.Distance(5, 0);
-        double distMiddle0 = hand.Distance(12, 0);
-        double distMiddle9 = hand.Distance(9, 0);
-        double distRing0 = hand.Distance(16, 0);
-        double distRing13 = hand.Distance(13, 0);
-        double distPinky0 = hand.Distance(20, 0);
-        double distPinky17 = hand.Distance(17, 0);
-
-        return distThumb0 > distThumb2 * 1.05 &&
-               distIndex0 > distIndex5 * 1.10 &&
-               distMiddle0 > distMiddle9 * 1.10 &&
-               distRing0 > distRing13 * 1.10 &&
-               distPinky0 > distPinky17 * 1.10;
-    }
-
-    /// <summary>
-    /// Evaluates whether the hand is in a Fist posture.
-    /// </summary>
-    private static bool IsFist(TrackedHand hand)
-    {
-        if (hand.Gesture == HandGesture.Fist)
-        {
-            return true;
-        }
-
-        double distIndex0 = hand.Distance(8, 0);
-        double distIndex5 = hand.Distance(5, 0);
-        double distMiddle0 = hand.Distance(12, 0);
-        double distMiddle9 = hand.Distance(9, 0);
-        double distRing0 = hand.Distance(16, 0);
-        double distRing13 = hand.Distance(13, 0);
-        double distPinky0 = hand.Distance(20, 0);
-        double distPinky17 = hand.Distance(17, 0);
-
-        return distIndex0 < distIndex5 * 1.15 &&
-               distMiddle0 < distMiddle9 * 1.15 &&
-               distRing0 < distRing13 * 1.15 &&
-               distPinky0 < distPinky17 * 1.15;
     }
 }
