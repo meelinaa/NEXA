@@ -16,7 +16,30 @@ public class TrackingOptions
     public string LandmarkModelPath { get; set; } = "models/handpose_estimation.onnx";
 
     /// <summary>
-    /// Gets or sets a value indicating whether DirectML hardware GPU acceleration is requested.
+    /// File path to the BlazeFace face detection model. Without it, NEXA runs without face tracking.
     /// </summary>
-    public bool EnableGpuAcceleration { get; set; } = true;
+    public string FaceDetectionModelPath { get; set; } = "models/blazeface.onnx";
+
+    /// <summary>
+    /// File path to the MediaPipe Face Mesh model. Without it, NEXA runs without face tracking.
+    /// </summary>
+    public string FaceMeshModelPath { get; set; } = "models/face_mesh.onnx";
+
+    /// <summary>
+    /// Whether to run the models on the GPU with DirectML. This needs the ONNX Runtime package with DirectML support.
+    /// Without it, NEXA writes a warning to the log and uses the CPU. Default is <c>false</c>.
+    /// </summary>
+    public bool EnableGpuAcceleration { get; set; }
+
+    /// <summary>
+    /// Number of CPU threads per model. Use 0 for the ONNX Runtime default. Default is 2, because the four models
+    /// otherwise compete for the same CPU cores.
+    /// </summary>
+    public int IntraOpThreads { get; set; } = 2;
+
+    /// <summary>
+    /// Whether idle model threads keep checking for new work instead of sleeping. This keeps CPU cores busy
+    /// between two runs. Default is <c>false</c>.
+    /// </summary>
+    public bool AllowThreadSpinning { get; set; }
 }

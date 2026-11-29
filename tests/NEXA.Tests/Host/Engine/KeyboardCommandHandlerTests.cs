@@ -12,7 +12,7 @@ namespace NEXA.Tests.Host.Engine;
 public class KeyboardCommandHandlerTests
 {
     private readonly KeyboardCommandHandler _handler = new();
-    private readonly HandTracker _handTracker = new("dummy_palm.onnx", "dummy_landmark.onnx");
+    private readonly HandTracker _handTracker = new();
     private readonly HandMeshRenderer _handRenderer = new();
     private readonly FaceMeshRenderer _faceRenderer = new();
     private readonly NexaControllerBundle _controllers;

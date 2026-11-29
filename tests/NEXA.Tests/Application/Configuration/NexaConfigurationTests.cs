@@ -27,7 +27,9 @@ public class NexaConfigurationTests
         Assert.Equal(42.0, config.Gestures.UndoRotationThresholdDegrees);
         Assert.Equal(1.2, config.Filtering.MinCutoffFrequency);
         Assert.Equal(0.05, config.Filtering.BetaSpeedCoefficient);
-        Assert.True(config.Tracking.EnableGpuAcceleration);
+        Assert.False(config.Tracking.EnableGpuAcceleration);
+        Assert.Equal(2, config.Tracking.IntraOpThreads);
+        Assert.False(config.Tracking.AllowThreadSpinning);
     }
 
     // RIGHT-[B]OUNDARY: Validates boundary values assigned to gesture options remain accessible without truncation.

@@ -108,7 +108,7 @@ public class DependencyInjectionTests
     private static ServiceProvider BuildProviderWithFakes()
     {
         ServiceCollection services = new();
-        services.AddNexaServices("dummy_palm.onnx", "dummy_landmark.onnx");
+        services.AddNexaServices("models/palm_detection.onnx", "models/handpose_estimation.onnx");
         services.AddSingleton<IInputSink, FakeInputSink>();
         services.AddSingleton<IAudioSink, FakeAudioSink>();
         services.AddSingleton<IScreenshotSink, FakeScreenshotSink>();

@@ -82,7 +82,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(sp => (OpenCvKeyboardEventSource)sp.GetRequiredService<IKeyboardEventSource>());
 
         // 2. Vision Models & Trackers
-        services.AddSingleton<HandTracker>(sp => new HandTracker(palmModelPath, landmarkModelPath));
+        services.AddSingleton(_ => new HandTracker(new TrackingOptions
+        {
+            PalmModelPath = palmModelPath,
+            LandmarkModelPath = landmarkModelPath
+        }));
         services.AddSingleton<FaceTracker>();
         services.AddSingleton<IVisionPipeline, AsyncVisionPipeline>();
 

@@ -1,10 +1,9 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using Microsoft.ML.OnnxRuntime;
-using Microsoft.ML.OnnxRuntime.Tensors;
+using NEXA.Application.Configuration;
 using NEXA.Domain.Tracking.Detection;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.Infrastructure.Vision.Onnx;
 using OpenCvSharp;
 
 namespace NEXA.Infrastructure.Vision.Hand;
@@ -17,7 +16,7 @@ namespace NEXA.Infrastructure.Vision.Hand;
 /// </summary>
 public class HandLandmarkEstimator : IDisposable
 {
-    private readonly InferenceSession _session;
+    private readonly OnnxModel _model;
     private readonly float _confThreshold;
 
     private const int InputSize = 224;
@@ -29,40 +28,21 @@ public class HandLandmarkEstimator : IDisposable
     private static readonly float[] HandBoxShift = { 0f, -0.1f };
     private const float HandBoxEnlarge = 1.65f;
 
-    // Zero-allocation reusable OpenCV matrices and tensor buffer
+    // Reused for every frame
     private readonly Mat _rgbMat = new();
     private readonly Mat _rotatedImage = new();
     private readonly Mat _resizedCrop = new();
-    private readonly DenseTensor<float> _inputTensor = new([1, InputSize, InputSize, 3]);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="HandLandmarkEstimator"/> class, configuring the ONNX inference session.
     /// </summary>
     /// <param name="modelPath">The file path to the handpose_estimation.onnx model.</param>
     /// <param name="confThreshold">Minimum presence confidence threshold (default: 0.7f).</param>
-    /// <param name="enableGpu">Whether to attempt DirectML GPU hardware acceleration with automatic CPU fallback.</param>
-    public HandLandmarkEstimator(string modelPath, float confThreshold = 0.7f, bool enableGpu = true)
+    /// <param name="options">Optional inference settings. The defaults are used if none are given.</param>
+    public HandLandmarkEstimator(string modelPath, float confThreshold = 0.7f, TrackingOptions? options = null)
     {
         _confThreshold = confThreshold;
-        SessionOptions options = new() 
-        {
-            GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
-            ExecutionMode = ExecutionMode.ORT_SEQUENTIAL
-        };
-
-        if (enableGpu)
-        {
-            try
-            {
-                options.AppendExecutionProvider_DML(0);
-            }
-            catch
-            {
-                // Graceful fallback to CPU Execution Provider
-            }
-        }
-
-        _session = new InferenceSession(modelPath, options);
+        _model = new OnnxModel(modelPath, "input_1", [1, InputSize, InputSize, 3], options);
     }
 
     /// <summary>
@@ -127,58 +107,13 @@ public class HandLandmarkEstimator : IDisposable
         using Mat? crop2Mat = crop2;
         Cv2.Resize(crop2Mat, _resizedCrop, new Size(InputSize, InputSize), 0, 0, InterpolationFlags.Area);
 
-        // Prepare preallocated ONNX dense tensor [Batch=1, Height=224, Width=224, Channels=3]
-        unsafe
-        {
-            byte* ptr = (byte*)_resizedCrop.Data.ToPointer();
-            int step = (int)_resizedCrop.Step();
-            for (int y = 0; y < InputSize; y++)
-            {
-                byte* row = ptr + y * step;
-                for (int x = 0; x < InputSize; x++)
-                {
-                    _inputTensor[0, y, x, 0] = row[x * 3 + 0] / 255.0f;
-                    _inputTensor[0, y, x, 1] = row[x * 3 + 1] / 255.0f;
-                    _inputTensor[0, y, x, 2] = row[x * 3 + 2] / 255.0f;
-                }
-            }
-        }
+        // 3. Fill the model input [Batch=1, Height=224, Width=224, Channels=3] and execute the inference
+        ImageTensorWriter.WriteHwc(_resizedCrop, _model.InputBuffer);
 
-        List<NamedOnnxValue> inputs =
-        [
-            NamedOnnxValue.CreateFromTensor("input_1", _inputTensor)
-        ];
-
-        // 3. Execute ONNX landmark inference
-        using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = _session.Run(inputs);
-
-        ReadOnlySpan<float> lmRaw = default;
-        ReadOnlySpan<float> worldLmRaw = default;
-        float score = 0f;
-        float handedness = 0f;
-
-        foreach (NamedOnnxValue outVal in outputs)
-        {
-            if (outVal.Value is DenseTensor<float> tensor)
-            {
-                if (outVal.Name == "Identity")
-                {
-                    lmRaw = tensor.Buffer.Span;
-                }
-                else if (outVal.Name == "Identity_1")
-                {
-                    score = tensor.Buffer.Span[0];
-                }
-                else if (outVal.Name == "Identity_2")
-                {
-                    handedness = tensor.Buffer.Span[0];
-                }
-                else if (outVal.Name == "Identity_3")
-                {
-                    worldLmRaw = tensor.Buffer.Span;
-                }
-            }
-        }
+        using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = _model.Run();
+        ReadOnlySpan<float> lmRaw = OnnxModel.GetOutput(outputs, "Identity");
+        float score = OnnxModel.GetOutput(outputs, "Identity_1")[0];
+        float handedness = OnnxModel.GetOutput(outputs, "Identity_2")[0];
 
         // Reject low-confidence hand detections
         if (score < _confThreshold) return null;
@@ -237,16 +172,6 @@ public class HandLandmarkEstimator : IDisposable
             if (finalY < bMinY) bMinY = finalY;
             if (finalX > bMaxX) bMaxX = finalX;
             if (finalY > bMaxY) bMaxY = finalY;
-
-            if (worldLmRaw.Length >= 63)
-            {
-                float wx = worldLmRaw[i * 3 + 0];
-                float wy = worldLmRaw[i * 3 + 1];
-                float wz = worldLmRaw[i * 3 + 2];
-                float rwx = (float)(c00 * wx + c10 * wy);
-                float rwy = (float)(c01 * wx + c11 * wy);
-                result.WorldLandmarks[i] = new Point3f(rwx, rwy, wz);
-            }
         }
 
         // Compute enlarged hand bounding box for visual tracking feedback
@@ -314,33 +239,22 @@ public class HandLandmarkEstimator : IDisposable
     }
 
     /// <summary>
-    /// Pre-warms the ONNX landmark inference session and compiles DirectML shaders.
+    /// Runs the model once, so that the first real frame is not slowed down.
     /// </summary>
     public void WarmUp()
     {
-        try
-        {
-            List<NamedOnnxValue> inputs =
-            [
-                NamedOnnxValue.CreateFromTensor("input_1", _inputTensor)
-            ];
-            using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = _session.Run(inputs);
-        }
-        catch
-        {
-            // Warm-up exceptions ignored
-        }
+        _model.WarmUp();
     }
 
     /// <summary>
-    /// Disposes the unmanaged ONNX Runtime session and native memory buffers.
+    /// Releases the model and the reusable image buffers.
     /// </summary>
     public void Dispose()
     {
         _rgbMat.Dispose();
         _rotatedImage.Dispose();
         _resizedCrop.Dispose();
-        _session.Dispose();
+        _model.Dispose();
         GC.SuppressFinalize(this);
     }
 }

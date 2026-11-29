@@ -1,8 +1,8 @@
 using System;
-using System.Collections.Generic;
 using Microsoft.ML.OnnxRuntime;
-using Microsoft.ML.OnnxRuntime.Tensors;
+using NEXA.Application.Configuration;
 using NEXA.Domain.Tracking.Detection;
+using NEXA.Infrastructure.Vision.Onnx;
 using OpenCvSharp;
 
 namespace NEXA.Infrastructure.Vision.Face;
@@ -19,45 +19,26 @@ namespace NEXA.Infrastructure.Vision.Face;
 /// </summary>
 public class FaceLandmarkEstimator : IDisposable
 {
-    private readonly InferenceSession _session;
+    private readonly OnnxModel _model;
     private readonly float _confThreshold;
     private const int InputSize = 192;
 
-    // Zero-allocation reusable OpenCV matrices, inverse transformation matrices, and tensor buffer
+    // Reused for every frame
     private readonly Mat _warpedMat = new();
     private readonly Mat _rgbMat = new();
     private readonly Mat _invRotMat = new();
-    private readonly DenseTensor<float> _inputTensor = new([1, 3, InputSize, InputSize]);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FaceLandmarkEstimator"/> class.
     /// </summary>
     /// <param name="modelPath">File path to face_mesh.onnx.</param>
     /// <param name="confThreshold">Minimum confidence score threshold (default: 0.5f).</param>
-    /// <param name="enableGpu">Whether to attempt DirectML GPU hardware acceleration with automatic CPU fallback.</param>
-    public FaceLandmarkEstimator(string modelPath, float confThreshold = 0.5f, bool enableGpu = true)
+    /// <param name="options">Optional inference settings. The defaults are used if none are given.</param>
+    public FaceLandmarkEstimator(string modelPath, float confThreshold = 0.5f, TrackingOptions? options = null)
     {
         _confThreshold = confThreshold;
 
-        SessionOptions options = new()
-        {
-            GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
-            ExecutionMode = ExecutionMode.ORT_SEQUENTIAL
-        };
-
-        if (enableGpu)
-        {
-            try
-            {
-                options.AppendExecutionProvider_DML(0);
-            }
-            catch
-            {
-                // Graceful fallback to CPU Execution Provider
-            }
-        }
-
-        _session = new InferenceSession(modelPath, options);
+        _model = new OnnxModel(modelPath, "input", [1, 3, InputSize, InputSize], options);
     }
 
     /// <summary>
@@ -101,49 +82,13 @@ public class FaceLandmarkEstimator : IDisposable
         Cv2.WarpAffine(image, _warpedMat, rotMat, new Size(InputSize, InputSize), InterpolationFlags.Linear, BorderTypes.Constant, Scalar.All(0));
         Cv2.CvtColor(_warpedMat, _rgbMat, ColorConversionCodes.BGR2RGB);
 
-        // 3. Populate NCHW Tensor [1, 3, 192, 192] without heap allocations
-        unsafe
-        {
-            byte* ptr = (byte*)_rgbMat.Data.ToPointer();
-            int step = (int)_rgbMat.Step();
-
-            for (int y = 0; y < InputSize; y++)
-            {
-                byte* row = ptr + y * step;
-                for (int x = 0; x < InputSize; x++)
-                {
-                    _inputTensor[0, 0, y, x] = row[x * 3 + 0] / 255.0f;
-                    _inputTensor[0, 1, y, x] = row[x * 3 + 1] / 255.0f;
-                    _inputTensor[0, 2, y, x] = row[x * 3 + 2] / 255.0f;
-                }
-            }
-        }
+        // 3. Fill the model input [1, 3, 192, 192]
+        ImageTensorWriter.WriteChw(_rgbMat, _model.InputBuffer);
 
         // 4. Run ONNX Inference
-        List<NamedOnnxValue> inputs =
-        [
-            NamedOnnxValue.CreateFromTensor("input", _inputTensor)
-        ];
-
-        using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = _session.Run(inputs);
-
-        ReadOnlySpan<float> rawLandmarks = default;
-        float score = 0f;
-
-        foreach (NamedOnnxValue output in outputs)
-        {
-            if (output.Value is DenseTensor<float> tensor)
-            {
-                if (output.Name == "landmarks")
-                {
-                    rawLandmarks = tensor.Buffer.Span;
-                }
-                else if (output.Name == "score")
-                {
-                    score = tensor.Buffer.Span.Length > 0 ? tensor.Buffer.Span[0] : 0f;
-                }
-            }
-        }
+        using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = _model.Run();
+        ReadOnlySpan<float> rawLandmarks = OnnxModel.GetOutput(outputs, "landmarks");
+        float score = OnnxModel.GetOutput(outputs, "score")[0];
 
         confidence = score;
         if (score < _confThreshold || rawLandmarks.Length < 468 * 3)
@@ -175,33 +120,22 @@ public class FaceLandmarkEstimator : IDisposable
     }
 
     /// <summary>
-    /// Pre-warms the ONNX landmark inference session and compiles DirectML shaders.
+    /// Runs the model once, so that the first real frame is not slowed down.
     /// </summary>
     public void WarmUp()
     {
-        try
-        {
-            List<NamedOnnxValue> inputs =
-            [
-                NamedOnnxValue.CreateFromTensor("input", _inputTensor)
-            ];
-            using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = _session.Run(inputs);
-        }
-        catch
-        {
-            // Warm-up exceptions ignored
-        }
+        _model.WarmUp();
     }
 
     /// <summary>
-    /// Disposes ONNX session resources and pre-allocated OpenCV matrices.
+    /// Releases the model and the reusable image buffers.
     /// </summary>
     public void Dispose()
     {
         _warpedMat.Dispose();
         _rgbMat.Dispose();
         _invRotMat.Dispose();
-        _session?.Dispose();
+        _model.Dispose();
         GC.SuppressFinalize(this);
     }
 }

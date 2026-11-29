@@ -35,12 +35,6 @@ public class HandLandmarkResult
     public Point2f[] Landmarks2D { get; set; } = new Point2f[21];
 
     /// <summary>
-    /// The 21 hand landmarks in 3D metric world coordinates (in meters) with origin centered at the hand's geometric center.
-    /// Useful for scale-independent real-world spatial measurements.
-    /// </summary>
-    public Point3f[] WorldLandmarks { get; set; } = new Point3f[21];
-
-    /// <summary>
     /// The tight rectangular bounding box tightly enclosing all 21 finger landmarks in pixel coordinates.
     /// </summary>
     public Rect2f BoundingBox { get; set; }

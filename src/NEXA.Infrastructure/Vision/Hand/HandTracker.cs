@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using NEXA.Application.Configuration;
 using NEXA.Domain.Filter;
 using NEXA.Domain.Tracking.Detection;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Infrastructure.Vision.Detection;
+using NEXA.Infrastructure.Vision.Onnx;
 using OpenCvSharp;
 
 namespace NEXA.Infrastructure.Vision.Hand;
@@ -34,14 +36,14 @@ public class HandTracker : IDisposable
     public bool SmoothingEnabled { get; set; } = true;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="HandTracker"/> class, initializing models and filter banks.
+    /// Initializes a new instance of the <see cref="HandTracker"/> class and loads the hand models.
     /// </summary>
-    /// <param name="palmModelPath">Path to palm_detection.onnx model.</param>
-    /// <param name="landmarkModelPath">Path to handpose_estimation.onnx model.</param>
-    public HandTracker(string palmModelPath, string landmarkModelPath)
+    /// <param name="tracking">Model paths and inference settings.</param>
+    /// <exception cref="System.IO.FileNotFoundException">One of the hand models is missing.</exception>
+    public HandTracker(TrackingOptions tracking)
         : this(
-            System.IO.File.Exists(palmModelPath) ? new PalmDetector(palmModelPath, scoreThreshold: 0.50f, nmsThreshold: 0.3f) : null,
-            System.IO.File.Exists(landmarkModelPath) ? new HandLandmarkEstimator(landmarkModelPath, confThreshold: 0.60f) : null)
+            new PalmDetector(ModelFile.FindRequired(tracking.PalmModelPath), scoreThreshold: 0.50f, nmsThreshold: 0.3f, tracking),
+            new HandLandmarkEstimator(ModelFile.FindRequired(tracking.LandmarkModelPath), confThreshold: 0.60f, tracking))
     {
     }
 
@@ -145,7 +147,7 @@ public class HandTracker : IDisposable
     }
 
     /// <summary>
-    /// Pre-warms the palm detection and landmark regression models by compiling DirectML kernels.
+    /// Runs both hand models once, so that the first real frame is not slowed down.
     /// </summary>
     public void WarmUp()
     {

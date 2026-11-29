@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.ML.OnnxRuntime;
-using Microsoft.ML.OnnxRuntime.Tensors;
+using NEXA.Application.Configuration;
 using NEXA.Domain.Tracking.Detection;
+using NEXA.Infrastructure.Vision.Onnx;
 using OpenCvSharp;
 using OpenCvSharp.Dnn;
 
@@ -20,7 +21,7 @@ namespace NEXA.Infrastructure.Vision.Detection;
 /// </summary>
 public class BlazeFaceDetector : IDisposable
 {
-    private readonly InferenceSession _session;
+    private readonly OnnxModel _model;
     private readonly float[][] _anchors;
     private readonly float _scoreThreshold;
     private readonly float _nmsThreshold;
@@ -28,11 +29,10 @@ public class BlazeFaceDetector : IDisposable
     private const int InputWidth = 128;
     private const int InputHeight = 128;
 
-    // Zero-allocation reusable OpenCV matrices and input tensor buffer
+    // Reused for every frame
     private readonly Mat _resizedMat = new();
     private readonly Mat _paddedMat = new();
     private readonly Mat _rgbMat = new();
-    private readonly DenseTensor<float> _inputTensor = new([1, 3, InputHeight, InputWidth]);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BlazeFaceDetector"/> class.
@@ -40,31 +40,13 @@ public class BlazeFaceDetector : IDisposable
     /// <param name="modelPath">File path to blazeface.onnx.</param>
     /// <param name="scoreThreshold">Minimum detection confidence threshold (default: 0.6f).</param>
     /// <param name="nmsThreshold">Non-Maximum Suppression IoU threshold (default: 0.3f).</param>
-    /// <param name="enableGpu">Whether to attempt DirectML GPU hardware acceleration with automatic CPU fallback.</param>
-    public BlazeFaceDetector(string modelPath, float scoreThreshold = 0.6f, float nmsThreshold = 0.3f, bool enableGpu = true)
+    /// <param name="options">Optional inference settings. The defaults are used if none are given.</param>
+    public BlazeFaceDetector(string modelPath, float scoreThreshold = 0.6f, float nmsThreshold = 0.3f, TrackingOptions? options = null)
     {
         _scoreThreshold = scoreThreshold;
         _nmsThreshold = nmsThreshold;
 
-        SessionOptions options = new()
-        {
-            GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
-            ExecutionMode = ExecutionMode.ORT_SEQUENTIAL
-        };
-
-        if (enableGpu)
-        {
-            try
-            {
-                options.AppendExecutionProvider_DML(0);
-            }
-            catch
-            {
-                // Graceful fallback to CPU Execution Provider
-            }
-        }
-
-        _session = new InferenceSession(modelPath, options);
+        _model = new OnnxModel(modelPath, "input", [1, 3, InputHeight, InputWidth], options);
         _anchors = GenerateAnchors();
     }
 
@@ -133,49 +115,13 @@ public class BlazeFaceDetector : IDisposable
         Cv2.CopyMakeBorder(_resizedMat, _paddedMat, padTop, padBottom, padLeft, padRight, BorderTypes.Constant, Scalar.All(0));
         Cv2.CvtColor(_paddedMat, _rgbMat, ColorConversionCodes.BGR2RGB);
 
-        // 2. Populate NCHW Tensor [1, 3, 128, 128]
-        unsafe
-        {
-            byte* ptr = (byte*)_rgbMat.Data.ToPointer();
-            int step = (int)_rgbMat.Step();
-
-            for (int y = 0; y < InputHeight; y++)
-            {
-                byte* row = ptr + y * step;
-                for (int x = 0; x < InputWidth; x++)
-                {
-                    _inputTensor[0, 0, y, x] = row[x * 3 + 0] / 255.0f; // R
-                    _inputTensor[0, 1, y, x] = row[x * 3 + 1] / 255.0f; // G
-                    _inputTensor[0, 2, y, x] = row[x * 3 + 2] / 255.0f; // B
-                }
-            }
-        }
+        // 2. Fill the model input [1, 3, 128, 128]
+        ImageTensorWriter.WriteChw(_rgbMat, _model.InputBuffer);
 
         // 3. Execute ONNX inference
-        List<NamedOnnxValue> inputs =
-        [
-            NamedOnnxValue.CreateFromTensor("input", _inputTensor)
-        ];
-
-        using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = _session.Run(inputs);
-
-        ReadOnlySpan<float> boxData = default;
-        ReadOnlySpan<float> scoreData = default;
-
-        foreach (NamedOnnxValue output in outputs)
-        {
-            if (output.Value is DenseTensor<float> tensor)
-            {
-                if (output.Name == "regressors")
-                {
-                    boxData = tensor.Buffer.Span;
-                }
-                else if (output.Name == "scores")
-                {
-                    scoreData = tensor.Buffer.Span;
-                }
-            }
-        }
+        using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = _model.Run();
+        ReadOnlySpan<float> boxData = OnnxModel.GetOutput(outputs, "regressors");
+        ReadOnlySpan<float> scoreData = OnnxModel.GetOutput(outputs, "scores");
 
         float padBiasX = padLeft / ratio;
         float padBiasY = padTop / ratio;
@@ -243,33 +189,22 @@ public class BlazeFaceDetector : IDisposable
     }
 
     /// <summary>
-    /// Pre-warms the ONNX inference session and compiles DirectML shaders using the pre-allocated input tensor.
+    /// Runs the model once, so that the first real frame is not slowed down.
     /// </summary>
     public void WarmUp()
     {
-        try
-        {
-            List<NamedOnnxValue> inputs =
-            [
-                NamedOnnxValue.CreateFromTensor("input", _inputTensor)
-            ];
-            using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = _session.Run(inputs);
-        }
-        catch
-        {
-            // Warm-up exceptions ignored
-        }
+        _model.WarmUp();
     }
 
     /// <summary>
-    /// Disposes ONNX session resources and pre-allocated OpenCV matrices.
+    /// Releases the model and the reusable image buffers.
     /// </summary>
     public void Dispose()
     {
         _resizedMat.Dispose();
         _paddedMat.Dispose();
         _rgbMat.Dispose();
-        _session?.Dispose();
+        _model.Dispose();
         GC.SuppressFinalize(this);
     }
 }

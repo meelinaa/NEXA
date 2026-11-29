@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
+using NEXA.Application.Configuration;
 using NEXA.Domain.Filter;
 using NEXA.Domain.Tracking.Detection;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Infrastructure.Vision.Detection;
+using NEXA.Infrastructure.Vision.Onnx;
 using OpenCvSharp;
+using Serilog;
 
 namespace NEXA.Infrastructure.Vision.Face;
 
@@ -18,6 +20,8 @@ namespace NEXA.Infrastructure.Vision.Face;
 /// </summary>
 public class FaceTracker : IDisposable
 {
+    private static readonly ILogger Logger = Log.ForContext<FaceTracker>();
+
     private readonly BlazeFaceDetector? _blazeFaceDetector;
     private readonly FaceLandmarkEstimator? _landmarkEstimator;
 
@@ -31,46 +35,32 @@ public class FaceTracker : IDisposable
     public bool Enabled { get; set; } = true;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="FaceTracker"/> class.
+    /// Initializes a new instance of the <see cref="FaceTracker"/> class. Face tracking stays off if a model is missing.
     /// </summary>
-    public FaceTracker()
+    /// <param name="options">Optional model paths and inference settings. The defaults are used if none are given.</param>
+    public FaceTracker(TrackingOptions? options = null)
     {
+        options ??= new TrackingOptions();
+
         for (int i = 0; i < 468; i++)
         {
             _landmarkFilters[i] = new OneEuroFilter2D(30.0, 1.5, 0.007);
         }
 
-        string bzPath = FindModelPath("blazeface.onnx");
-        if (!string.IsNullOrEmpty(bzPath) && File.Exists(bzPath))
+        string? detectionModel = ModelFile.Find(options.FaceDetectionModelPath);
+        string? meshModel = ModelFile.Find(options.FaceMeshModelPath);
+
+        if (detectionModel == null || meshModel == null)
         {
-            _blazeFaceDetector = new BlazeFaceDetector(bzPath, scoreThreshold: 0.60f, nmsThreshold: 0.30f);
-            Console.WriteLine($"[FaceTracker] BlazeFace ONNX Detector loaded from: {bzPath}");
+            Logger.Warning(
+                "Face tracking is off, because {Detection} or {Mesh} was not found",
+                options.FaceDetectionModelPath,
+                options.FaceMeshModelPath);
+            return;
         }
 
-        string fmPath = FindModelPath("face_mesh.onnx");
-        if (!string.IsNullOrEmpty(fmPath) && File.Exists(fmPath))
-        {
-            _landmarkEstimator = new FaceLandmarkEstimator(fmPath, confThreshold: 0.50f);
-            Console.WriteLine($"[FaceTracker] MediaPipe FaceMesh ONNX Estimator loaded from: {fmPath}");
-        }
-    }
-
-    private static string FindModelPath(string fileName)
-    {
-        string[] searchPaths =
-        [
-            Path.Combine(AppContext.BaseDirectory, "models", fileName),
-            Path.Combine("models", fileName),
-            Path.Combine(Directory.GetCurrentDirectory(), "models", fileName)
-        ];
-
-        foreach (string path in searchPaths)
-        {
-            if (File.Exists(path))
-                return path;
-        }
-
-        return string.Empty;
+        _blazeFaceDetector = new BlazeFaceDetector(detectionModel, scoreThreshold: 0.60f, nmsThreshold: 0.30f, options);
+        _landmarkEstimator = new FaceLandmarkEstimator(meshModel, confThreshold: 0.50f, options);
     }
 
     private readonly TrackedFace _trackedFace = new();
@@ -150,7 +140,7 @@ public class FaceTracker : IDisposable
     }
 
     /// <summary>
-    /// Pre-warms the face detection and landmark regression models by compiling DirectML kernels.
+    /// Runs both face models once, so that the first real frame is not slowed down.
     /// </summary>
     public void WarmUp()
     {
