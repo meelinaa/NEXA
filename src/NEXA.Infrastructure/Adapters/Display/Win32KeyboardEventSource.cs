@@ -17,6 +17,7 @@ public sealed partial class Win32KeyboardEventSource : IKeyboardEventSource
 {
     private const uint RemoveMessage = 1;
     private const uint CharacterMessage = 0x0102; // WM_CHAR
+    private const nint RepeatFlag = 1 << 30;      // Set in LParam while the key is being held
 
     /// <inheritdoc/>
     public int PollKey()
@@ -26,7 +27,8 @@ public sealed partial class Win32KeyboardEventSource : IKeyboardEventSource
             TranslateMessage(in message);
             DispatchMessage(in message);
 
-            if (message.Id == CharacterMessage)
+            // Otherwise, holding P would switch the gestures on and off again and again
+            if (message.Id == CharacterMessage && (message.LParam & RepeatFlag) == 0)
             {
                 return (int)message.WParam;
             }

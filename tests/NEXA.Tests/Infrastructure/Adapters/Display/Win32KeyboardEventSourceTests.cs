@@ -12,6 +12,7 @@ public sealed class Win32KeyboardEventSourceTests
 {
     private const uint CharacterMessage = 0x0102; // WM_CHAR
     private const uint OtherMessage = 0x8000;     // WM_APP
+    private const int RepeatFlag = 1 << 30;
 
     private readonly Win32KeyboardEventSource _keyboard = new();
 
@@ -32,9 +33,21 @@ public sealed class Win32KeyboardEventSourceTests
         Assert.Equal(['q', 27, -1], new[] { _keyboard.PollKey(), _keyboard.PollKey(), _keyboard.PollKey() });
     }
 
-    private static void Post(uint message, int key)
+    // Windows keeps sending messages while a key is held.
+    [Fact]
+    public void HeldKey_IsOnlyReturnedOnce()
     {
-        Assert.True(PostThreadMessage(GetCurrentThreadId(), message, key, IntPtr.Zero));
+        Post(CharacterMessage, 'p');
+        Post(CharacterMessage, 'p', RepeatFlag);
+        Post(CharacterMessage, 'p', RepeatFlag);
+        Post(CharacterMessage, 'q');
+
+        Assert.Equal(['p', 'q', -1], new[] { _keyboard.PollKey(), _keyboard.PollKey(), _keyboard.PollKey() });
+    }
+
+    private static void Post(uint message, int key, int flags = 0)
+    {
+        Assert.True(PostThreadMessage(GetCurrentThreadId(), message, key, flags));
     }
 
     [DllImport("kernel32.dll")]
