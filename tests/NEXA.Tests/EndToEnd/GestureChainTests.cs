@@ -561,14 +561,35 @@ public sealed class GestureChainTests : IDisposable
         _simulator.ShowFor(0.3, HandPoses.Create(HandPose.HalfClosed));
         Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
 
-        foreach (float distance in new[] { 8f, 8f, 8f, 80f, 160f, 240f })
-        {
-            _simulator.ShowFrame(
-                HandPoses.CreateAtFingertip(HandPose.Pointing, 640 - distance / 2, 300, rotation: 25),
-                HandPoses.CreateAtFingertip(HandPose.Pointing, 640 + distance / 2, 300, rotation: -25));
-        }
+        PullFingertipsApart();
 
         Assert.Equal(new Rect(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Bounds);
+    }
+
+    // Nobody opens the fist during an emergency stop or a gap in the video. An earlier version treated both as a release.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AfterAForcedStop_TheWindowCannotBeMaximized(bool useEmergencyStop)
+    {
+        GrabWindow();
+        Rect before = _simulator.Input.Windows[Window].Bounds;
+
+        if (useEmergencyStop)
+        {
+            _simulator.EmergencyStop.Activate();
+            _simulator.ShowFrame(HandPoses.Create(HandPose.Fist));
+            _simulator.EmergencyStop.Reset();
+        }
+        else
+        {
+            _simulator.Time.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        PullFingertipsApart();
+
+        Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
+        Assert.Equal(before, _simulator.Input.Windows[Window].Bounds);
     }
 
     // -------------------------------------------------------- Emergency stop
@@ -671,6 +692,16 @@ public sealed class GestureChainTests : IDisposable
         _simulator.ShowFor(2.2, HandPoses.Create(HandPose.Fist));
         Assert.True(_simulator.Controllers.WindowGrab.State.IsGrabbed);
         Assert.Equal("WindowGrab", _simulator.ActiveGesture);
+    }
+
+    private void PullFingertipsApart()
+    {
+        foreach (float distance in new[] { 8f, 8f, 8f, 80f, 160f, 240f })
+        {
+            _simulator.ShowFrame(
+                HandPoses.CreateAtFingertip(HandPose.Pointing, 640 - distance / 2, 300, rotation: 25),
+                HandPoses.CreateAtFingertip(HandPose.Pointing, 640 + distance / 2, 300, rotation: -25));
+        }
     }
 
     private void Swipe(int direction)

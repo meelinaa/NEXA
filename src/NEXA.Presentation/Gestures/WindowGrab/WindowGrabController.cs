@@ -170,6 +170,9 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
     /// <inheritdoc/>
     public void Suspend()
     {
+        // Nobody has opened the fist, so this must not allow maximizing and minimizing
+        _wasGrabbedLastFrame = false;
+
         Detector.Reset();
         EndGrab();
     }
