@@ -134,20 +134,10 @@ public class HandMeshRenderer
             return;
 
         int cornerLen = Math.Min(25, Math.Min(w / 4, h / 4));
-        Scalar boxColor = new(0, 220, 255);
+        // The hand that controls the gestures with one hand stands out
+        Scalar boxColor = hand.IsPrimary ? new Scalar(0, 220, 255) : new Scalar(160, 160, 160);
 
-        // Top-Left corner
-        Cv2.Line(frame, new Point(x, y), new Point(x + cornerLen, y), boxColor, 2);
-        Cv2.Line(frame, new Point(x, y), new Point(x, y + cornerLen), boxColor, 2);
-        // Top-Right corner
-        Cv2.Line(frame, new Point(x + w, y), new Point(x + w - cornerLen, y), boxColor, 2);
-        Cv2.Line(frame, new Point(x + w, y), new Point(x + w, y + cornerLen), boxColor, 2);
-        // Bottom-Left corner
-        Cv2.Line(frame, new Point(x, y + h), new Point(x + cornerLen, y + h), boxColor, 2);
-        Cv2.Line(frame, new Point(x, y + h), new Point(x, y + h - cornerLen), boxColor, 2);
-        // Bottom-Right corner
-        Cv2.Line(frame, new Point(x + w, y + h), new Point(x + w - cornerLen, y + h), boxColor, 2);
-        Cv2.Line(frame, new Point(x + w, y + h), new Point(x + w, y + cornerLen), boxColor, 2);
+        CornerBrackets.Draw(frame, x, y, w, h, cornerLen, boxColor);
 
         // Render metadata tag badge: "[Handedness] ([Confidence]%)  [Gesture]"
         string tagText = $"{hand.Handedness} ({hand.Confidence * 100:0}%)  {hand.Gesture}";

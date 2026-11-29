@@ -34,7 +34,7 @@ public class KeyboardCommandHandler
         Console.WriteLine("  [B]         : Toggle Bounding Box & HUD Tag");
         Console.WriteLine("  [R]         : Reset Virtual Object (Pos & Zoom, only with --demo)");
         Console.WriteLine("  [H]         : Toggle Telemetry HUD Overlay");
-        Console.WriteLine("  [F]         : Toggle Face Tracking\n");
+        Console.WriteLine("  [F]         : Show or hide the face overlay\n");
     }
 
     /// <summary>
@@ -106,9 +106,7 @@ public class KeyboardCommandHandler
         }
         else if (key is 'f' or 'F')
         {
-            faceRenderer.ShowFaceOverlay = !faceRenderer.ShowFaceOverlay;
-            faceRenderer.ShowMeshWidget = !faceRenderer.ShowMeshWidget;
-            faceRenderer.ShowHeadBoundingBox = !faceRenderer.ShowHeadBoundingBox;
+            faceRenderer.IsVisible = !faceRenderer.IsVisible;
         }
         else if (key is 's' or 'S')
         {

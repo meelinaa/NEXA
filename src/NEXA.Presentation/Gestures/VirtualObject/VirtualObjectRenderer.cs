@@ -1,6 +1,7 @@
 using System;
 using NEXA.Domain.Gestures.VirtualObject;
 using NEXA.Domain.Gestures.WindowGrab;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.VirtualObject;
@@ -78,17 +79,7 @@ public class VirtualObjectRenderer
 
         if (cornerLen > 4)
         {
-            Cv2.Line(frame, new Point(rect.Left, rect.Top), new Point(rect.Left + cornerLen, rect.Top), themeColor, 2);
-            Cv2.Line(frame, new Point(rect.Left, rect.Top), new Point(rect.Left + cornerLen, rect.Top), themeColor, 2);
-
-            Cv2.Line(frame, new Point(rect.Right, rect.Top), new Point(rect.Right - cornerLen, rect.Top), themeColor, 2);
-            Cv2.Line(frame, new Point(rect.Right, rect.Top), new Point(rect.Right, rect.Top + cornerLen), themeColor, 2);
-
-            Cv2.Line(frame, new Point(rect.Left, rect.Bottom), new Point(rect.Left + cornerLen, rect.Bottom), themeColor, 2);
-            Cv2.Line(frame, new Point(rect.Left, rect.Bottom), new Point(rect.Left + cornerLen, rect.Bottom), themeColor, 2);
-
-            Cv2.Line(frame, new Point(rect.Right, rect.Bottom), new Point(rect.Right - cornerLen, rect.Bottom), themeColor, 2);
-            Cv2.Line(frame, new Point(rect.Right, rect.Bottom), new Point(rect.Right - cornerLen, rect.Bottom), themeColor, 2);
+            CornerBrackets.Draw(frame, rect.X, rect.Y, rect.Width, rect.Height, cornerLen, themeColor);
         }
 
         // 3. Center Crosshair

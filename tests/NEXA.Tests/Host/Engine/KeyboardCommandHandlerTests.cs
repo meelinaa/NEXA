@@ -168,4 +168,15 @@ public class KeyboardCommandHandlerTests
         // Assert
         Assert.True(sw.ElapsedMilliseconds < 50, $"Key processing took {sw.ElapsedMilliseconds}ms for 10k iterations.");
     }
+
+    // The key used to swap the displays instead of hiding them.
+    [Fact]
+    public void ProcessKey_F_HidesAllFaceOverlaysAndShowsThemAgain()
+    {
+        _handler.ProcessKey('f', 1280, 720, _handTracker, _handRenderer, _faceRenderer, _controllers, ref _showHud);
+        Assert.False(_faceRenderer.IsVisible);
+
+        _handler.ProcessKey('F', 1280, 720, _handTracker, _handRenderer, _faceRenderer, _controllers, ref _showHud);
+        Assert.True(_faceRenderer.IsVisible);
+    }
 }

@@ -98,7 +98,7 @@ public class CircleUndoController : IHudStatusProvider, IGestureController
     /// <param name="hand">The primary tracked hand.</param>
     public void RenderFeedback(Mat frame, TrackedHand? hand)
     {
-        _renderer.Render(frame, hand, State);
+        _renderer.Render(frame, hand, State, Detector.TriggerAngleThresholdDeg);
     }
 
     /// <inheritdoc/>
@@ -117,7 +117,7 @@ public class CircleUndoController : IHudStatusProvider, IGestureController
         {
             string dir = State.AngleDeltaDeg < 0.0 ? "Undo <--" : "Redo -->";
             string sign = State.AngleDeltaDeg >= 0 ? "+" : "";
-            undoStatus = $"{dir} ({sign}{State.AngleDeltaDeg:F0} deg / 42 deg)";
+            undoStatus = $"{dir} ({sign}{State.AngleDeltaDeg:F0} deg / {Detector.TriggerAngleThresholdDeg:F0} deg)";
         }
         else
             undoStatus = "Bereit (Peace Handgelenk-Dreh)";

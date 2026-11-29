@@ -22,7 +22,8 @@ public class CircleUndoRenderer
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="hand">The primary tracked hand.</param>
     /// <param name="state">The circle undo state container.</param>
-    public void Render(Mat frame, TrackedHand? hand, CircleUndoState state)
+    /// <param name="thresholdDeg">The rotation in degrees that triggers the action.</param>
+    public void Render(Mat frame, TrackedHand? hand, CircleUndoState state, double thresholdDeg)
     {
         // 1. Render Holographic Rotary Dial & Pointer
         if (state.IsTracking && hand != null)
@@ -47,7 +48,7 @@ public class CircleUndoRenderer
             // Floating Dial Badge
             string sign = state.AngleDeltaDeg >= 0 ? "+" : "";
             string actionHint = isUndo ? "UNDO <--" : (isRedo ? "REDO -->" : "DREHEN");
-            string badgeText = $"[PEACE: {actionHint} ({sign}{state.AngleDeltaDeg:F0} deg / 42 deg)]";
+            string badgeText = $"[PEACE: {actionHint} ({sign}{state.AngleDeltaDeg:F0} deg / {thresholdDeg:F0} deg)]";
 
             Point badgePos = new(Math.Max(10, wristPt.X - 85), Math.Max(25, wristPt.Y - radius - 10));
             Cv2.PutText(frame, TextSanitizer.ToSafeAscii(badgeText), badgePos,

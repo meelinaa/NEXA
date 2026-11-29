@@ -13,6 +13,11 @@ namespace NEXA.Presentation.Overlays;
 public class FaceMeshRenderer
 {
     /// <summary>
+    /// Gets or sets a value indicating whether anything is drawn. The other settings decide what is drawn.
+    /// </summary>
+    public bool IsVisible { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets a value indicating whether to show the face bounding box around the head.
     /// </summary>
     public bool ShowHeadBoundingBox { get; set; } = false;
@@ -43,7 +48,7 @@ public class FaceMeshRenderer
     /// <param name="face">The detected face instance.</param>
     public void Render(Mat frame, TrackedFace? face)
     {
-        if (face == null || frame == null || frame.Empty())
+        if (!IsVisible || face == null || frame == null || frame.Empty())
             return;
 
         Scalar meshColor = new(0, 220, 255); // Vibrant Cyan

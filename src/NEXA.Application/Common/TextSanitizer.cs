@@ -29,21 +29,9 @@ public static class TextSanitizer
         StringBuilder sb = new(input.Length);
         foreach (char c in input)
         {
-            if (c == 'ä' || c == 'Ä')
+            if (GetReplacement(c) is string replacement)
             {
-                sb.Append("ae");
-            }
-            else if (c == 'ö' || c == 'Ö')
-            {
-                sb.Append("oe");
-            }
-            else if (c == 'ü' || c == 'Ü')
-            {
-                sb.Append("ue");
-            }
-            else if (c == 'ß')
-            {
-                sb.Append("ss");
+                sb.Append(replacement);
             }
             else if (c == '–' || c == '—')
             {
@@ -77,4 +65,16 @@ public static class TextSanitizer
 
         return sb.ToString();
     }
+
+    private static string? GetReplacement(char c) => c switch
+    {
+        'ä' => "ae",
+        'ö' => "oe",
+        'ü' => "ue",
+        'Ä' => "Ae",
+        'Ö' => "Oe",
+        'Ü' => "Ue",
+        'ß' => "ss",
+        _ => null
+    };
 }
