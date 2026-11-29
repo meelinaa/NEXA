@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using global::NEXA.Application.Configuration;
 using global::NEXA.DependencyInjection;
@@ -28,13 +27,8 @@ Log.Logger = new LoggerConfiguration()
         retainedFileCountLimit: 7)
     .CreateLogger();
 
-// Ctrl+C ends NEXA cleanly. Pressing it a second time ends NEXA immediately.
-CancellationTokenSource exit = new();
-Console.CancelKeyPress += (_, e) =>
-{
-    e.Cancel = !exit.IsCancellationRequested;
-    exit.Cancel();
-};
+// Ctrl+C and closing the console end NEXA cleanly. This object is disposed last, after the logs have been saved.
+using ExitHandler exit = new();
 
 try
 {
