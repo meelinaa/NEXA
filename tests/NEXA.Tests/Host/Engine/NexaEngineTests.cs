@@ -81,15 +81,16 @@ public sealed class NexaEngineTests : IDisposable
         Assert.Equal(0, _app.Input.ClickCount); // The pointing hand was visible long enough, but mostly during the stop
     }
 
+    // It is at the top, because the bottom of a high image can be outside the screen.
     [Fact]
-    public void EmergencyStop_ShowsABanner()
+    public void EmergencyStop_ShowsABannerAtTheTop()
     {
         List<bool> banners = [];
         _app.Vision.OnFrame = _ =>
         {
             if (_app.Display.LastImage != null && !IsWaitingScreen())
             {
-                Vec3b corner = _app.Display.LastImage.At<Vec3b>(715, 5);
+                Vec3b corner = _app.Display.LastImage.At<Vec3b>(5, 5);
                 banners.Add(corner is { Item0: 0, Item1: 0, Item2: 170 });
             }
 
