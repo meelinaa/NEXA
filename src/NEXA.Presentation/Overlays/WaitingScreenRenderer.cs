@@ -1,7 +1,7 @@
 using System.Linq;
+using Net.Codecrete.QrCodeGenerator;
 using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
-using Net.Codecrete.QrCodeGenerator;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Overlays;

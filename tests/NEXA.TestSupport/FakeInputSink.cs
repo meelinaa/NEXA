@@ -84,7 +84,7 @@ public class FakeInputSink : IInputSink
 
     public void MoveWindow(IntPtr hwnd, int x, int y)
     {
-        if (Windows.TryGetValue(hwnd, out var win))
+        if (Windows.TryGetValue(hwnd, out (Rect Bounds, string Title) win))
         {
             Windows[hwnd] = (new Rect(x, y, win.Bounds.Width, win.Bounds.Height), win.Title);
         }
@@ -96,7 +96,7 @@ public class FakeInputSink : IInputSink
 
     public void ResizeWindow(IntPtr hwnd, int width, int height)
     {
-        if (Windows.TryGetValue(hwnd, out var win))
+        if (Windows.TryGetValue(hwnd, out (Rect Bounds, string Title) win))
         {
             Windows[hwnd] = (new Rect(win.Bounds.X, win.Bounds.Y, width, height), win.Title);
         }
@@ -108,14 +108,14 @@ public class FakeInputSink : IInputSink
 
     public void SetWindowRect(IntPtr hwnd, int x, int y, int width, int height)
     {
-        string title = Windows.TryGetValue(hwnd, out var win) ? win.Title : "Dynamic Window";
+        string title = Windows.TryGetValue(hwnd, out (Rect Bounds, string Title) win) ? win.Title : "Dynamic Window";
         Windows[hwnd] = (new Rect(x, y, width, height), title);
     }
 
     public void BringWindowToForeground(IntPtr hwnd)
     {
         LastFocusedHwnd = hwnd;
-        if (Windows.TryGetValue(hwnd, out var win))
+        if (Windows.TryGetValue(hwnd, out (Rect Bounds, string Title) win))
         {
             LastFocusedTitle = win.Title;
         }
@@ -143,7 +143,7 @@ public class FakeInputSink : IInputSink
 
     public bool GetWindowBounds(IntPtr hwnd, out int x, out int y, out int width, out int height, out string title)
     {
-        if (Windows.TryGetValue(hwnd, out var win))
+        if (Windows.TryGetValue(hwnd, out (Rect Bounds, string Title) win))
         {
             x = win.Bounds.X;
             y = win.Bounds.Y;

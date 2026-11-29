@@ -25,8 +25,8 @@ public class ScrollDetectorTrendSlopeTests
         TimeSpan referenceTime,
         params (double deltaMs, double y)[] points)
     {
-        var q = new Queue<(double Y, TimeSpan Time)>();
-        foreach (var (deltaMs, y) in points)
+        Queue<(double Y, TimeSpan Time)> q = new();
+        foreach ((double deltaMs, double y) in points)
         {
             q.Enqueue((y, referenceTime + TimeSpan.FromMilliseconds(deltaMs)));
         }
@@ -184,7 +184,7 @@ public class ScrollDetectorTrendSlopeTests
         double startY = 300.0;
         double step = movingUp ? -3.0 : 3.0;
 
-        var q = new Queue<(double Y, TimeSpan Time)>();
+        Queue<(double Y, TimeSpan Time)> q = new();
         for (int i = 0; i < 6; i++)
         {
             q.Enqueue((startY + i * step, t0 + TimeSpan.FromMilliseconds(i * 16)));
@@ -256,7 +256,7 @@ public class ScrollDetectorTrendSlopeTests
         // Arrange: underlying trend +1px/ms with ±5px jitter
         TimeSpan t0 = TimeSpan.FromHours(1);
         double[] jitter = { 3, -2, 5, -4, 1, -3, 4, -1, 2, -5 };
-        var q = new Queue<(double Y, TimeSpan Time)>();
+        Queue<(double Y, TimeSpan Time)> q = new();
         for (int i = 0; i < 10; i++)
         {
             double y = 100.0 + i * 10.0 + jitter[i]; // base trend: +10px per 10ms → +1px/ms

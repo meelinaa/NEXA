@@ -4,8 +4,8 @@ using System.Linq;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
-using NEXA.TestSupport;
 using NEXA.Tests.Fakes;
+using NEXA.TestSupport;
 using OpenCvSharp;
 using Xunit;
 

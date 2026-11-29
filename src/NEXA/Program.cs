@@ -1,10 +1,10 @@
 using System;
 using System.IO;
-using Microsoft.Extensions.DependencyInjection;
 using global::NEXA.Application.Configuration;
 using global::NEXA.DependencyInjection;
 using global::NEXA.Engine;
 using global::NEXA.Startup;
+using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 
 // ====================================================================================================

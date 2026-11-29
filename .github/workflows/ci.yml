@@ -53,6 +53,9 @@ jobs:
       - name: Build without warnings
         run: dotnet build NEXA.slnx -c Release -warnaserror "-warnnotaserror:NU1901;NU1902;NU1903;NU1904"
 
+      - name: Check the formatting
+        run: dotnet format NEXA.slnx --verify-no-changes --no-restore --severity warn
+
       - name: Test
         run: dotnet test NEXA.slnx -c Release --no-build --logger trx --collect "XPlat Code Coverage" --results-directory TestResults
 

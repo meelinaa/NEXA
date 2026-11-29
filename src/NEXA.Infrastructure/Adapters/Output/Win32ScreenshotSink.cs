@@ -26,7 +26,7 @@ namespace NEXA.Infrastructure.Adapters.Output;
 /// </summary>
 public class Win32ScreenshotSink : IScreenshotSink
 {
-    private static readonly ILogger _log = Log.ForContext<Win32ScreenshotSink>();
+    private static readonly ILogger Logger = Log.ForContext<Win32ScreenshotSink>();
 
     /// <inheritdoc/>
     public ScreenshotResult CapturePrimaryScreen(string outputDirectory)
@@ -40,7 +40,7 @@ public class Win32ScreenshotSink : IScreenshotSink
         {
             if (screen == IntPtr.Zero)
             {
-                _log.Error("The screen could not be accessed for a screenshot.");
+                Logger.Error("The screen could not be accessed for a screenshot.");
                 return ScreenshotResult.Failed;
             }
 
@@ -89,7 +89,7 @@ public class Win32ScreenshotSink : IScreenshotSink
             bitmap = Native.CreateCompatibleBitmap(source, width, height);
             if (memory == IntPtr.Zero || bitmap == IntPtr.Zero)
             {
-                _log.Error("No memory could be reserved for a screenshot with {Width}x{Height} pixels.", width, height);
+                Logger.Error("No memory could be reserved for a screenshot with {Width}x{Height} pixels.", width, height);
                 return ScreenshotResult.Failed;
             }
 
@@ -99,7 +99,7 @@ public class Win32ScreenshotSink : IScreenshotSink
 
             if (!copied)
             {
-                _log.Error("The screen content could not be copied.");
+                Logger.Error("The screen content could not be copied.");
                 return ScreenshotResult.Failed;
             }
 
@@ -129,7 +129,7 @@ public class Win32ScreenshotSink : IScreenshotSink
 
             if (Native.GetDIBits(memory, bitmap, 0, (uint)height, bgra.Data, ref info, 0) != height)
             {
-                _log.Error("The pixels of the screenshot could not be read.");
+                Logger.Error("The pixels of the screenshot could not be read.");
                 return null;
             }
 
@@ -142,7 +142,7 @@ public class Win32ScreenshotSink : IScreenshotSink
             // ImWrite reports most problems only through its return value.
             if (!Cv2.ImWrite(filePath, bgr))
             {
-                _log.Error("The screenshot could not be saved as '{FilePath}'.", filePath);
+                Logger.Error("The screenshot could not be saved as '{FilePath}'.", filePath);
                 return null;
             }
 
@@ -150,7 +150,7 @@ public class Win32ScreenshotSink : IScreenshotSink
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OpenCVException)
         {
-            _log.Error(ex, "The screenshot could not be saved in '{OutputDirectory}'.", outputDirectory);
+            Logger.Error(ex, "The screenshot could not be saved in '{OutputDirectory}'.", outputDirectory);
             return null;
         }
     }
@@ -161,7 +161,7 @@ public class Win32ScreenshotSink : IScreenshotSink
         IntPtr copy = Native.CopyImage(bitmap, Native.ImageBitmap, 0, 0, 0);
         if (copy == IntPtr.Zero)
         {
-            _log.Warning("The screenshot could not be copied for the clipboard.");
+            Logger.Warning("The screenshot could not be copied for the clipboard.");
             return false;
         }
 
@@ -176,7 +176,7 @@ public class Win32ScreenshotSink : IScreenshotSink
         if (!ownedByWindows)
         {
             Native.DeleteObject(copy);
-            _log.Warning("The clipboard is not available. The screenshot was not copied.");
+            Logger.Warning("The clipboard is not available. The screenshot was not copied.");
         }
 
         return ownedByWindows;
@@ -213,7 +213,7 @@ public class Win32ScreenshotSink : IScreenshotSink
             catch (Exception ex)
             {
                 // Non-critical: toast notifications are cosmetic only
-                _log.Debug(ex, "Windows toast notification dispatch failed. This is non-critical.");
+                Logger.Debug(ex, "Windows toast notification dispatch failed. This is non-critical.");
             }
         });
     }

@@ -9,8 +9,8 @@ using NEXA.Domain.Gestures.VirtualObject;
 using NEXA.Engine;
 using NEXA.Presentation.Overlays;
 using NEXA.Startup;
-using NEXA.TestSupport;
 using NEXA.Tests.Fakes;
+using NEXA.TestSupport;
 using Xunit;
 
 namespace NEXA.Tests.Host.Engine;

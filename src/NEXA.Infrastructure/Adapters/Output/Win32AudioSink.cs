@@ -21,7 +21,7 @@ namespace NEXA.Infrastructure.Adapters.Output;
 /// </summary>
 public class Win32AudioSink : IAudioSink
 {
-    private static readonly ILogger _log = Log.ForContext<Win32AudioSink>();
+    private static readonly ILogger Logger = Log.ForContext<Win32AudioSink>();
 
     private readonly AudioDevice _speakers;
     private readonly AudioDevice _microphone;
@@ -149,7 +149,7 @@ public class Win32AudioSink : IAudioSink
                 }
                 catch (Exception ex) when (IsDeviceError(ex))
                 {
-                    _log.Warning(ex, "{Device} did not respond (attempt {Attempt} of {Max})", _type, attempt, MaxAttempts);
+                    Logger.Warning(ex, "{Device} did not respond (attempt {Attempt} of {Max})", _type, attempt, MaxAttempts);
                     _endpoint = TryOpen();
                 }
             }
@@ -163,7 +163,7 @@ public class Win32AudioSink : IAudioSink
             }
             catch (Exception ex) when (IsDeviceError(ex))
             {
-                _log.Warning(ex, "{Device} is not available (HRESULT {HResult:X8})", _type, ex.HResult);
+                Logger.Warning(ex, "{Device} is not available (HRESULT {HResult:X8})", _type, ex.HResult);
                 return null;
             }
         }

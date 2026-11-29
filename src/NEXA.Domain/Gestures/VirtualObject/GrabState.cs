@@ -1,5 +1,5 @@
-using OpenCvSharp;
 using NEXA.Domain.Timing;
+using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.VirtualObject;
 
