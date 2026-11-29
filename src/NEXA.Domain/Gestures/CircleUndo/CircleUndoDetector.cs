@@ -25,7 +25,7 @@ public class CircleUndoDetector
     /// <summary>
     /// Gets the internal state machine tracking wrist angles and cooldowns.
     /// </summary>
-    public CircleUndoState State { get; } = new();
+    public CircleUndoState State { get; }
 
     /// <summary>
     /// Gets or sets a value indicating whether wrist-twist Undo/Redo detection is enabled.
@@ -36,6 +36,15 @@ public class CircleUndoDetector
     /// Required angular tilt in degrees (42°) to trigger an Undo or Redo action.
     /// </summary>
     public double TriggerAngleThresholdDeg { get; set; } = 42.0;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CircleUndoDetector"/> class.
+    /// </summary>
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
+    public CircleUndoDetector(TimeProvider? time = null)
+    {
+        State = new CircleUndoState(time ?? TimeProvider.System);
+    }
 
     /// <summary>
     /// Evaluates the primary tracked hand for the current frame to detect intentional wrist twists.
@@ -52,8 +61,6 @@ public class CircleUndoDetector
             }
             return CircleUndoAction.None;
         }
-
-        DateTime now = DateTime.Now;
 
         // 1. Verify Peace Gesture Posture
         bool isPeace = IsPeacePosture(hand);
@@ -100,18 +107,16 @@ public class CircleUndoDetector
         if (delta <= -TriggerAngleThresholdDeg)
         {
             State.LastAction = "UNDO";
-            State.LastActionTime = now;
             State.LastActionCenter = tipCenter;
-            State.CooldownTimer.Restart();
+            State.SinceLastAction.Restart();
             State.Reset();
             return CircleUndoAction.Undo;
         }
         else if (delta >= TriggerAngleThresholdDeg)
         {
             State.LastAction = "REDO";
-            State.LastActionTime = now;
             State.LastActionCenter = tipCenter;
-            State.CooldownTimer.Restart();
+            State.SinceLastAction.Restart();
             State.Reset();
             return CircleUndoAction.Redo;
         }

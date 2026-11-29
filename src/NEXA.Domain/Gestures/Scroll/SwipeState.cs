@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NEXA.Domain.Timing;
 
 namespace NEXA.Domain.Gestures.Scroll;
 
@@ -23,17 +24,18 @@ namespace NEXA.Domain.Gestures.Scroll;
 /// <b>Consequence:</b> Provides stable, jitter-free swipe evaluation across consecutive frames.
 /// </para>
 /// </summary>
-public class SwipeState
+/// <param name="time">The source of the time.</param>
+public class SwipeState(TimeProvider time)
 {
     /// <summary>
-    /// Sliding window queue of timestamped vertical palm positions (Y coordinate in pixels, timestamp).
+    /// Sliding window queue of vertical palm positions (Y coordinate in pixels, time since the start of the detector).
     /// </summary>
-    public Queue<(double Y, DateTime Time)> History { get; } = new();
+    public Queue<(double Y, TimeSpan Time)> History { get; } = new();
 
     /// <summary>
-    /// Timestamp of the most recently triggered swipe gesture.
+    /// Measures the time since the most recent swipe.
     /// </summary>
-    public DateTime LastSwipeTime { get; internal set; } = DateTime.MinValue;
+    public GestureTimer SinceLastSwipe { get; } = new(time);
 
     /// <summary>
     /// Flag indicating that a swipe occurred and the detector is waiting for the hand to come to a rest before allowing a new swipe.
@@ -66,9 +68,9 @@ public class SwipeState
     public double AccumulatedDelta { get; internal set; } = 0.0;
 
     /// <summary>
-    /// Timestamp of the last frame where momentum decay and scroll ticks were processed.
+    /// Measures the time since the last frame in which momentum decay and scroll ticks were processed.
     /// </summary>
-    public DateTime LastMomentumUpdate { get; internal set; } = DateTime.MinValue;
+    public GestureTimer SinceMomentumUpdate { get; } = new(time);
 
     /// <summary>
     /// Duration of the sliding history sample window (250 milliseconds).
@@ -108,7 +110,7 @@ public class SwipeState
     /// <summary>
     /// Indicates whether the swipe detector is currently in refractory cooldown.
     /// </summary>
-    public bool InCooldown => (DateTime.Now - LastSwipeTime) < Cooldown;
+    public bool InCooldown => SinceLastSwipe.IsWithin(Cooldown);
 
     /// <summary>
     /// Indicates whether inertial momentum coasting is actively generating scroll ticks.

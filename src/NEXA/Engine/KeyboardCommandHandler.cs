@@ -32,7 +32,7 @@ public class KeyboardCommandHandler
         Console.WriteLine("  [S]         : Toggle OneEuroFilter Smoothing");
         Console.WriteLine("  [J]         : Toggle Skeleton Joint Nodes");
         Console.WriteLine("  [B]         : Toggle Bounding Box & HUD Tag");
-        Console.WriteLine("  [R]         : Reset Virtual Object (Pos & Zoom)");
+        Console.WriteLine("  [R]         : Reset Virtual Object (Pos & Zoom, only with --demo)");
         Console.WriteLine("  [H]         : Toggle Telemetry HUD Overlay");
         Console.WriteLine("  [F]         : Toggle Face Tracking\n");
     }
@@ -124,7 +124,7 @@ public class KeyboardCommandHandler
         }
         else if (key is 'r' or 'R')
         {
-            controllers.VirtualObject.Reset(frameWidth, frameHeight);
+            controllers.VirtualObject?.Reset(frameWidth, frameHeight);
         }
         else if (key is 'h' or 'H')
         {

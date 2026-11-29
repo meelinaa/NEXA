@@ -1,5 +1,5 @@
 using System;
-using System.Diagnostics;
+using NEXA.Domain.Timing;
 using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.Lock;
@@ -19,17 +19,20 @@ namespace NEXA.Domain.Gestures.Lock;
 /// </list>
 /// </para>
 /// </summary>
-public class LockSequenceState
+/// <param name="time">The source of the time.</param>
+public class LockSequenceState(TimeProvider time)
 {
+    private static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(3);
+
     /// <summary>
     /// The current milestone step in the 4-stage sequence.
     /// </summary>
     public LockSequenceStep CurrentStep { get; internal set; } = LockSequenceStep.Idle;
 
     /// <summary>
-    /// High-precision stopwatch tracking elapsed time since the most recent step transition.
+    /// Measures the time since the most recent step transition.
     /// </summary>
-    public Stopwatch StepTimer { get; } = new();
+    public GestureTimer StepTimer { get; } = new(time);
 
     /// <summary>
     /// Maximum allowed time in seconds (0.80s) between successive posture changes before the state machine resets to <see cref="LockSequenceStep.Idle"/>.
@@ -42,19 +45,14 @@ public class LockSequenceState
     public int ConsecutivePoseFrames { get; internal set; } = 0;
 
     /// <summary>
-    /// Timestamp of the most recent workstation lock event.
+    /// Measures the time since the PC was last locked, for the 3.0-second cooldown and the AR feedback.
     /// </summary>
-    public DateTime LastLockTriggerTime { get; internal set; } = DateTime.MinValue;
-
-    /// <summary>
-    /// Dedicated stopwatch enforcing a 3.0-second post-lock refractory cooldown.
-    /// </summary>
-    public Stopwatch LockCooldownTimer { get; } = new();
+    public GestureTimer SinceLastLock { get; } = new(time);
 
     /// <summary>
     /// Indicates whether the lock sequence is currently in cooldown.
     /// </summary>
-    public bool InCooldown => LockCooldownTimer.IsRunning && LockCooldownTimer.Elapsed.TotalSeconds < 3.0;
+    public bool InCooldown => SinceLastLock.IsWithin(Cooldown);
 
     /// <summary>
     /// Normalized remaining time in the current step transition window from 1.0 (just transitioned) down to 0.0 (timed out).

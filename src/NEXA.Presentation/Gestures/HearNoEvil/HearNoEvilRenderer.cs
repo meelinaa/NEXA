@@ -16,6 +16,8 @@ namespace NEXA.Presentation.Gestures.HearNoEvil;
 /// </summary>
 public class HearNoEvilRenderer
 {
+    private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(1200);
+
     /// <summary>
     /// Renders AR feedback including dynamic ear charging progress rings and sound mute state change banners.
     /// </summary>
@@ -31,8 +33,6 @@ public class HearNoEvilRenderer
         HearNoEvilState state,
         bool enabled)
     {
-        DateTime now = DateTime.Now;
-
         // 1. Render Charging Progress Rings around both ears when hands enter ear proximity
         if (face != null && enabled && state.IsInProximity && state.HoldProgress > 0.05)
         {
@@ -52,8 +52,7 @@ public class HearNoEvilRenderer
         }
 
         // 2. Speaker Sound Mute / Unmute State Change Banner Animation
-        double elapsedToggle = (now - state.LastToggleTime).TotalMilliseconds;
-        if (elapsedToggle < 1200)
+        if (state.SinceLastToggle.IsWithin(FeedbackDuration))
         {
             Scalar bannerColor = state.IsSpeakerMuted
                 ? new Scalar(0, 0, 255)   // Red (Speaker Muted)

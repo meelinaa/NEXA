@@ -17,6 +17,7 @@ public class CommandLineOptionsTests
         Assert.Null(options.CameraIndex);
         Assert.Null(options.StreamUrl);
         Assert.False(options.UseSmartphone);
+        Assert.False(options.ShowDemoObject);
     }
 
     [Theory]
@@ -35,6 +36,12 @@ public class CommandLineOptionsTests
     public void Parse_ReadsSmartphoneMode(string name)
     {
         Assert.True(CommandLineOptions.Parse([name]).UseSmartphone);
+    }
+
+    [Fact]
+    public void Parse_ReadsDemoMode()
+    {
+        Assert.True(CommandLineOptions.Parse(["--demo"]).ShowDemoObject);
     }
 
     [Fact]

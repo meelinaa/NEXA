@@ -67,57 +67,41 @@ public class WindowResizeCoordinator
     }
 
     /// <summary>
-    /// Evaluates secondary hand pinch gestures to continuously scale and reposition grabbed windows around their center point.
+    /// Updates the size of a held window with the second hand and calculates its position on the desktop.
     /// </summary>
-    /// <param name="grabState">The window grab state container.</param>
-    /// <param name="secondaryHand">The tracked secondary hand performing the pinch gesture.</param>
-    /// <param name="targetX">Reference to target desktop X coordinate.</param>
-    /// <param name="targetY">Reference to target desktop Y coordinate.</param>
-    public void ProcessResize(
-        WindowGrabState grabState,
-        TrackedHand? secondaryHand,
-        ref int targetX,
-        ref int targetY)
+    /// <param name="grabState">The state of the held window.</param>
+    /// <param name="secondaryHand">The second hand, which changes the size, or <c>null</c>.</param>
+    /// <param name="targetX">The dragged X position of the window in its initial size.</param>
+    /// <param name="targetY">The dragged Y position of the window in its initial size.</param>
+    /// <returns>The new position and size of the window.</returns>
+    public Rect Update(WindowGrabState grabState, TrackedHand? secondaryHand, int targetX, int targetY)
     {
-        if (!grabState.IsSnapped && secondaryHand != null)
+        if (grabState.IsSnapped)
         {
-            int baseW = grabState.InitialWindowBounds.Width > 0 ? grabState.InitialWindowBounds.Width : _screenWidth / 2;
-            int baseH = grabState.InitialWindowBounds.Height > 0 ? grabState.InitialWindowBounds.Height : _screenHeight / 2;
-
-            (bool shouldResize, int newWidth, int newHeight) = _resizeDetector.Update(
-                secondaryHand,
-                baseW,
-                baseH,
-                _screenWidth,
-                _screenHeight);
-
-            if (shouldResize && newWidth > 0 && newHeight > 0)
-            {
-                double centerX = targetX + baseW / 2.0;
-                double centerY = targetY + baseH / 2.0;
-
-                double newTargetX = centerX - newWidth / 2.0;
-                double newTargetY = centerY - newHeight / 2.0;
-
-                int maxBoundX = Math.Max(0, _screenWidth - newWidth);
-                int maxBoundY = Math.Max(0, _screenHeight - newHeight);
-
-                int clampedX = Math.Clamp((int)Math.Round(newTargetX), 0, maxBoundX);
-                int clampedY = Math.Clamp((int)Math.Round(newTargetY), 0, maxBoundY);
-
-                targetX = clampedX;
-                targetY = clampedY;
-
-                grabState.InitialWindowBounds = new Rect(clampedX, clampedY, newWidth, newHeight);
-                grabState.PreSnapBounds = new Rect(clampedX, clampedY, newWidth, newHeight);
-                grabState.CurrentTargetX = clampedX;
-                grabState.CurrentTargetY = clampedY;
-            }
+            _resizeDetector.Reset();
+            return grabState.SnapBounds;
         }
-        else
+
+        if (secondaryHand == null)
         {
             _resizeDetector.Reset();
         }
+        else
+        {
+            UpdateSize(grabState, secondaryHand);
+        }
+
+        // The window grows and shrinks around its center. The starting point of the drag must not change here.
+        // Otherwise, the previous hand movement would be added again on every frame and the window would drift.
+        Size size = grabState.WindowSize;
+        int x = targetX + (grabState.InitialWindowBounds.Width - size.Width) / 2;
+        int y = targetY + (grabState.InitialWindowBounds.Height - size.Height) / 2;
+
+        return new Rect(
+            Math.Clamp(x, 0, Math.Max(0, _screenWidth - size.Width)),
+            Math.Clamp(y, 0, Math.Max(0, _screenHeight - size.Height)),
+            size.Width,
+            size.Height);
     }
 
     /// <summary>
@@ -126,5 +110,20 @@ public class WindowResizeCoordinator
     public void Reset()
     {
         _resizeDetector.Reset();
+    }
+
+    private void UpdateSize(WindowGrabState grabState, TrackedHand secondaryHand)
+    {
+        (bool shouldResize, int newWidth, int newHeight) = _resizeDetector.Update(
+            secondaryHand,
+            grabState.WindowSize.Width,
+            grabState.WindowSize.Height,
+            _screenWidth,
+            _screenHeight);
+
+        if (shouldResize && newWidth > 0 && newHeight > 0)
+        {
+            grabState.WindowSize = new Size(newWidth, newHeight);
+        }
     }
 }

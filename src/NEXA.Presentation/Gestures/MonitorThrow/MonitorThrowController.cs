@@ -2,7 +2,6 @@ using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.MonitorThrow;
 using NEXA.Domain.Tracking.Hand;
-using NEXA.Infrastructure.Adapters.Output;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.MonitorThrow;
@@ -13,7 +12,7 @@ namespace NEXA.Presentation.Gestures.MonitorThrow;
 /// <b>What it is:</b> The controller managing cross-display window translocation.
 /// </para>
 /// </summary>
-public class MonitorThrowController : IHudStatusProvider, IFrameProcessor
+public class MonitorThrowController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
     private readonly MonitorThrowRenderer _renderer;
@@ -32,6 +31,15 @@ public class MonitorThrowController : IHudStatusProvider, IFrameProcessor
         set => Detector.Enabled = value;
     }
 
+    /// <inheritdoc/>
+    public string Name => "MonitorThrow";
+
+    /// <inheritdoc/>
+    public GesturePriority Priority => GesturePriority.OneHand;
+
+    /// <inheritdoc/>
+    public bool IsEngaged => State.IsEdgeOnPosture || State.InCooldown;
+
     /// <summary>
     /// Gets the internal state machine from the detector.
     /// </summary>
@@ -44,11 +52,11 @@ public class MonitorThrowController : IHudStatusProvider, IFrameProcessor
     /// <param name="detector">Optional custom monitor throw detector.</param>
     /// <param name="renderer">Optional custom renderer.</param>
     public MonitorThrowController(
-        IInputSink? inputSink = null,
+        IInputSink inputSink,
         MonitorThrowDetector? detector = null,
         MonitorThrowRenderer? renderer = null)
     {
-        _inputSink = inputSink ?? new Win32InputSink();
+        _inputSink = inputSink;
         Detector = detector ?? new MonitorThrowDetector();
         _renderer = renderer ?? new MonitorThrowRenderer();
     }
@@ -66,23 +74,16 @@ public class MonitorThrowController : IHudStatusProvider, IFrameProcessor
         }
     }
 
+    /// <inheritdoc/>
     public void Process(FrameContext context)
     {
-        if (context.Arbitrator != null && !context.Arbitrator.CanExecute("MonitorThrow"))
-        {
-            return;
-        }
-
         Update(context.PrimaryHand);
+    }
 
-        if (State.IsEdgeOnPosture || State.InCooldown)
-        {
-            context.Arbitrator?.TryAcquire("MonitorThrow");
-        }
-        else
-        {
-            context.Arbitrator?.Release("MonitorThrow");
-        }
+    /// <inheritdoc/>
+    public void Suspend()
+    {
+        Detector.Suspend();
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.Lock;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
@@ -62,6 +63,55 @@ public class LockSequenceDetectorTests
         bool didTrigger = testLockDetector.Update(singleFistList);
 
         Assert.False(didTrigger, "Single hand should never advance or trigger the PC lock sequence.");
+    }
+
+    // Two separate misdetected frames must not count as one step.
+    [Fact]
+    public void InterruptedPose_DoesNotAdvanceTheSequence()
+    {
+        LockSequenceDetector detector = new(new FakeTimeProvider());
+        List<TrackedHand> open = [CreateOpenHand(400), CreateOpenHand(600)];
+        List<TrackedHand> fists = [CreateFistHand(400), CreateFistHand(600)];
+        List<TrackedHand> mixed = [CreateOpenHand(400), CreateFistHand(600)];
+        detector.Update(open);
+        detector.Update(open);
+
+        detector.Update(fists);
+        detector.Update(mixed);
+        detector.Update(mixed);
+        detector.Update(fists);
+
+        Assert.Equal(LockSequenceStep.OpenPalm1, detector.State.CurrentStep);
+    }
+
+    [Fact]
+    public void HiddenHandBetweenTwoFrames_DoesNotAdvanceTheSequence()
+    {
+        LockSequenceDetector detector = new(new FakeTimeProvider());
+        List<TrackedHand> open = [CreateOpenHand(400), CreateOpenHand(600)];
+
+        detector.Update(open);
+        detector.Update([CreateOpenHand(400)]);
+        detector.Update(open);
+
+        Assert.Equal(LockSequenceStep.Idle, detector.State.CurrentStep);
+    }
+
+    [Fact]
+    public void TooSlowStep_StartsOver()
+    {
+        FakeTimeProvider time = new();
+        LockSequenceDetector detector = new(time);
+        List<TrackedHand> open = [CreateOpenHand(400), CreateOpenHand(600)];
+        List<TrackedHand> fists = [CreateFistHand(400), CreateFistHand(600)];
+        detector.Update(open);
+        detector.Update(open);
+
+        time.Advance(TimeSpan.FromMilliseconds(900));
+        detector.Update(fists);
+        detector.Update(fists);
+
+        Assert.Equal(LockSequenceStep.Idle, detector.State.CurrentStep);
     }
 
     private static TrackedHand CreateOpenHand(float posX)

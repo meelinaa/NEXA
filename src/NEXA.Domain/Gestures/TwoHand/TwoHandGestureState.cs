@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using NEXA.Domain.Abstractions;
+using NEXA.Domain.Timing;
 using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.TwoHand;
@@ -25,6 +25,33 @@ namespace NEXA.Domain.Gestures.TwoHand;
 /// </summary>
 public class TwoHandGestureState
 {
+    private static readonly TimeSpan PlayPauseCooldown = TimeSpan.FromSeconds(1.5);
+    private static readonly TimeSpan ScreenshotBlockDuration = TimeSpan.FromSeconds(2);
+
+    private readonly GestureTimer _clock;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TwoHandGestureState"/> class.
+    /// </summary>
+    /// <param name="time">The source of the time.</param>
+    public TwoHandGestureState(TimeProvider time)
+    {
+        SinceFistRelease = new GestureTimer(time);
+        SinceLastTrigger = new GestureTimer(time);
+        SinceLastPlayPause = new GestureTimer(time);
+        ScreenshotHoldTimer = new GestureTimer(time);
+        SinceLastScreenshot = new GestureTimer(time);
+        SinceLastTouch = new GestureTimer(time);
+        SinceLastFeedback = new GestureTimer(time);
+        _clock = new GestureTimer(time);
+        _clock.Restart();
+    }
+
+    /// <summary>
+    /// The time since this state was created. It is used for the movement history.
+    /// </summary>
+    public TimeSpan Now => _clock.Elapsed;
+
     /// <summary>
     /// Duration of the allowed interaction window (3.0 seconds) following a fist-grab release for Maximize/Minimize gestures.
     /// </summary>
@@ -36,51 +63,46 @@ public class TwoHandGestureState
     public static readonly TimeSpan CooldownDuration = TimeSpan.FromMilliseconds(750);
 
     /// <summary>
-    /// Timestamp of when the fist-grab gesture was most recently released.
+    /// Measures the time since a held window was last released.
     /// </summary>
-    public DateTime LastFistReleaseTime { get; internal set; } = DateTime.MinValue;
+    public GestureTimer SinceFistRelease { get; }
 
     /// <summary>
-    /// Timestamp of when a two-hand gesture action was most recently dispatched.
+    /// Measures the time since a window was last maximized or minimized.
     /// </summary>
-    public DateTime LastTriggerTime { get; internal set; } = DateTime.MinValue;
+    public GestureTimer SinceLastTrigger { get; }
 
     /// <summary>
     /// Indicates whether the 3.0-second post-fist interaction window is currently active.
     /// </summary>
-    public bool IsWindowActive => (DateTime.Now - LastFistReleaseTime) <= ActiveWindowDuration;
+    public bool IsWindowActive => SinceFistRelease.IsWithin(ActiveWindowDuration);
 
     /// <summary>
     /// Indicates whether the detector is currently within the 750ms post-action cooldown period.
     /// </summary>
-    public bool InCooldown => (DateTime.Now - LastTriggerTime) <= CooldownDuration;
+    public bool InCooldown => SinceLastTrigger.IsWithin(CooldownDuration);
 
     /// <summary>
     /// Remaining active window duration in seconds.
     /// </summary>
-    public double RemainingWindowSeconds => Math.Max(0.0, ActiveWindowDuration.TotalSeconds - (DateTime.Now - LastFistReleaseTime).TotalSeconds);
+    public double RemainingWindowSeconds => IsWindowActive ? (ActiveWindowDuration - SinceFistRelease.Elapsed).TotalSeconds : 0.0;
 
     // --- Media Play/Pause Clap Tracking ---
 
     /// <summary>
-    /// Dedicated stopwatch enforcing a 1.5-second cooldown between consecutive Play/Pause clap triggers.
+    /// Measures the time since the last Play/Pause trigger, for the 1.5-second cooldown and the AR animation.
     /// </summary>
-    public Stopwatch MediaPlayPauseCooldownTimer { get; } = new();
+    public GestureTimer SinceLastPlayPause { get; }
 
     /// <summary>
     /// Indicates whether media play/pause triggers are currently suppressed by cooldown.
     /// </summary>
-    public bool IsMediaPlayPauseInCooldown => MediaPlayPauseCooldownTimer.IsRunning && MediaPlayPauseCooldownTimer.Elapsed.TotalSeconds < 1.5;
+    public bool IsMediaPlayPauseInCooldown => SinceLastPlayPause.IsWithin(PlayPauseCooldown);
 
     /// <summary>
     /// Number of consecutive frames that dual open palms have been touching in clap/prayer posture.
     /// </summary>
     public int ConsecutiveClapFrames { get; internal set; } = 0;
-
-    /// <summary>
-    /// Timestamp of the most recent Play/Pause trigger for AR animation feedback.
-    /// </summary>
-    public DateTime LastMediaPlayPauseTime { get; internal set; } = DateTime.MinValue;
 
     /// <summary>
     /// 2D camera coordinates center point where the Play/Pause pulse animation originates.
@@ -100,9 +122,9 @@ public class TwoHandGestureState
     public Rect2f LiveCameraFrameRect { get; internal set; }
 
     /// <summary>
-    /// Dedicated stopwatch tracking continuous double-touch hold duration before triggering a screenshot.
+    /// Measures how long the fingers have touched without interruption before a screenshot is triggered.
     /// </summary>
-    public Stopwatch ScreenshotHoldTimer { get; } = new();
+    public GestureTimer ScreenshotHoldTimer { get; }
 
     /// <summary>
     /// The required double-touch hold duration in seconds (2.0s) before executing a screenshot.
@@ -120,19 +142,14 @@ public class TwoHandGestureState
     public double ScreenshotHoldProgress { get; internal set; } = 0.0;
 
     /// <summary>
-    /// Dedicated stopwatch enforcing a 2.0-second cooldown blocking Maximize and consecutive screenshots immediately following a trigger.
+    /// Measures the time since the last screenshot. Maximize and further screenshots are blocked for 2.0 seconds.
     /// </summary>
-    public Stopwatch ScreenshotBlockTimer { get; } = new();
+    public GestureTimer SinceLastScreenshot { get; }
 
     /// <summary>
     /// Indicates whether screenshot actions are currently suppressed by a recent screenshot trigger.
     /// </summary>
-    public bool IsScreenshotBlocked => ScreenshotBlockTimer.IsRunning && ScreenshotBlockTimer.Elapsed.TotalSeconds < 2.0;
-
-    /// <summary>
-    /// Timestamp of the most recently captured screenshot for AR flash rendering.
-    /// </summary>
-    public DateTime LastScreenshotTime { get; internal set; } = DateTime.MinValue;
+    public bool IsScreenshotBlocked => SinceLastScreenshot.IsWithin(ScreenshotBlockDuration);
 
     /// <summary>
     /// 2D camera coordinates rectangle of the most recently captured screenshot.
@@ -157,31 +174,26 @@ public class TwoHandGestureState
     public int ConsecutiveTouchFrames { get; internal set; } = 0;
 
     /// <summary>
-    /// Timestamp when index fingertip touch was established.
+    /// Measures the time since the index fingertips last touched.
     /// </summary>
-    public DateTime TouchStartTime { get; internal set; } = DateTime.MinValue;
+    public GestureTimer SinceLastTouch { get; }
 
     /// <summary>
-    /// Horizontal distance between index fingertips captured at the touch anchor moment.
-    /// </summary>
-    public double TouchAnchorDistance { get; internal set; } = 0.0;
-
-    /// <summary>
-    /// 2D coordinate of the first hand's index fingertip at touch time.
+    /// 2D coordinate of the first hand's index fingertip at the last touch.
     /// </summary>
     public Point2f TouchPoint1 { get; internal set; }
 
     /// <summary>
-    /// 2D coordinate of the second hand's index fingertip at touch time.
+    /// 2D coordinate of the second hand's index fingertip at the last touch.
     /// </summary>
     public Point2f TouchPoint2 { get; internal set; }
 
     // --- Minimize Synchronous Downward Tracking ---
 
     /// <summary>
-    /// Sliding window queue of timestamped dual-hand palm positions for downward velocity analysis.
+    /// Sliding window queue of dual-hand palm positions for downward velocity analysis. The times come from <see cref="Now"/>.
     /// </summary>
-    public Queue<(Point2f Hand1, Point2f Hand2, DateTime Time)> DownwardHistory { get; } = new();
+    public Queue<(Point2f Hand1, Point2f Hand2, TimeSpan Time)> DownwardHistory { get; } = new();
 
     // --- Visual Feedback & Telemetry ---
 
@@ -191,9 +203,9 @@ public class TwoHandGestureState
     public string LastAction { get; internal set; } = string.Empty;
 
     /// <summary>
-    /// Timestamp of the last executed action for floating AR animation rendering.
+    /// Measures the time since the last executed action, for the floating AR animation.
     /// </summary>
-    public DateTime LastFeedbackTime { get; internal set; } = DateTime.MinValue;
+    public GestureTimer SinceLastFeedback { get; }
 
     /// <summary>
     /// 2D center point between both hands where visual feedback animation originates.

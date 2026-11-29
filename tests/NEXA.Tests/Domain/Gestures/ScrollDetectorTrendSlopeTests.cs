@@ -22,11 +22,11 @@ public class ScrollDetectorTrendSlopeTests
     /// <summary>
     /// Builds a history queue from (deltaMs, y) pairs relative to a fixed reference time.
     /// </summary>
-    private static Queue<(double Y, DateTime Time)> BuildHistory(
-        DateTime referenceTime,
+    private static Queue<(double Y, TimeSpan Time)> BuildHistory(
+        TimeSpan referenceTime,
         params (double deltaMs, double y)[] points)
     {
-        var q = new Queue<(double Y, DateTime Time)>();
+        var q = new Queue<(double Y, TimeSpan Time)>();
         foreach (var (deltaMs, y) in points)
         {
             q.Enqueue((y, referenceTime + TimeSpan.FromMilliseconds(deltaMs)));
@@ -43,8 +43,8 @@ public class ScrollDetectorTrendSlopeTests
     public void CalculateTrendSlope_WithConstantY_ReturnsZero()
     {
         // Arrange: 5 samples at the same Y across 50ms increments → flat signal
-        DateTime t0 = DateTime.Now;
-        Queue<(double Y, DateTime Time)> history = BuildHistory(t0,
+        TimeSpan t0 = TimeSpan.FromHours(1);
+        Queue<(double Y, TimeSpan Time)> history = BuildHistory(t0,
             (0, 300), (50, 300), (100, 300), (150, 300), (200, 300));
 
         // Act
@@ -60,11 +60,11 @@ public class ScrollDetectorTrendSlopeTests
     {
         // Arrange: Y decreases by 2px per ms (slope = -2.0 px/ms = hand moving up in screen coords)
         // Points: t=0ms→Y=400, t=10ms→Y=380, t=20ms→Y=360, t=30ms→Y=340, t=40ms→Y=320
-        DateTime t0 = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        Queue<(double Y, DateTime Time)> history = BuildHistory(t0,
+        TimeSpan t0 = TimeSpan.FromHours(1);
+        Queue<(double Y, TimeSpan Time)> history = BuildHistory(t0,
             (0, 400), (10, 380), (20, 360), (30, 340), (40, 320));
 
-        DateTime referenceTime = t0 + TimeSpan.FromMilliseconds(40);
+        TimeSpan referenceTime = t0 + TimeSpan.FromMilliseconds(40);
 
         // Act
         double slope = ScrollDetector.CalculateTrendSlope(history, referenceTime);
@@ -79,11 +79,11 @@ public class ScrollDetectorTrendSlopeTests
     {
         // Arrange: Y increases by 1.5px per ms (hand scrolling down on screen)
         // Points: t=0ms→Y=100, t=20ms→Y=130, t=40ms→Y=160, t=60ms→Y=190
-        DateTime t0 = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        Queue<(double Y, DateTime Time)> history = BuildHistory(t0,
+        TimeSpan t0 = TimeSpan.FromHours(1);
+        Queue<(double Y, TimeSpan Time)> history = BuildHistory(t0,
             (0, 100), (20, 130), (40, 160), (60, 190));
 
-        DateTime referenceTime = t0 + TimeSpan.FromMilliseconds(60);
+        TimeSpan referenceTime = t0 + TimeSpan.FromMilliseconds(60);
 
         // Act
         double slope = ScrollDetector.CalculateTrendSlope(history, referenceTime);
@@ -101,8 +101,8 @@ public class ScrollDetectorTrendSlopeTests
     public void CalculateTrendSlope_WithSingleSample_ReturnsZero()
     {
         // Arrange
-        DateTime t0 = DateTime.Now;
-        Queue<(double Y, DateTime Time)> history = BuildHistory(t0, (0, 500));
+        TimeSpan t0 = TimeSpan.FromHours(1);
+        Queue<(double Y, TimeSpan Time)> history = BuildHistory(t0, (0, 500));
 
         // Act
         double slope = ScrollDetector.CalculateTrendSlope(history, t0);
@@ -116,8 +116,8 @@ public class ScrollDetectorTrendSlopeTests
     public void CalculateTrendSlope_WithEmptyQueue_ReturnsZeroWithoutThrowing()
     {
         // Arrange
-        DateTime t0 = DateTime.Now;
-        Queue<(double Y, DateTime Time)> history = new();
+        TimeSpan t0 = TimeSpan.FromHours(1);
+        Queue<(double Y, TimeSpan Time)> history = new();
 
         // Act
         double slope = ScrollDetector.CalculateTrendSlope(history, t0);
@@ -131,8 +131,8 @@ public class ScrollDetectorTrendSlopeTests
     public void CalculateTrendSlope_WithAllIdenticalTimestamps_ReturnsZeroNotNaN()
     {
         // Arrange: all samples at the same millisecond → denominator collapses to 0
-        DateTime t0 = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        Queue<(double Y, DateTime Time)> history = BuildHistory(t0,
+        TimeSpan t0 = TimeSpan.FromHours(1);
+        Queue<(double Y, TimeSpan Time)> history = BuildHistory(t0,
             (0, 100), (0, 200), (0, 300));
 
         // Act
@@ -153,13 +153,13 @@ public class ScrollDetectorTrendSlopeTests
     public void CalculateTrendSlope_WithInvertedY_ProducesNegatedSlope()
     {
         // Arrange
-        DateTime t0 = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        DateTime refTime = t0 + TimeSpan.FromMilliseconds(40);
+        TimeSpan t0 = TimeSpan.FromHours(1);
+        TimeSpan refTime = t0 + TimeSpan.FromMilliseconds(40);
 
-        Queue<(double Y, DateTime Time)> forward = BuildHistory(t0,
+        Queue<(double Y, TimeSpan Time)> forward = BuildHistory(t0,
             (0, 100), (10, 120), (20, 140), (30, 160), (40, 180));
 
-        Queue<(double Y, DateTime Time)> inverted = BuildHistory(t0,
+        Queue<(double Y, TimeSpan Time)> inverted = BuildHistory(t0,
             (0, -100), (10, -120), (20, -140), (30, -160), (40, -180));
 
         // Act
@@ -181,17 +181,17 @@ public class ScrollDetectorTrendSlopeTests
     public void CalculateTrendSlope_SignAlwaysMatchesNetDisplacementDirection(bool movingUp)
     {
         // Arrange: 6 samples with uniform 3px/frame motion
-        DateTime t0 = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        TimeSpan t0 = TimeSpan.FromHours(1);
         double startY = 300.0;
         double step = movingUp ? -3.0 : 3.0;
 
-        var q = new Queue<(double Y, DateTime Time)>();
+        var q = new Queue<(double Y, TimeSpan Time)>();
         for (int i = 0; i < 6; i++)
         {
             q.Enqueue((startY + i * step, t0 + TimeSpan.FromMilliseconds(i * 16)));
         }
 
-        DateTime refTime = t0 + TimeSpan.FromMilliseconds(5 * 16);
+        TimeSpan refTime = t0 + TimeSpan.FromMilliseconds(5 * 16);
 
         // Act
         double slope = ScrollDetector.CalculateTrendSlope(q, refTime);
@@ -212,14 +212,14 @@ public class ScrollDetectorTrendSlopeTests
     public void CalculateTrendSlope_TranslationInvariance_ConstantOffsetDoesNotAffectSlope()
     {
         // Arrange
-        DateTime t0 = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        DateTime refTime = t0 + TimeSpan.FromMilliseconds(40);
+        TimeSpan t0 = TimeSpan.FromHours(1);
+        TimeSpan refTime = t0 + TimeSpan.FromMilliseconds(40);
 
-        Queue<(double Y, DateTime Time)> baseline = BuildHistory(t0,
+        Queue<(double Y, TimeSpan Time)> baseline = BuildHistory(t0,
             (0, 100), (10, 110), (20, 120), (30, 130), (40, 140));
 
         // Same trend but with +5000 offset on all Y values
-        Queue<(double Y, DateTime Time)> offset = BuildHistory(t0,
+        Queue<(double Y, TimeSpan Time)> offset = BuildHistory(t0,
             (0, 5100), (10, 5110), (20, 5120), (30, 5130), (40, 5140));
 
         // Act
@@ -239,8 +239,8 @@ public class ScrollDetectorTrendSlopeTests
     public void CalculateTrendSlope_WithMinimalTwoSamples_ReturnsCorrectSlope()
     {
         // Arrange: t=0ms→Y=200, t=100ms→Y=300 → slope = (300-200)/100 = 1.0 px/ms
-        DateTime t0 = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        Queue<(double Y, DateTime Time)> history = BuildHistory(t0,
+        TimeSpan t0 = TimeSpan.FromHours(1);
+        Queue<(double Y, TimeSpan Time)> history = BuildHistory(t0,
             (0, 200), (100, 300));
 
         // Act
@@ -255,16 +255,16 @@ public class ScrollDetectorTrendSlopeTests
     public void CalculateTrendSlope_WithNoisyButTrendingData_ReturnsCorrectSignSlope()
     {
         // Arrange: underlying trend +1px/ms with ±5px jitter
-        DateTime t0 = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        TimeSpan t0 = TimeSpan.FromHours(1);
         double[] jitter = { 3, -2, 5, -4, 1, -3, 4, -1, 2, -5 };
-        var q = new Queue<(double Y, DateTime Time)>();
+        var q = new Queue<(double Y, TimeSpan Time)>();
         for (int i = 0; i < 10; i++)
         {
             double y = 100.0 + i * 10.0 + jitter[i]; // base trend: +10px per 10ms → +1px/ms
             q.Enqueue((y, t0 + TimeSpan.FromMilliseconds(i * 10)));
         }
 
-        DateTime refTime = t0 + TimeSpan.FromMilliseconds(9 * 10);
+        TimeSpan refTime = t0 + TimeSpan.FromMilliseconds(9 * 10);
 
         // Act
         double slope = ScrollDetector.CalculateTrendSlope(q, refTime);
@@ -282,13 +282,13 @@ public class ScrollDetectorTrendSlopeTests
     public void CalculateTrendSlope_HighFrequencyInvocation_ExecutesWithinFrameBudget()
     {
         // Arrange: pre-build a representative 10-sample history for repeated evaluation
-        DateTime t0 = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        Queue<(double Y, DateTime Time)> history = BuildHistory(t0,
+        TimeSpan t0 = TimeSpan.FromHours(1);
+        Queue<(double Y, TimeSpan Time)> history = BuildHistory(t0,
             (0, 400), (16, 388), (32, 376), (48, 362),
             (64, 350), (80, 337), (96, 324), (112, 311),
             (128, 298), (144, 285));
 
-        DateTime refTime = t0 + TimeSpan.FromMilliseconds(144);
+        TimeSpan refTime = t0 + TimeSpan.FromMilliseconds(144);
         Stopwatch sw = Stopwatch.StartNew();
 
         // Act

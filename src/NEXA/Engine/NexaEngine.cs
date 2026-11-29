@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using NEXA.Application.Configuration;
+using NEXA.Application.Gestures;
 using NEXA.Application.Pipeline;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Arbitration;
@@ -42,7 +43,7 @@ public class NexaEngine
     private readonly IDisplaySink _displaySink;
     private readonly IKeyboardEventSource _keyboardSource;
     private readonly IVisionPipeline _visionPipeline;
-    private readonly IGestureArbitrator _gestureArbitrator;
+    private readonly GestureCoordinator _gestures;
     private readonly CameraOptions _cameraOptions;
 
     /// <summary>
@@ -96,7 +97,7 @@ public class NexaEngine
         _displaySink = displaySink ?? new OpenCvDisplaySink();
         _keyboardSource = keyboardSource ?? new OpenCvKeyboardEventSource();
         _visionPipeline = visionPipeline ?? new AsyncVisionPipeline(tracker, faceTracker);
-        _gestureArbitrator = gestureArbitrator ?? new GestureArbitrator();
+        _gestures = new GestureCoordinator(controllers.Gestures, gestureArbitrator ?? new GestureArbitrator());
         _cameraOptions = cameraOptions ?? new CameraOptions();
     }
 
@@ -160,22 +161,15 @@ public class NexaEngine
             // 1. Vision Inference (Hands & Face)
             List<TrackedHand> trackedHands = _tracker.ProcessFrame(frame);
             TrackedFace? primaryFace = _faceTracker.ProcessFrame(frame);
-            FrameContext context = new(frame, trackedHands, primaryFace, _gestureArbitrator);
+            FrameContext context = new(frame, trackedHands, primaryFace);
 
-            // 2. Domain Processors Update Pass (Decoupled via IFrameProcessor)
-            foreach (IFrameProcessor processor in _controllers.Processors)
-            {
-                processor.Process(context);
-            }
+            // 2. Update all gestures
+            _gestures.Process(context);
 
             // 3. Visual Render Passes
             _faceRenderer.Render(frame, primaryFace);
             _handRenderer.Render(frame, trackedHands);
-
-            foreach (IFrameProcessor processor in _controllers.Processors)
-            {
-                processor.Render(context);
-            }
+            _gestures.Render(context);
 
             // 4. Performance & Telemetry HUD
             frameCount++;
@@ -312,22 +306,15 @@ public class NexaEngine
                         (List<TrackedHand> trackedHands, TrackedFace? primaryFace) =
                             await _visionPipeline.ProcessAsync(frame, cts.Token).ConfigureAwait(false);
 
-                        FrameContext context = new(frame, trackedHands, primaryFace, _gestureArbitrator);
+                        FrameContext context = new(frame, trackedHands, primaryFace);
 
-                        // 2. Domain Processors Update Pass
-                        foreach (IFrameProcessor processor in _controllers.Processors)
-                        {
-                            processor.Process(context);
-                        }
+                        // 2. Update all gestures
+                        _gestures.Process(context);
 
                         // 3. Visual Render Passes
                         _faceRenderer.Render(frame, primaryFace);
                         _handRenderer.Render(frame, trackedHands);
-
-                        foreach (IFrameProcessor processor in _controllers.Processors)
-                        {
-                            processor.Render(context);
-                        }
+                        _gestures.Render(context);
 
                         // 4. Performance & Telemetry HUD
                         frameCount++;

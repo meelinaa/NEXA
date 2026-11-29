@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Threading;
+using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
@@ -25,7 +26,7 @@ public class WindowSnapEngineTests
         detector.State.IsGrabbed = true;
         detector.State.TargetHwnd = new IntPtr(999);
         detector.State.InitialWindowBounds = new Rect(400, 300, 960, 540);
-        detector.State.PreSnapBounds = new Rect(400, 300, 960, 540);
+        detector.State.WindowSize = new Size(800, 600);
         detector.State.InitialHandScreenX = 500;
         detector.State.InitialHandScreenY = 400;
 
@@ -47,7 +48,7 @@ public class WindowSnapEngineTests
     {
         // Arrange
         WindowSnapEngine engine = new(1920, 1080);
-        WindowGrabState state = new();
+        WindowGrabState state = new(TimeProvider.System);
 
         // Act
         engine.ProcessSnapping(state, 20, 540, 20, 540, 960, 540, out bool shouldReanchor, out _, out _);
@@ -62,13 +63,14 @@ public class WindowSnapEngineTests
     public void SnapToCorner_AndUndock_RevertsToPreSnapFloatingState()
     {
         // Arrange
-        WindowGrabDetector detector = new(1920, 1080);
+        FakeTimeProvider time = new();
+        WindowGrabDetector detector = new(1920, 1080, time: time);
         IInputSink inputSink = new Fakes.FakeInputSink();
 
         detector.State.IsGrabbed = true;
         detector.State.TargetHwnd = new IntPtr(999);
         detector.State.InitialWindowBounds = new Rect(400, 300, 960, 540);
-        detector.State.PreSnapBounds = new Rect(400, 300, 960, 540);
+        detector.State.WindowSize = new Size(800, 600);
         detector.State.InitialHandScreenX = 500;
         detector.State.InitialHandScreenY = 400;
 
@@ -77,13 +79,15 @@ public class WindowSnapEngineTests
         detector.Update(hand, 1280, 720, inputSink);
 
         // Act
-        Thread.Sleep(310);
+        time.Advance(TimeSpan.FromMilliseconds(310));
         hand.SmoothedLandmarks2D[9] = new Point2f(1280 * 0.50f, 720 * 0.50f);
         detector.Update(hand, 1280, 720, inputSink);
 
         // Assert
         Assert.Equal(WindowSnapType.None, detector.State.ActiveSnap);
         Assert.False(detector.State.IsSnapped);
+        Assert.Equal(800, detector.State.InitialWindowBounds.Width);
+        Assert.Equal(600, detector.State.InitialWindowBounds.Height);
     }
 
     // RIGHT-BI[C]HECK: Cross-checks right-half snap bounds calculating exact 50% split width and full screen height.
@@ -92,7 +96,7 @@ public class WindowSnapEngineTests
     {
         // Arrange
         WindowSnapEngine engine = new(2560, 1440);
-        WindowGrabState state = new();
+        WindowGrabState state = new(TimeProvider.System);
 
         // Act
         engine.ProcessSnapping(state, 2550, 720, 2550, 720, 1000, 600, out _, out _, out _);
@@ -111,7 +115,7 @@ public class WindowSnapEngineTests
     {
         // Arrange
         WindowSnapEngine engine = new(1920, 1080);
-        WindowGrabState state = new();
+        WindowGrabState state = new(TimeProvider.System);
 
         // Act & Assert
         engine.ProcessSnapping(state, 0, 0, 0, 0, 0, 0, out bool shouldReanchor, out int reanchoredX, out int reanchoredY);
@@ -124,7 +128,7 @@ public class WindowSnapEngineTests
     {
         // Arrange
         WindowSnapEngine engine = new(1920, 1080);
-        WindowGrabState state = new();
+        WindowGrabState state = new(TimeProvider.System);
         Stopwatch sw = Stopwatch.StartNew();
 
         // Act

@@ -1,8 +1,8 @@
 using System;
 using NEXA.Domain.Abstractions;
+using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.Mouse;
 using NEXA.Domain.Tracking.Hand;
-using NEXA.Infrastructure.Adapters.Output;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.Mouse;
@@ -13,7 +13,7 @@ namespace NEXA.Presentation.Gestures.Mouse;
 /// <b>What it is:</b> The controller responsible for moving the Windows mouse cursor and issuing left clicks based on hand gestures.
 /// </para>
 /// </summary>
-public class MouseController : IHudStatusProvider, IFrameProcessor
+public class MouseController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
     private readonly MouseFeedbackRenderer _renderer;
@@ -32,30 +32,39 @@ public class MouseController : IHudStatusProvider, IFrameProcessor
         set => Detector.Enabled = value;
     }
 
+    /// <inheritdoc/>
+    public string Name => "Mouse";
+
+    /// <inheritdoc/>
+    public GesturePriority Priority => GesturePriority.Pointer;
+
+    /// <inheritdoc/>
+    public bool IsEngaged => Detector.IsPointing;
+
     /// <summary>
     /// Gets the internal dwell state machine from the detector.
     /// </summary>
     public DwellClickState DwellState => Detector.DwellState;
 
     /// <summary>
-    /// Gets the timestamp of when pointer mode was last actively tracked.
+    /// Raised on every frame in which the pointer is active.
     /// </summary>
-    public DateTime LastPointerActiveTime => Detector.LastPointerActiveTime;
+    public event Action? PointerActive;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MouseController"/> class, querying monitor resolution from the input sink.
     /// </summary>
-    /// <param name="inputSink">The output adapter for OS inputs (defaults to <see cref="Win32InputSink"/> if null).</param>
+    /// <param name="inputSink">The output adapter for OS inputs.</param>
     /// <param name="detector">Optional custom dwell click detector.</param>
     /// <param name="renderer">Optional custom renderer.</param>
     public MouseController(
-        IInputSink? inputSink = null,
+        IInputSink inputSink,
         DwellClickDetector? detector = null,
         MouseFeedbackRenderer? renderer = null)
     {
-        _inputSink = inputSink ?? new Win32InputSink();
+        _inputSink = inputSink;
         (int width, int height) = _inputSink.GetScreenResolution();
-        Detector = detector ?? new DwellClickDetector(width, height);
+        Detector = detector ?? new DwellClickDetector(new ScreenCoordinateMapper(width, height));
         _renderer = renderer ?? new MouseFeedbackRenderer();
     }
 
@@ -80,38 +89,21 @@ public class MouseController : IHudStatusProvider, IFrameProcessor
         }
     }
 
+    /// <inheritdoc/>
     public void Process(FrameContext context)
     {
-        TrackedHand? hand = context.PrimaryHand;
-        bool isPointing = hand != null &&
-                         (hand.Gesture is "Pointing" or "Pinch" or "Pinch Closed" ||
-                          (hand.Distance(8, 0) > hand.Distance(6, 0) * 1.10 &&
-                           hand.Distance(16, 0) < hand.Distance(14, 0) * 1.30 &&
-                           hand.Distance(20, 0) < hand.Distance(18, 0) * 1.30 &&
-                           hand.Gesture != "L" && hand.Gesture != "Fist"));
-
-        if (isPointing)
-        {
-            // Pointing mouse navigation has TOP PRIORITY across the system
-            context.Arbitrator?.TryAcquire("Mouse", highPriority: true);
-        }
-
-        if (context.Arbitrator != null && !context.Arbitrator.CanExecute("Mouse"))
-        {
-            DwellState.Reset();
-            return;
-        }
-
         Update(context.PrimaryHand, context.FrameWidth, context.FrameHeight);
 
-        if (isPointing || (DwellState.IsHovering && DwellState.HoverProgress > 0.01))
+        if (Detector.IsPointing)
         {
-            context.Arbitrator?.TryAcquire("Mouse", highPriority: true);
+            PointerActive?.Invoke();
         }
-        else
-        {
-            context.Arbitrator?.Release("Mouse");
-        }
+    }
+
+    /// <inheritdoc/>
+    public void Suspend()
+    {
+        Detector.Suspend();
     }
 
     /// <summary>

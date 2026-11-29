@@ -29,6 +29,11 @@ public class WindowResizeDetector
     public WindowResizeState State { get; } = new();
 
     /// <summary>
+    /// Changes of the finger distance below this share are ignored (0.035 = 3.5%).
+    /// </summary>
+    public double Deadzone { get; set; } = 0.035;
+
+    /// <summary>
     /// Evaluates hand tracking data for the secondary hand to compute new window width and height.
     /// </summary>
     /// <param name="zoomHand">The secondary tracked hand performing the aperture/pinch gesture.</param>
@@ -93,7 +98,7 @@ public class WindowResizeDetector
         double relativeScale = ratio / State.BaselineRatio;
 
         // Deadzone: Ignore micro-fluctuations within +/- 3.5%
-        if (Math.Abs(relativeScale - 1.0) < 0.035)
+        if (Math.Abs(relativeScale - 1.0) < Deadzone)
         {
             relativeScale = 1.0;
         }

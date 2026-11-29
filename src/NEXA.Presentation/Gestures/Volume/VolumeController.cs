@@ -2,7 +2,6 @@ using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Volume;
 using NEXA.Domain.Tracking.Hand;
-using NEXA.Infrastructure.Adapters.Output;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.Volume;
@@ -13,7 +12,7 @@ namespace NEXA.Presentation.Gestures.Volume;
 /// <b>What it is:</b> The controller managing audio level manipulation via hand tilt.
 /// </para>
 /// </summary>
-public class VolumeController : IHudStatusProvider, IFrameProcessor
+public class VolumeController : IHudStatusProvider, IGestureController
 {
     private readonly IAudioSink _audioSink;
     private readonly VolumeFeedbackRenderer _renderer;
@@ -21,7 +20,7 @@ public class VolumeController : IHudStatusProvider, IFrameProcessor
     /// <summary>
     /// The core domain detector evaluating L-gesture posture and angular tilt.
     /// </summary>
-    public VolumeDetector Detector { get; } = new();
+    public VolumeDetector Detector { get; }
 
     /// <summary>
     /// Gets or sets a value indicating whether volume control is enabled.
@@ -32,6 +31,15 @@ public class VolumeController : IHudStatusProvider, IFrameProcessor
         set => Detector.Enabled = value;
     }
 
+    /// <inheritdoc/>
+    public string Name => "Volume";
+
+    /// <inheritdoc/>
+    public GesturePriority Priority => GesturePriority.OneHand;
+
+    /// <inheritdoc/>
+    public bool IsEngaged => State.IsActive;
+
     /// <summary>
     /// Gets the internal volume state machine.
     /// </summary>
@@ -40,15 +48,15 @@ public class VolumeController : IHudStatusProvider, IFrameProcessor
     /// <summary>
     /// Initializes a new instance of the <see cref="VolumeController"/> class.
     /// </summary>
-    /// <param name="audioSink">The audio adapter for OS master volume (defaults to <see cref="Win32AudioSink"/> if null).</param>
+    /// <param name="audioSink">The audio adapter for OS master volume.</param>
     /// <param name="detector">Optional custom volume detector.</param>
     /// <param name="renderer">Optional custom volume renderer.</param>
     public VolumeController(
-        IAudioSink? audioSink = null,
+        IAudioSink audioSink,
         VolumeDetector? detector = null,
         VolumeFeedbackRenderer? renderer = null)
     {
-        _audioSink = audioSink ?? new Win32AudioSink();
+        _audioSink = audioSink;
         Detector = detector ?? new VolumeDetector();
         _renderer = renderer ?? new VolumeFeedbackRenderer();
     }
@@ -66,34 +74,17 @@ public class VolumeController : IHudStatusProvider, IFrameProcessor
         }
     }
 
+    /// <inheritdoc/>
     public void Process(FrameContext context)
     {
-        // Rule: Volume adjustment is strictly single-hand. If 2 or more hands are visible, volume cannot be adjusted!
-        if (context.TrackedHands.Count != 1)
-        {
-            if (State.IsActive)
-            {
-                Detector.Reset();
-                context.Arbitrator?.Release("Volume");
-            }
-            return;
-        }
+        // The volume can only be changed while exactly one hand is visible.
+        Update(context.TrackedHands.Count == 1 ? context.PrimaryHand : null);
+    }
 
-        if (context.Arbitrator != null && !context.Arbitrator.CanExecute("Volume"))
-        {
-            return;
-        }
-
-        Update(context.PrimaryHand);
-
-        if (State.IsActive)
-        {
-            context.Arbitrator?.TryAcquire("Volume");
-        }
-        else
-        {
-            context.Arbitrator?.Release("Volume");
-        }
+    /// <inheritdoc/>
+    public void Suspend()
+    {
+        Detector.Reset();
     }
 
     /// <summary>

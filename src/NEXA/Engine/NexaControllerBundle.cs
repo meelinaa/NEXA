@@ -58,21 +58,22 @@ public sealed class NexaControllerBundle : IEnumerable<IHudStatusProvider>
     /// <summary>Gets the hear-no-evil speaker mute controller.</summary>
     public HearNoEvilController HearNoEvil { get; }
 
-    /// <summary>Gets the AR virtual test object controller.</summary>
-    public VirtualObjectController VirtualObject { get; }
+    /// <summary>Gets the AR virtual test object controller, or <c>null</c> if it is not shown.</summary>
+    public VirtualObjectController? VirtualObject { get; }
 
     /// <summary>
-    /// Gets the ordered list of all domain controllers implementing <see cref="IHudStatusProvider"/>.
+    /// Gets all controllers that show a status line in the HUD, in display order.
     /// </summary>
     public IReadOnlyList<IHudStatusProvider> StatusProviders { get; }
 
     /// <summary>
-    /// Gets the ordered list of all domain controllers implementing <see cref="IFrameProcessor"/>.
+    /// Gets all gestures in the order in which they run. Gestures with both hands come first. Scrolling comes last,
+    /// because almost any open hand can scroll.
     /// </summary>
-    public IReadOnlyList<IFrameProcessor> Processors { get; }
+    public IReadOnlyList<IGestureController> Gestures { get; }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="NexaControllerBundle"/> class.
+    /// Initializes a new instance of the <see cref="NexaControllerBundle"/> class and connects gestures that depend on each other.
     /// </summary>
     public NexaControllerBundle(
         MouseController mouse,
@@ -85,7 +86,7 @@ public sealed class NexaControllerBundle : IEnumerable<IHudStatusProvider>
         CircleUndoController circleUndo,
         ShhhMuteController shhhMute,
         HearNoEvilController hearNoEvil,
-        VirtualObjectController virtualObject)
+        VirtualObjectController? virtualObject = null)
     {
         Mouse = mouse;
         Scroll = scroll;
@@ -99,8 +100,8 @@ public sealed class NexaControllerBundle : IEnumerable<IHudStatusProvider>
         HearNoEvil = hearNoEvil;
         VirtualObject = virtualObject;
 
-        StatusProviders = new List<IHudStatusProvider>
-        {
+        List<IHudStatusProvider> statusProviders =
+        [
             mouse,
             scroll,
             windowGrab,
@@ -110,24 +111,35 @@ public sealed class NexaControllerBundle : IEnumerable<IHudStatusProvider>
             lockSeq,
             circleUndo,
             shhhMute,
-            hearNoEvil,
-            virtualObject
-        }.AsReadOnly();
+            hearNoEvil
+        ];
 
-        Processors = new List<IFrameProcessor>
-        {
-            mouse,
-            scroll,
-            windowGrab,
+        List<IGestureController> gestures =
+        [
             twoHand,
+            hearNoEvil,
+            lockSeq,
+            mouse,
+            windowGrab,
             monitorThrow,
             volume,
-            lockSeq,
             circleUndo,
             shhhMute,
-            hearNoEvil,
-            virtualObject
-        }.AsReadOnly();
+            scroll
+        ];
+
+        if (virtualObject != null)
+        {
+            statusProviders.Add(virtualObject);
+            gestures.Add(virtualObject);
+        }
+
+        StatusProviders = statusProviders.AsReadOnly();
+        Gestures = gestures.AsReadOnly();
+
+        // Some gestures unlock others for a few seconds. The connections are made here, so that no bundle can miss them.
+        mouse.PointerActive += scroll.Detector.NotifyPointerActive;
+        windowGrab.OnFistReleased += twoHand.Detector.NotifyFistReleased;
     }
 
     /// <inheritdoc/>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NEXA.Domain.Abstractions;
+using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 
@@ -22,10 +23,24 @@ namespace NEXA.Domain.Gestures.MonitorThrow;
 /// </summary>
 public class MonitorThrowDetector
 {
+    private readonly GestureTimer _clock;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MonitorThrowDetector"/> class.
+    /// </summary>
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
+    public MonitorThrowDetector(TimeProvider? time = null)
+    {
+        time ??= TimeProvider.System;
+        State = new MonitorThrowState(time);
+        _clock = new GestureTimer(time);
+        _clock.Restart();
+    }
+
     /// <summary>
     /// Gets the internal state container tracking posture metrics and velocity queues.
     /// </summary>
-    public MonitorThrowState State { get; } = new();
+    public MonitorThrowState State { get; }
 
     /// <summary>
     /// Gets or sets a value indicating whether monitor throw gesture detection is enabled.
@@ -55,17 +70,10 @@ public class MonitorThrowDetector
     /// <returns>A <see cref="MonitorThrowDecision"/> if a transfer was triggered; otherwise, <c>null</c>.</returns>
     public MonitorThrowDecision? Update(TrackedHand? hand, IInputSink inputSink)
     {
-        if (!Enabled || hand == null || State.InCooldown)
-        {
-            State.History.Clear();
-            State.IsEdgeOnPosture = false;
-            return null;
-        }
-
         IntPtr targetHwnd = inputSink.LastFocusedHwnd;
-        if (targetHwnd == IntPtr.Zero)
+        if (!Enabled || hand == null || State.InCooldown || targetHwnd == IntPtr.Zero)
         {
-            State.History.Clear();
+            Suspend();
             return null;
         }
 
@@ -87,7 +95,7 @@ public class MonitorThrowDetector
         }
 
         Point2f palmCenter = hand.SmoothedLandmarks2D[9];
-        DateTime now = DateTime.Now;
+        TimeSpan now = _clock.Elapsed;
 
         State.History.Enqueue((palmCenter.X, palmCenter.Y, now));
 
@@ -99,7 +107,7 @@ public class MonitorThrowDetector
 
         if (State.History.Count >= 3)
         {
-            (double X, double Y, DateTime Time) oldest = State.History.Peek();
+            (double X, double Y, TimeSpan Time) oldest = State.History.Peek();
             double deltaX = palmCenter.X - oldest.X;
             double deltaY = Math.Abs(palmCenter.Y - oldest.Y);
 
@@ -110,8 +118,7 @@ public class MonitorThrowDetector
                     : MonitorThrowDirection.Left;
 
                 State.LastDirection = dir == MonitorThrowDirection.Right ? "RIGHT" : "LEFT";
-                State.LastSwipeTime = now;
-                State.LastFeedbackTime = now;
+                State.SinceLastThrow.Restart();
                 State.LastSwipeCenter = palmCenter;
                 State.History.Clear();
 
@@ -120,5 +127,14 @@ public class MonitorThrowDetector
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Discards the current movement. The cooldown keeps running.
+    /// </summary>
+    public void Suspend()
+    {
+        State.History.Clear();
+        State.IsEdgeOnPosture = false;
     }
 }

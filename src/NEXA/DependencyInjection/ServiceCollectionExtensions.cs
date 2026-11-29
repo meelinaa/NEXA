@@ -3,11 +3,13 @@ using Microsoft.Extensions.DependencyInjection;
 using NEXA.Application.Configuration;
 using NEXA.Application.Pipeline;
 using NEXA.Domain.Abstractions;
+using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.Arbitration;
 using NEXA.Domain.Gestures.CircleUndo;
 using NEXA.Domain.Gestures.HearNoEvil;
 using NEXA.Domain.Gestures.Lock;
 using NEXA.Domain.Gestures.MonitorThrow;
+using NEXA.Domain.Gestures.Mouse;
 using NEXA.Domain.Gestures.Scroll;
 using NEXA.Domain.Gestures.ShhhMute;
 using NEXA.Domain.Gestures.TwoHand;
@@ -49,13 +51,18 @@ public static class ServiceCollectionExtensions
     /// </summary>
     /// <param name="services">The service collection to register with.</param>
     /// <param name="configuration">The checked application settings.</param>
+    /// <param name="showDemoObject">Whether to show the virtual test object for demonstrations.</param>
     /// <returns>The same service collection for method chaining.</returns>
     public static IServiceCollection AddNexaServices(
         this IServiceCollection services,
-        NexaConfiguration configuration)
+        NexaConfiguration configuration,
+        bool showDemoObject = false)
     {
-        // 0. Configuration & Pipeline Channels
+        GestureOptions gestures = configuration.Gestures;
+
+        // 0. Configuration, Time & Pipeline Channels
         services.AddSingleton(configuration);
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<FrameProcessingPipeline>();
         services.AddSingleton<IGestureArbitrator, GestureArbitrator>();
 
@@ -94,21 +101,39 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<TwoHandGestureRenderer>();
 
         // 4. Domain Engines & Detectors
-        services.AddSingleton<VirtualObjectGrabEngine>();
-        services.AddSingleton<WindowResizeDetector>();
+        services.AddSingleton(sp => CreateScreenMapper(sp, gestures));
+        services.AddSingleton(sp =>
+        {
+            ScreenCoordinateMapper mapper = sp.GetRequiredService<ScreenCoordinateMapper>();
+            DwellClickDetector detector = new(mapper, sp.GetRequiredService<TimeProvider>());
+            detector.DwellState.RequiredDwellSeconds = gestures.DwellClickMilliseconds / 1000.0;
+            detector.DwellState.DwellRadiusPx = gestures.DwellRadiusPixels;
+            return detector;
+        });
+        services.AddSingleton(sp =>
+        {
+            ScreenCoordinateMapper mapper = sp.GetRequiredService<ScreenCoordinateMapper>();
+            return new WindowGrabDetector(mapper.ScreenWidth, mapper.ScreenHeight, mapper, time: sp.GetRequiredService<TimeProvider>());
+        });
+
+        // The window has its own resize detector. If it shared one with the test object, they would affect each other.
+        services.AddSingleton(sp => new WindowResizeCoordinator(
+            sp.GetRequiredService<IInputSink>(),
+            new WindowResizeDetector { Deadzone = gestures.ResizeDeadzonePercent }));
         services.AddSingleton<ScrollDetector>();
         services.AddSingleton<VolumeDetector>();
         services.AddSingleton<LockSequenceDetector>();
-        services.AddSingleton<CircleUndoDetector>();
+        services.AddSingleton(sp => new CircleUndoDetector(sp.GetRequiredService<TimeProvider>())
+        {
+            TriggerAngleThresholdDeg = gestures.UndoRotationThresholdDegrees
+        });
         services.AddSingleton<ShhhMuteDetector>();
         services.AddSingleton<HearNoEvilDetector>();
         services.AddSingleton<MonitorThrowDetector>();
         services.AddSingleton<TwoHandGestureDetector>();
         services.AddSingleton<TwoHandActionExecutor>();
-        services.AddSingleton<WindowResizeCoordinator>();
 
         // 5. Domain Controllers
-        services.AddSingleton<VirtualObjectController>();
         services.AddSingleton<MouseController>();
         services.AddSingleton<ScrollController>();
         services.AddSingleton<VolumeController>();
@@ -120,29 +145,16 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<TwoHandGestureController>();
         services.AddSingleton<WindowGrabController>();
 
+        // The test object is only a demonstration. Without it, the bundle leaves it out.
+        if (showDemoObject)
+        {
+            services.AddSingleton<VirtualObjectGrabEngine>();
+            services.AddSingleton<VirtualObjectController>();
+        }
+
         // 6. Application Loop, Hotkey Dispatcher & Controller Bundle
         services.AddSingleton<KeyboardCommandHandler>();
-        services.AddSingleton<NexaControllerBundle>(sp =>
-        {
-            WindowGrabController grabCtrl = sp.GetRequiredService<WindowGrabController>();
-            TwoHandGestureController twoHandCtrl = sp.GetRequiredService<TwoHandGestureController>();
-
-            // Wire 3-second post-fist window trigger for two-hand maximize/minimize
-            grabCtrl.OnFistReleased += () => twoHandCtrl.Detector.NotifyFistReleased();
-
-            return new NexaControllerBundle(
-                sp.GetRequiredService<MouseController>(),
-                sp.GetRequiredService<ScrollController>(),
-                grabCtrl,
-                twoHandCtrl,
-                sp.GetRequiredService<MonitorThrowController>(),
-                sp.GetRequiredService<VolumeController>(),
-                sp.GetRequiredService<LockSequenceController>(),
-                sp.GetRequiredService<CircleUndoController>(),
-                sp.GetRequiredService<ShhhMuteController>(),
-                sp.GetRequiredService<HearNoEvilController>(),
-                sp.GetRequiredService<VirtualObjectController>());
-        });
+        services.AddSingleton<NexaControllerBundle>();
         services.AddSingleton<NexaEngine>(sp =>
         {
             return new NexaEngine(
@@ -166,5 +178,11 @@ public static class ServiceCollectionExtensions
         });
 
         return services;
+    }
+
+    private static ScreenCoordinateMapper CreateScreenMapper(IServiceProvider services, GestureOptions gestures)
+    {
+        (int width, int height) = services.GetRequiredService<IInputSink>().GetScreenResolution();
+        return new ScreenCoordinateMapper(width, height, gestures.ScreenComfortMarginPercent);
     }
 }

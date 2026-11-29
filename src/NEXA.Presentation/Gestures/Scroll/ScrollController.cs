@@ -2,7 +2,6 @@ using System;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Scroll;
 using NEXA.Domain.Tracking.Hand;
-using NEXA.Infrastructure.Adapters.Output;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.Scroll;
@@ -13,7 +12,7 @@ namespace NEXA.Presentation.Gestures.Scroll;
 /// <b>What it is:</b> The orchestration controller for swipe-to-scroll functionality.
 /// </para>
 /// </summary>
-public class ScrollController : IHudStatusProvider, IFrameProcessor
+public class ScrollController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
     private readonly ScrollFeedbackRenderer _renderer;
@@ -32,6 +31,15 @@ public class ScrollController : IHudStatusProvider, IFrameProcessor
         set => Detector.Enabled = value;
     }
 
+    /// <inheritdoc/>
+    public string Name => "Scroll";
+
+    /// <inheritdoc/>
+    public GesturePriority Priority => GesturePriority.OneHand;
+
+    /// <inheritdoc/>
+    public bool IsEngaged => State.IsSwiping;
+
     /// <summary>
     /// Gets the internal swipe state machine from the detector.
     /// </summary>
@@ -48,26 +56,17 @@ public class ScrollController : IHudStatusProvider, IFrameProcessor
     public double RemainingWindowSeconds => Detector.RemainingWindowSeconds;
 
     /// <summary>
-    /// Gets or sets the timestamp when mouse pointer mode was last active.
+    /// Initializes a new instance of the <see cref="ScrollController"/> class.
     /// </summary>
-    public DateTime LastPointerActiveTime
-    {
-        get => Detector.LastPointerActiveTime;
-        set => Detector.LastPointerActiveTime = value;
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ScrollController"/> class with an optional injected input sink.
-    /// </summary>
-    /// <param name="inputSink">The output adapter to receive wheel deltas (defaults to <see cref="Win32InputSink"/> if null).</param>
+    /// <param name="inputSink">The output adapter to receive wheel deltas.</param>
     /// <param name="detector">Optional custom scroll detector.</param>
     /// <param name="renderer">Optional custom feedback renderer.</param>
     public ScrollController(
-        IInputSink? inputSink = null,
+        IInputSink inputSink,
         ScrollDetector? detector = null,
         ScrollFeedbackRenderer? renderer = null)
     {
-        _inputSink = inputSink ?? new Win32InputSink();
+        _inputSink = inputSink;
         Detector = detector ?? new ScrollDetector();
         _renderer = renderer ?? new ScrollFeedbackRenderer();
     }
@@ -97,24 +96,17 @@ public class ScrollController : IHudStatusProvider, IFrameProcessor
         }
     }
 
+    /// <inheritdoc/>
     public void Process(FrameContext context)
     {
-        if (context.Arbitrator != null && !context.Arbitrator.CanExecute("Scroll"))
-        {
-            return;
-        }
-
         UpdateMomentum();
         Update(context.PrimaryHand);
+    }
 
-        if (State.IsSwiping)
-        {
-            context.Arbitrator?.TryAcquire("Scroll");
-        }
-        else
-        {
-            context.Arbitrator?.Release("Scroll");
-        }
+    /// <inheritdoc/>
+    public void Suspend()
+    {
+        Detector.Suspend();
     }
 
     /// <summary>

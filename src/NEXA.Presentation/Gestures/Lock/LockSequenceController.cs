@@ -3,7 +3,6 @@ using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Lock;
 using NEXA.Domain.Tracking.Hand;
-using NEXA.Infrastructure.Adapters.Output;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.Lock;
@@ -14,7 +13,7 @@ namespace NEXA.Presentation.Gestures.Lock;
 /// <b>What it is:</b> The controller executing PC lock commands upon completion of the Open-Fist-Open-Fist sequence.
 /// </para>
 /// </summary>
-public class LockSequenceController : IHudStatusProvider, IFrameProcessor
+public class LockSequenceController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
     private readonly LockSequenceRenderer _renderer;
@@ -33,6 +32,15 @@ public class LockSequenceController : IHudStatusProvider, IFrameProcessor
         set => Detector.Enabled = value;
     }
 
+    /// <inheritdoc/>
+    public string Name => "LockSequence";
+
+    /// <inheritdoc/>
+    public GesturePriority Priority => GesturePriority.TwoHands;
+
+    /// <inheritdoc/>
+    public bool IsEngaged => State.CurrentStep >= LockSequenceStep.Fist1;
+
     /// <summary>
     /// Gets the internal state machine from the detector.
     /// </summary>
@@ -45,11 +53,11 @@ public class LockSequenceController : IHudStatusProvider, IFrameProcessor
     /// <param name="detector">Optional custom lock detector.</param>
     /// <param name="renderer">Optional custom lock renderer.</param>
     public LockSequenceController(
-        IInputSink? inputSink = null,
+        IInputSink inputSink,
         LockSequenceDetector? detector = null,
         LockSequenceRenderer? renderer = null)
     {
-        _inputSink = inputSink ?? new Win32InputSink();
+        _inputSink = inputSink;
         Detector = detector ?? new LockSequenceDetector();
         _renderer = renderer ?? new LockSequenceRenderer();
     }
@@ -67,24 +75,16 @@ public class LockSequenceController : IHudStatusProvider, IFrameProcessor
         }
     }
 
+    /// <inheritdoc/>
     public void Process(FrameContext context)
     {
-        if (context.Arbitrator != null && !context.Arbitrator.CanExecute("LockSequence"))
-        {
-            State.Reset();
-            return;
-        }
-
         Update(context.TrackedHands);
+    }
 
-        if (State.CurrentStep != LockSequenceStep.Idle)
-        {
-            context.Arbitrator?.TryAcquire("LockSequence");
-        }
-        else
-        {
-            context.Arbitrator?.Release("LockSequence");
-        }
+    /// <inheritdoc/>
+    public void Suspend()
+    {
+        State.Reset();
     }
 
     /// <summary>

@@ -45,6 +45,12 @@ public class TrackedHand
     public string Gesture { get; set; } = "Unknown";
 
     /// <summary>
+    /// Whether this hand can control the gestures with one hand. The hand tracker selects one hand and keeps it,
+    /// so that the control does not jump between both hands.
+    /// </summary>
+    public bool IsPrimary { get; set; } = true;
+
+    /// <summary>
     /// Handedness classification string ("Right" or "Left") forwarded from <see cref="RawResult"/>.
     /// </summary>
     public string Handedness => RawResult.Handedness;

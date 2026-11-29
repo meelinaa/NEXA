@@ -16,17 +16,28 @@ namespace NEXA.Domain.Gestures.Lock;
 /// <item><description>Requires two tracked hands in the scene simultaneously.</description></item>
 /// <item><description>Validates the sequence: BothOpen1 &rarr; BothFist1 &rarr; BothOpen2 &rarr; BothFist2.</description></item>
 /// <item><description>Enforces a 800ms transition timeout between consecutive posture changes.</description></item>
-/// <item><description>Debounces each stage for &ge; 2 frames to eliminate sensor flicker.</description></item>
+/// <item><description>Debounces each stage for &ge; 2 consecutive frames to eliminate sensor flicker.</description></item>
 /// <item><description>Dispatches a lock trigger only when all 4 milestones are successfully completed by both hands in order.</description></item>
 /// </list>
 /// </para>
 /// </summary>
 public class LockSequenceDetector
 {
+    private const int RequiredPoseFrames = 2;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="LockSequenceDetector"/> class.
+    /// </summary>
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
+    public LockSequenceDetector(TimeProvider? time = null)
+    {
+        State = new LockSequenceState(time ?? TimeProvider.System);
+    }
+
     /// <summary>
     /// Gets the internal state machine tracking sequence milestones and timers.
     /// </summary>
-    public LockSequenceState State { get; } = new();
+    public LockSequenceState State { get; }
 
     /// <summary>
     /// Gets or sets a value indicating whether PC lock sequence detection is active.
@@ -40,19 +51,17 @@ public class LockSequenceDetector
     /// <returns><c>true</c> if all 4 steps were successfully completed by both hands and the PC should be locked; otherwise, <c>false</c>.</returns>
     public bool Update(List<TrackedHand>? hands)
     {
-        // Require at least 2 hands to prevent accidental single-hand triggers
-        if (!Enabled || hands == null || hands.Count < 2)
+        bool isTooSlow = State.StepTimer.Elapsed.TotalSeconds > State.StepTimeoutSeconds;
+        if (!Enabled || State.InCooldown || isTooSlow)
         {
-            if (State.CurrentStep != LockSequenceStep.Idle && State.StepTimer.Elapsed.TotalSeconds > State.StepTimeoutSeconds)
-            {
-                State.Reset();
-            }
+            State.Reset();
             return false;
         }
 
-        if (State.InCooldown)
+        // Require at least 2 hands to prevent accidental single-hand triggers
+        if (hands == null || hands.Count < 2)
         {
-            State.Reset();
+            State.ConsecutivePoseFrames = 0;
             return false;
         }
 
@@ -64,83 +73,31 @@ public class LockSequenceDetector
         float midY = (hand1.SmoothedLandmarks2D[9].Y + hand2.SmoothedLandmarks2D[9].Y) / 2f;
         State.LastHandPos = new Point2f(midX, midY);
 
-        bool bothOpen = IsOpenPalm(hand1) && IsOpenPalm(hand2);
-        bool bothFist = IsFist(hand1) && IsFist(hand2);
+        // The sequence alternates between open hands and fists
+        bool needsOpenHands = State.CurrentStep is LockSequenceStep.Idle or LockSequenceStep.Fist1;
+        bool hasRequiredPose = needsOpenHands
+            ? IsOpenPalm(hand1) && IsOpenPalm(hand2)
+            : IsFist(hand1) && IsFist(hand2);
 
-        switch (State.CurrentStep)
+        // Only consecutive frames count, so single misdetected frames cannot add up
+        State.ConsecutivePoseFrames = hasRequiredPose ? State.ConsecutivePoseFrames + 1 : 0;
+        if (State.ConsecutivePoseFrames < RequiredPoseFrames)
         {
-            case LockSequenceStep.Idle:
-                if (bothOpen)
-                {
-                    State.ConsecutivePoseFrames++;
-                    if (State.ConsecutivePoseFrames >= 2)
-                    {
-                        State.CurrentStep = LockSequenceStep.OpenPalm1;
-                        State.StepTimer.Restart();
-                        State.ConsecutivePoseFrames = 0;
-                    }
-                }
-                else
-                {
-                    State.ConsecutivePoseFrames = 0;
-                }
-                break;
-
-            case LockSequenceStep.OpenPalm1:
-                if (State.StepTimer.Elapsed.TotalSeconds > State.StepTimeoutSeconds)
-                {
-                    State.Reset();
-                }
-                else if (bothFist)
-                {
-                    State.ConsecutivePoseFrames++;
-                    if (State.ConsecutivePoseFrames >= 2)
-                    {
-                        State.CurrentStep = LockSequenceStep.Fist1;
-                        State.StepTimer.Restart();
-                        State.ConsecutivePoseFrames = 0;
-                    }
-                }
-                break;
-
-            case LockSequenceStep.Fist1:
-                if (State.StepTimer.Elapsed.TotalSeconds > State.StepTimeoutSeconds)
-                {
-                    State.Reset();
-                }
-                else if (bothOpen)
-                {
-                    State.ConsecutivePoseFrames++;
-                    if (State.ConsecutivePoseFrames >= 2)
-                    {
-                        State.CurrentStep = LockSequenceStep.OpenPalm2;
-                        State.StepTimer.Restart();
-                        State.ConsecutivePoseFrames = 0;
-                    }
-                }
-                break;
-
-            case LockSequenceStep.OpenPalm2:
-                if (State.StepTimer.Elapsed.TotalSeconds > State.StepTimeoutSeconds)
-                {
-                    State.Reset();
-                }
-                else if (bothFist)
-                {
-                    State.ConsecutivePoseFrames++;
-                    if (State.ConsecutivePoseFrames >= 2)
-                    {
-                        State.CurrentStep = LockSequenceStep.Fist2;
-                        State.LastLockTriggerTime = DateTime.Now;
-                        State.LockCooldownTimer.Restart();
-                        State.Reset();
-                        return true;
-                    }
-                }
-                break;
+            return false;
         }
 
-        return false;
+        State.ConsecutivePoseFrames = 0;
+        State.CurrentStep++;
+        State.StepTimer.Restart();
+
+        if (State.CurrentStep != LockSequenceStep.Fist2)
+        {
+            return false;
+        }
+
+        State.SinceLastLock.Restart();
+        State.Reset();
+        return true;
     }
 
     /// <summary>

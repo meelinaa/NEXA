@@ -15,6 +15,8 @@ namespace NEXA.Presentation.Gestures.ShhhMute;
 /// </summary>
 public class ShhhMuteRenderer
 {
+    private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(1200);
+
     /// <summary>
     /// Renders visual mouth reticles, charging hold progress rings, and microphone mute alert banners onto the camera frame.
     /// </summary>
@@ -30,8 +32,6 @@ public class ShhhMuteRenderer
         ShhhMuteState state,
         bool enabled)
     {
-        DateTime now = DateTime.Now;
-
         // 1. Render Charging Progress Ring when 4 fingers enter proximity
         if (face != null && enabled)
         {
@@ -51,8 +51,7 @@ public class ShhhMuteRenderer
         }
 
         // 2. Microphone Mute / Unmute State Change Banner Animation
-        double elapsedToggle = (now - state.LastToggleTime).TotalMilliseconds;
-        if (elapsedToggle < 1200)
+        if (state.SinceLastToggle.TryGetProgress(FeedbackDuration, out float progress))
         {
             Point mouthCenter = new((int)state.LastMouthCenter.X, (int)state.LastMouthCenter.Y);
             if (mouthCenter.X == 0 && mouthCenter.Y == 0)
@@ -60,7 +59,6 @@ public class ShhhMuteRenderer
                 mouthCenter = new Point(frame.Width / 2, frame.Height / 2);
             }
 
-            float progress = (float)(elapsedToggle / 1200.0);
             int animRadius = (int)(30 + progress * 50);
 
             Scalar bannerColor = state.IsMuted

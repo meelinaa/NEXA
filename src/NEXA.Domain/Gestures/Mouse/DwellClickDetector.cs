@@ -12,9 +12,9 @@ namespace NEXA.Domain.Gestures.Mouse;
 /// <para>
 /// <b>What it does:</b>
 /// <list type="number">
-/// <item><description><b>Normalized Screen Mapping:</b> Applies a 15% outer frame margin and scales normalized camera coordinates to actual screen resolution.</description></item>
+/// <item><description><b>Normalized Screen Mapping:</b> Uses the shared <see cref="ScreenCoordinateMapper"/> with an outer frame margin.</description></item>
 /// <item><description><b>Dynamic Smoothing &amp; Deadzone:</b> Filters micro-jitter using a 2.5px stillness deadzone and speed-adaptive exponential interpolation.</description></item>
-/// <item><description><b>Dwell Timer &amp; Radial Charge:</b> Tracks whether the cursor remains within a 28px anchor radius for 0.85 seconds to trigger a click.</description></item>
+/// <item><description><b>Dwell Timer &amp; Radial Charge:</b> Tracks whether the cursor remains within a 28px anchor radius for 0.85 seconds to trigger a click. The next click needs a movement first.</description></item>
 /// </list>
 /// </para>
 /// <para>
@@ -25,16 +25,18 @@ namespace NEXA.Domain.Gestures.Mouse;
 /// </para>
 /// </summary>
 /// <remarks>
-/// Initializes a new instance of the <see cref="DwellClickDetector"/> class with specified desktop display dimensions.
+/// Initializes a new instance of the <see cref="DwellClickDetector"/> class.
 /// </remarks>
-/// <param name="screenWidth">Monitor width in pixels (e.g. 1920, 2560, 3840).</param>
-/// <param name="screenHeight">Monitor height in pixels (e.g. 1080, 1440, 2160).</param>
-public class DwellClickDetector(int screenWidth, int screenHeight)
+/// <param name="mapper">Converts camera positions to screen positions.</param>
+/// <param name="time">Optional source of the time. The system time is used by default.</param>
+public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? time = null)
 {
+    private readonly PointerActivation _activation = new(time ?? TimeProvider.System);
+
     /// <summary>
     /// The internal dwell state model tracking hover progress and timer metrics.
     /// </summary>
-    public DwellClickState DwellState { get; } = new();
+    public DwellClickState DwellState { get; } = new(time ?? TimeProvider.System);
 
     /// <summary>
     /// Gets or sets a value indicating whether pointer tracking and dwell clicking are active.
@@ -44,17 +46,17 @@ public class DwellClickDetector(int screenWidth, int screenHeight)
     /// <summary>
     /// The physical pixel width of the user's primary monitor display.
     /// </summary>
-    public int ScreenWidth { get; } = screenWidth;
+    public int ScreenWidth => mapper.ScreenWidth;
 
     /// <summary>
     /// The physical pixel height of the user's primary monitor display.
     /// </summary>
-    public int ScreenHeight { get; } = screenHeight;
+    public int ScreenHeight => mapper.ScreenHeight;
 
     /// <summary>
-    /// Timestamp of when the user was last actively in the "Pointing" gesture.
+    /// Gets a value indicating whether the user is pointing. Short interruptions are ignored.
     /// </summary>
-    public DateTime LastPointerActiveTime { get; private set; } = DateTime.MinValue;
+    public bool IsPointing => _activation.IsActive;
 
     /// <summary>
     /// 2D camera coordinates of the index fingertip when the most recent click was triggered.
@@ -85,29 +87,31 @@ public class DwellClickDetector(int screenWidth, int screenHeight)
     /// <returns>A tuple containing optional target (moveX, moveY) screen coordinates and a boolean indicating whether a click event occurred.</returns>
     public (int? moveX, int? moveY, bool shouldClick) Update(TrackedHand? hand, int frameWidth, int frameHeight)
     {
-        if (!Enabled || hand == null)
+        if (!Enabled)
         {
-            ResetHover();
+            Suspend();
             return (null, null, false);
         }
 
-        string currentGesture = hand.Gesture;
+        if (!_activation.Update(hand) || hand == null)
+        {
+            // During a short interruption, the pointer stays where it is and a click in progress is kept.
+            if (!IsPointing)
+            {
+                ResetPosition();
+
+                // Pointing again is a new intention, so the next click does not need a movement first.
+                // A hand that is already pointing again has not changed its intention.
+                if (hand == null || !PointerActivation.IsPointingPose(hand))
+                {
+                    DwellState.WaitingForMovement = false;
+                }
+            }
+
+            return (null, null, false);
+        }
+
         Point2f indexTip = hand.SmoothedLandmarks2D[8]; // Landmark 8 = Index fingertip
-
-        // Pointer navigation is active during Pointing, Pinch, or pointing-like hand poses
-        bool isPointing = currentGesture is "Pointing" or "Pinch" or "Pinch Closed" ||
-                         (hand.Distance(8, 0) > hand.Distance(6, 0) * 1.10 &&
-                          hand.Distance(16, 0) < hand.Distance(14, 0) * 1.30 &&
-                          hand.Distance(20, 0) < hand.Distance(18, 0) * 1.30 &&
-                          currentGesture != "L" && currentGesture != "Fist" && currentGesture != "Spock");
-
-        if (!isPointing)
-        {
-            ResetHover();
-            return (null, null, false);
-        }
-
-        LastPointerActiveTime = DateTime.Now;
         (double targetX, double targetY) = MapToScreen(indexTip.X, indexTip.Y, frameWidth, frameHeight);
 
         // 1. Dynamic smoothing with stillness deadzone to eliminate webcam tremor
@@ -147,13 +151,18 @@ public class DwellClickDetector(int screenWidth, int screenHeight)
     /// </summary>
     private bool UpdateDwellClick(int screenX, int screenY, Point2f indexTip)
     {
-        if (DwellState.InCooldown)
+        Point2f currentScreenPt = new(screenX, screenY);
+
+        // After a click, a resting hand must not click again. The pointer has to move away first.
+        if (DwellState.WaitingForMovement)
         {
-            ResetHover();
-            return false;
+            DwellState.WaitingForMovement = DistanceToAnchor(currentScreenPt) <= DwellState.DwellRadiusPx;
         }
 
-        Point2f currentScreenPt = new(screenX, screenY);
+        if (DwellState.WaitingForMovement || DwellState.InCooldown)
+        {
+            return false;
+        }
 
         if (!DwellState.IsHovering)
         {
@@ -164,14 +173,8 @@ public class DwellClickDetector(int screenWidth, int screenHeight)
             return false;
         }
 
-        // Compute distance from established anchor center
-        double distFromAnchor = Math.Sqrt(
-            Math.Pow(currentScreenPt.X - DwellState.AnchorScreenPos.X, 2) +
-            Math.Pow(currentScreenPt.Y - DwellState.AnchorScreenPos.Y, 2)
-        );
-
         // Check if hand remains within allowable dwell radius
-        if (distFromAnchor <= DwellState.DwellRadiusPx)
+        if (DistanceToAnchor(currentScreenPt) <= DwellState.DwellRadiusPx)
         {
             double elapsed = DwellState.DwellTimer.Elapsed.TotalSeconds;
             DwellState.HoverProgress = Math.Clamp(elapsed / DwellState.RequiredDwellSeconds, 0.0, 1.0);
@@ -180,8 +183,10 @@ public class DwellClickDetector(int screenWidth, int screenHeight)
             if (DwellState.HoverProgress >= 1.0)
             {
                 LastClickPosition = indexTip;
-                DwellState.LastClickTime = DateTime.Now;
-                ResetHover();
+                DwellState.SinceLastClick.Restart();
+                DwellState.AnchorScreenPos = currentScreenPt;
+                DwellState.WaitingForMovement = true;
+                DwellState.Reset();
                 return true;
             }
         }
@@ -196,14 +201,25 @@ public class DwellClickDetector(int screenWidth, int screenHeight)
         return false;
     }
 
-    /// <summary>
-    /// Resets active hover progress and stops the timer.
-    /// </summary>
-    private void ResetHover()
+    private double DistanceToAnchor(Point2f position)
     {
-        DwellState.IsHovering = false;
-        DwellState.HoverProgress = 0.0;
-        DwellState.DwellTimer.Reset();
+        return position.DistanceTo(DwellState.AnchorScreenPos);
+    }
+
+    /// <summary>
+    /// Stops the pointer because another gesture is active. The position of the last click is kept, so that
+    /// a resting hand does not click again when the pointer continues.
+    /// </summary>
+    public void Suspend()
+    {
+        _activation.Reset();
+        ResetPosition();
+    }
+
+    private void ResetPosition()
+    {
+        _hasInitializedPos = false;
+        DwellState.Reset();
     }
 
     /// <summary>
@@ -216,16 +232,6 @@ public class DwellClickDetector(int screenWidth, int screenHeight)
     /// <returns>The scaled (screenX, screenY) pixel coordinates on the user's monitor.</returns>
     public (double screenX, double screenY) MapToScreen(float x, float y, int frameWidth, int frameHeight)
     {
-        // 15% comfort padding prevents user from having to reach to the absolute physical edge of the camera view
-        float marginX = frameWidth * 0.15f;
-        float marginY = frameHeight * 0.15f;
-
-        float normX = Math.Clamp((x - marginX) / (frameWidth - 2 * marginX), 0.0f, 1.0f);
-        float normY = Math.Clamp((y - marginY) / (frameHeight - 2 * marginY), 0.0f, 1.0f);
-
-        double screenX = normX * ScreenWidth;
-        double screenY = normY * ScreenHeight;
-
-        return (screenX, screenY);
+        return mapper.MapToScreen(x, y, frameWidth, frameHeight);
     }
 }

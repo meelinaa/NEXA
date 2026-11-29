@@ -13,6 +13,22 @@ namespace NEXA.Domain.Gestures.TwoHand;
 public class TwoHandMaximizeDetector
 {
     /// <summary>
+    /// The fingertips count as touching below this share of the palm size.
+    /// </summary>
+    private const double TouchDistance = 0.38;
+
+    /// <summary>
+    /// How far the fingertips must move apart, as a multiple of the touch distance. Otherwise, a slight tremor
+    /// at the edge of the touch distance would be enough.
+    /// </summary>
+    private const double SeparationFactor = 1.5;
+
+    /// <summary>
+    /// The fingertips must move apart within this time after the last touch.
+    /// </summary>
+    private static readonly TimeSpan MaxSeparationTime = TimeSpan.FromMilliseconds(600);
+
+    /// <summary>
     /// Evaluates tracked hands for the window maximize gesture.
     /// </summary>
     /// <param name="hand1">First tracked hand.</param>
@@ -28,59 +44,39 @@ public class TwoHandMaximizeDetector
         Point2f index1 = hand1.SmoothedLandmarks2D[8];
         Point2f index2 = hand2.SmoothedLandmarks2D[8];
 
-        DateTime now = DateTime.Now;
+        double touchDistance = avgPalmSize * TouchDistance;
 
-        double distFingertips = Math.Sqrt(Math.Pow(index1.X - index2.X, 2) + Math.Pow(index1.Y - index2.Y, 2));
-        double touchThreshold = avgPalmSize * 0.38;
-
-        if (!state.IsTouchActive)
+        if (index1.DistanceTo(index2) <= touchDistance)
         {
-            if (distFingertips <= touchThreshold)
-            {
-                state.ConsecutiveTouchFrames++;
-                if (state.ConsecutiveTouchFrames >= 2)
-                {
-                    state.IsTouchActive = true;
-                    state.TouchStartTime = now;
-                    state.TouchAnchorDistance = Math.Abs(index1.X - index2.X);
-                    state.TouchPoint1 = index1;
-                    state.TouchPoint2 = index2;
-                }
-            }
-            else
-            {
-                state.ConsecutiveTouchFrames = 0;
-            }
-        }
-        else
-        {
-            double elapsedTouchSeconds = (now - state.TouchStartTime).TotalSeconds;
-
-            if (elapsedTouchSeconds > 0.8)
-            {
-                ResetTouchState(state);
-            }
-            else
-            {
-                double currentHorizontalDist = Math.Abs(index1.X - index2.X);
-                double initialDist = Math.Max(15.0, state.TouchAnchorDistance);
-                double expansionRatio = currentHorizontalDist / initialDist;
-                double absoluteSeparation = currentHorizontalDist - initialDist;
-
-                if ((expansionRatio >= 1.40 || absoluteSeparation >= avgPalmSize * 0.70) && elapsedTouchSeconds <= 0.60)
-                {
-                    state.LastTriggerTime = now;
-                    state.LastAction = "MAXIMIZE";
-                    state.LastFeedbackTime = now;
-                    state.LastFeedbackCenter = new Point2f((index1.X + index2.X) / 2f, (index1.Y + index2.Y) / 2f);
-
-                    ResetTouchState(state);
-                    return true;
-                }
-            }
+            // The time only starts when the fingertips move apart, so they can touch for any length of time.
+            state.ConsecutiveTouchFrames++;
+            state.IsTouchActive = state.IsTouchActive || state.ConsecutiveTouchFrames >= 2;
+            state.SinceLastTouch.Restart();
+            state.TouchPoint1 = index1;
+            state.TouchPoint2 = index2;
+            return false;
         }
 
-        return false;
+        state.ConsecutiveTouchFrames = 0;
+
+        if (!state.IsTouchActive || !state.SinceLastTouch.IsWithin(MaxSeparationTime))
+        {
+            ResetTouchState(state);
+            return false;
+        }
+
+        if (Math.Abs(index1.X - index2.X) < touchDistance * SeparationFactor)
+        {
+            return false;
+        }
+
+        state.SinceLastTrigger.Restart();
+        state.LastAction = "MAXIMIZE";
+        state.SinceLastFeedback.Restart();
+        state.LastFeedbackCenter = new Point2f((index1.X + index2.X) / 2f, (index1.Y + index2.Y) / 2f);
+
+        ResetTouchState(state);
+        return true;
     }
 
     /// <summary>
@@ -91,7 +87,6 @@ public class TwoHandMaximizeDetector
     {
         state.IsTouchActive = false;
         state.ConsecutiveTouchFrames = 0;
-        state.TouchStartTime = DateTime.MinValue;
-        state.TouchAnchorDistance = 0.0;
+        state.SinceLastTouch.Reset();
     }
 }

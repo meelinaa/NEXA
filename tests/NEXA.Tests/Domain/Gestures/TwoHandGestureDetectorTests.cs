@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Microsoft.Extensions.Time.Testing;
+using NEXA.Tests.Fakes;
 using NEXA.Domain.Gestures.TwoHand;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
@@ -51,7 +53,8 @@ public class TwoHandGestureDetectorTests
     [Fact]
     public void TwoHand_CameraFrameScreenshot_TriggersAfterHold()
     {
-        TwoHandGestureDetector testScreenDetector = new();
+        FakeTimeProvider time = new();
+        TwoHandGestureDetector testScreenDetector = new(time: time);
         Fakes.FakeInputSink inputSink = new();
 
         TrackedHand lHand1 = new() { Gesture = "L" };
@@ -80,11 +83,12 @@ public class TwoHandGestureDetectorTests
         lHand2.SmoothedLandmarks2D[17] = new Point2f(640, 450);
         lHand2.SmoothedLandmarks2D[20] = new Point2f(640, 490);
 
-        testScreenDetector.State.RequiredScreenshotHoldSeconds = 0.01;
         List<TrackedHand> dualLHands = new() { lHand1, lHand2 };
 
         testScreenDetector.Update(dualLHands, inputSink);
-        Thread.Sleep(20);
+        time.Advance(TimeSpan.FromSeconds(1.9));
+        Assert.Null(testScreenDetector.Update(dualLHands, inputSink));
+        time.Advance(TimeSpan.FromSeconds(0.2));
         TwoHandGestureDecision? screenDecision = testScreenDetector.Update(dualLHands, inputSink);
 
         Assert.NotNull(screenDecision);
@@ -124,5 +128,90 @@ public class TwoHandGestureDetectorTests
         Assert.NotNull(playPauseDecision);
         Assert.Equal(TwoHandAction.PlayPause, playPauseDecision.Action);
         Assert.True(testPlayPauseDetector.State.IsMediaPlayPauseInCooldown, "Play/Pause cooldown should engage.");
+    }
+
+    // The fingers count as touching up to 38 px. Only from 57 px are they clearly apart.
+    [Fact]
+    public void Maximize_WhileTheFingersAreNotClearlyApart_DoesNotTrigger()
+    {
+        TwoHandGestureDetector detector = CreateReadyDetector(new FakeTimeProvider(), out FakeInputSink inputSink);
+
+        detector.Update(CreatePointingHands(10), inputSink);
+        detector.Update(CreatePointingHands(10), inputSink);
+
+        Assert.Null(detector.Update(CreatePointingHands(22), inputSink));
+        Assert.Null(detector.Update(CreatePointingHands(38), inputSink));
+        Assert.Null(detector.Update(CreatePointingHands(45), inputSink));
+        Assert.Equal(TwoHandAction.Maximize, detector.Update(CreatePointingHands(58), inputSink)?.Action);
+    }
+
+    [Fact]
+    public void Maximize_AfterALongTouch_StillTriggers()
+    {
+        FakeTimeProvider time = new();
+        TwoHandGestureDetector detector = CreateReadyDetector(time, out FakeInputSink inputSink);
+
+        for (int i = 0; i < 60; i++)
+        {
+            Assert.Null(detector.Update(CreatePointingHands(10), inputSink));
+            time.Advance(TimeSpan.FromMilliseconds(33));
+        }
+
+        TwoHandGestureDecision? decision = detector.Update(CreatePointingHands(200), inputSink);
+
+        Assert.Equal(TwoHandAction.Maximize, decision?.Action);
+    }
+
+    [Fact]
+    public void Maximize_WhenTheFingersMoveApartTooSlowly_DoesNotTrigger()
+    {
+        FakeTimeProvider time = new();
+        TwoHandGestureDetector detector = CreateReadyDetector(time, out FakeInputSink inputSink);
+        detector.Update(CreatePointingHands(10), inputSink);
+        detector.Update(CreatePointingHands(10), inputSink);
+
+        time.Advance(TimeSpan.FromMilliseconds(700));
+
+        Assert.Null(detector.Update(CreatePointingHands(200), inputSink));
+    }
+
+    [Fact]
+    public void Suspend_DiscardsTheTouch()
+    {
+        TwoHandGestureDetector detector = CreateReadyDetector(new FakeTimeProvider(), out FakeInputSink inputSink);
+        detector.Update(CreatePointingHands(10), inputSink);
+        detector.Update(CreatePointingHands(10), inputSink);
+        Assert.True(detector.State.IsTouchActive);
+
+        detector.Suspend();
+
+        Assert.False(detector.State.IsTouchActive);
+        Assert.True(detector.State.IsWindowActive);
+        Assert.Null(detector.Update(CreatePointingHands(200), inputSink));
+    }
+
+    private static TwoHandGestureDetector CreateReadyDetector(FakeTimeProvider time, out FakeInputSink inputSink)
+    {
+        inputSink = new FakeInputSink { LastFocusedHwnd = new IntPtr(12345) };
+        TwoHandGestureDetector detector = new(time: time);
+        detector.NotifyFistReleased();
+        return detector;
+    }
+
+    /// <summary>
+    /// Creates two hands with a palm size of 100 px and the given distance between the index fingertips.
+    /// </summary>
+    private static List<TrackedHand> CreatePointingHands(float fingerDistance)
+    {
+        return [CreatePointingHand(500, 600), CreatePointingHand(800, 600 + fingerDistance)];
+    }
+
+    private static TrackedHand CreatePointingHand(float wristX, float fingertipX)
+    {
+        TrackedHand hand = new() { Gesture = "Pointing" };
+        hand.SmoothedLandmarks2D[0] = new Point2f(wristX, 500);
+        hand.SmoothedLandmarks2D[9] = new Point2f(wristX, 400);
+        hand.SmoothedLandmarks2D[8] = new Point2f(fingertipX, 300);
+        return hand;
     }
 }

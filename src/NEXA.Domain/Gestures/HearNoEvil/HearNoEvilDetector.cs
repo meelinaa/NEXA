@@ -16,17 +16,30 @@ namespace NEXA.Domain.Gestures.HearNoEvil;
 /// <list type="number">
 /// <item><description>Requires two distinct hands held beside both sides of the head at ear/temple height (palms facing forward).</description></item>
 /// <item><description>Evaluates Euclidean proximity across fingertips, MCP knuckles, palm centers, and wrists for both ears simultaneously.</description></item>
-/// <item><description>Requires continuous dual-hand hold inside ear proximity for &ge; 0.35s.</description></item>
-/// <item><description>Enforces a 1.5s refractory cooldown after triggering to eliminate toggle flicker.</description></item>
+/// <item><description>Needs a visible face. If the hands cover the face, the last ear positions are used for a short time.</description></item>
+/// <item><description>Requires continuous dual-hand hold inside ear proximity for &ge; 2.0s.</description></item>
+/// <item><description>Enforces a 5.0s refractory cooldown after triggering to eliminate toggle flicker.</description></item>
 /// </list>
 /// </para>
 /// </summary>
 public class HearNoEvilDetector
 {
     /// <summary>
+    /// The longest time without a visible face after which a new hold can still start.
+    /// </summary>
+    public static readonly TimeSpan MaxFaceAge = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// The longest interruption after which a hold continues.
+    /// </summary>
+    private static readonly TimeSpan MaxGap = TimeSpan.FromMilliseconds(350);
+
+    private float _earRadius;
+
+    /// <summary>
     /// Gets the internal state machine tracking hold timers, proximity, and cooldowns.
     /// </summary>
-    public HearNoEvilState State { get; } = new();
+    public HearNoEvilState State { get; }
 
     /// <summary>
     /// Gets or sets a value indicating whether "Hear No Evil" gesture detection is enabled.
@@ -36,10 +49,10 @@ public class HearNoEvilDetector
     /// <summary>
     /// Initializes a new instance of the <see cref="HearNoEvilDetector"/> class.
     /// </summary>
-    public HearNoEvilDetector()
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
+    public HearNoEvilDetector(TimeProvider? time = null)
     {
-        State.RequiredHoldSeconds = 2.0;
-        State.CooldownSeconds = 5.0;
+        State = new HearNoEvilState(time ?? TimeProvider.System);
     }
 
     /// <summary>
@@ -50,13 +63,23 @@ public class HearNoEvilDetector
     /// <returns><c>true</c> if both hands were held at the ears for 2.0s and speaker sound mute should be toggled; otherwise, <c>false</c>.</returns>
     public bool Update(List<TrackedHand> hands, TrackedFace? face)
     {
-        // Require at least 2 hands present in the scene
-        if (!Enabled || hands == null || hands.Count < 2 || State.InCooldown)
+        if (face != null)
         {
-            if (!State.InCooldown)
-            {
-                State.Reset();
-            }
+            State.LastLeftEar = face.LeftEar;
+            State.LastRightEar = face.RightEar;
+            _earRadius = Math.Max(75f, face.EarRadius > 10f ? face.EarRadius * 1.35f : 85f);
+            State.SinceLastFace.Restart();
+        }
+
+        // The hands can cover the face, so a running hold keeps the last ear positions. Without known
+        // ear positions, two hands anywhere in the image must not change the sound.
+        bool isHolding = State.HoldTimer.IsRunning && State.SinceLastProximity.IsWithin(MaxGap);
+        bool knowsEarPositions = isHolding || State.SinceLastFace.IsWithin(MaxFaceAge);
+
+        // Require at least 2 hands present in the scene
+        if (!Enabled || hands == null || hands.Count < 2 || State.InCooldown || !knowsEarPositions)
+        {
+            State.Reset();
             return false;
         }
 
@@ -80,33 +103,6 @@ public class HearNoEvilDetector
             return false;
         }
 
-        Point2f leftEarTarget;
-        Point2f rightEarTarget;
-        float earRadius;
-
-        if (face != null)
-        {
-            leftEarTarget = face.LeftEar;
-            rightEarTarget = face.RightEar;
-            earRadius = Math.Max(75f, face.EarRadius > 10f ? face.EarRadius * 1.35f : 85f);
-        }
-        else
-        {
-            // Face-independent fallback: If hands are wide apart on left and right sides of the viewport
-            float minX = Math.Min(hand1.PalmCenter.X, hand2.PalmCenter.X);
-            float maxX = Math.Max(hand1.PalmCenter.X, hand2.PalmCenter.X);
-            float avgY = (hand1.PalmCenter.Y + hand2.PalmCenter.Y) / 2f;
-
-            leftEarTarget = new Point2f(minX, avgY);
-            rightEarTarget = new Point2f(maxX, avgY);
-            earRadius = 95f;
-        }
-
-        State.LastLeftEar = leftEarTarget;
-        State.LastRightEar = rightEarTarget;
-
-        DateTime now = DateTime.Now;
-
         // Key joint indices to test: Wrist (0), Thumb Tip (4), Index Tip (8), Middle Tip (12), Ring Tip (16), Pinky Tip (20), Knuckles (5, 9, 17)
         int[] probeIndices = [0, 4, 8, 12, 16, 20, 5, 9, 17];
 
@@ -121,8 +117,8 @@ public class HearNoEvilDetector
                     continue;
                 }
 
-                bool leftCovered = IsHandNearTarget(hands[i], leftEarTarget, earRadius, probeIndices);
-                bool rightCovered = IsHandNearTarget(hands[j], rightEarTarget, earRadius, probeIndices);
+                bool leftCovered = IsHandNearTarget(hands[i], State.LastLeftEar, _earRadius, probeIndices);
+                bool rightCovered = IsHandNearTarget(hands[j], State.LastRightEar, _earRadius, probeIndices);
 
                 if (leftCovered && rightCovered)
                 {
@@ -143,39 +139,26 @@ public class HearNoEvilDetector
             return false;
         }
 
-        // 2. Accumulate continuous hold duration (2.0s requirement)
-        if (!State.IsInProximity || State.LastHoldTime == DateTime.MinValue)
+        // 2. The hands must stay at the ears for the required time without a longer interruption
+        State.SinceLastProximity.Restart();
+        State.IsInProximity = true;
+
+        if (!isHolding)
         {
-            State.IsInProximity = true;
-            State.HoldDurationSeconds = 0;
-            State.LastHoldTime = now;
+            State.HoldTimer.Restart();
             return false;
         }
 
-        double deltaSeconds = (now - State.LastHoldTime).TotalSeconds;
-        State.LastHoldTime = now;
-
-        if (deltaSeconds > 0.35)
+        if (State.HoldDurationSeconds < State.RequiredHoldSeconds)
         {
-            State.HoldDurationSeconds = 0;
             return false;
         }
 
-        State.HoldDurationSeconds += deltaSeconds;
-
-        if (State.HoldDurationSeconds >= State.RequiredHoldSeconds)
-        {
-            State.LastToggleTime = now;
-            State.Reset();
-            return true;
-        }
-
-        return false;
+        State.SinceLastToggle.Restart();
+        State.Reset();
+        return true;
     }
 
-    /// <summary>
-    /// Checks whether any joint landmark or bounding box of the given hand falls within proximity of a target coordinate.
-    /// </summary>
     private static bool IsHandNearTarget(
         TrackedHand hand,
         Point2f target,

@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.TwoHand;
-using NEXA.Infrastructure.Adapters.Output;
 
 namespace NEXA.Presentation.Gestures.TwoHand;
 
@@ -31,11 +30,11 @@ public class TwoHandActionExecutor
     /// <param name="inputSink">The output adapter for OS inputs.</param>
     /// <param name="screenshotSink">The output adapter for desktop screen capture.</param>
     public TwoHandActionExecutor(
-        IInputSink? inputSink = null,
-        IScreenshotSink? screenshotSink = null)
+        IInputSink inputSink,
+        IScreenshotSink screenshotSink)
     {
-        _inputSink = inputSink ?? new Win32InputSink();
-        _screenshotSink = screenshotSink ?? new Win32ScreenshotSink();
+        _inputSink = inputSink;
+        _screenshotSink = screenshotSink;
     }
 
     /// <summary>

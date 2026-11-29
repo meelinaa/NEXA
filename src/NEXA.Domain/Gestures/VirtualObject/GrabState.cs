@@ -1,5 +1,5 @@
 using OpenCvSharp;
-using System.Diagnostics;
+using NEXA.Domain.Timing;
 
 namespace NEXA.Domain.Gestures.VirtualObject;
 
@@ -23,7 +23,8 @@ namespace NEXA.Domain.Gestures.VirtualObject;
 /// <b>Consequence:</b> Gives the user intentional control over when an object is grabbed and where it is moved.
 /// </para>
 /// </summary>
-public class GrabState
+/// <param name="time">The source of the time.</param>
+public class GrabState(TimeProvider time)
 {
     /// <summary>
     /// Gets or sets a value indicating whether the virtual object is actively locked and being dragged by the hand.
@@ -53,5 +54,5 @@ public class GrabState
     /// <summary>
     /// High-precision stopwatch measuring continuous fist duration.
     /// </summary>
-    public readonly Stopwatch FistTimer = new();
+    public GestureTimer FistTimer { get; } = new(time);
 }

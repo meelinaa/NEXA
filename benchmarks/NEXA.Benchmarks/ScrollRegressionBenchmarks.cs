@@ -14,28 +14,28 @@ namespace NEXA.Benchmarks;
 [RankColumn]
 public class ScrollRegressionBenchmarks
 {
-    private Queue<(double Y, DateTime Time)> _history5 = null!;
-    private Queue<(double Y, DateTime Time)> _history10 = null!;
-    private Queue<(double Y, DateTime Time)> _history20 = null!;
-    private DateTime _referenceTime;
+    private Queue<(double Y, TimeSpan Time)> _history5 = null!;
+    private Queue<(double Y, TimeSpan Time)> _history10 = null!;
+    private Queue<(double Y, TimeSpan Time)> _history20 = null!;
+    private TimeSpan _referenceTime;
 
     [GlobalSetup]
     public void Setup()
     {
-        _referenceTime = DateTime.UtcNow;
+        _referenceTime = TimeSpan.FromHours(1);
         _history5 = CreateHistory(5, _referenceTime);
         _history10 = CreateHistory(10, _referenceTime);
         _history20 = CreateHistory(20, _referenceTime);
     }
 
-    private static Queue<(double Y, DateTime Time)> CreateHistory(int count, DateTime refTime)
+    private static Queue<(double Y, TimeSpan Time)> CreateHistory(int count, TimeSpan refTime)
     {
-        Queue<(double Y, DateTime Time)> q = new();
+        Queue<(double Y, TimeSpan Time)> q = new();
         for (int i = 0; i < count; i++)
         {
             double tMs = i * 16.6;
             double y = 100.0 + i * 2.5; // Slope = 2.5 / 16.6 = 0.1506 px/ms
-            q.Enqueue((y, refTime.AddMilliseconds(tMs)));
+            q.Enqueue((y, refTime + TimeSpan.FromMilliseconds(tMs)));
         }
         return q;
     }

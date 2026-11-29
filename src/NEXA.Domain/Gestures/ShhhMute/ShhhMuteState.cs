@@ -1,5 +1,5 @@
 using System;
-using System.Diagnostics;
+using NEXA.Domain.Timing;
 using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.ShhhMute;
@@ -10,7 +10,8 @@ namespace NEXA.Domain.Gestures.ShhhMute;
 /// <b>What it is:</b> State machine model for <see cref="ShhhMuteDetector"/>.
 /// </para>
 /// </summary>
-public class ShhhMuteState
+/// <param name="time">The source of the time.</param>
+public class ShhhMuteState(TimeProvider time)
 {
     /// <summary>
     /// Indicates whether the Index finger is currently inside the mouth target zone in the correct upright posture.
@@ -18,9 +19,9 @@ public class ShhhMuteState
     public bool IsInProximity { get; internal set; } = false;
 
     /// <summary>
-    /// High-precision stopwatch tracking how long the finger has been continuously held in front of the mouth.
+    /// Measures how long the fingers have been held in front of the mouth without interruption.
     /// </summary>
-    public Stopwatch HoldTimer { get; } = new();
+    public GestureTimer HoldTimer { get; } = new(time);
 
     /// <summary>
     /// Required hold duration in seconds (2.0s confirmation hold) to toggle mute.
@@ -38,9 +39,9 @@ public class ShhhMuteState
     public double CurrentDistanceToMouth { get; internal set; } = double.MaxValue;
 
     /// <summary>
-    /// Dedicated stopwatch enforcing a 5.0-second post-mute toggle cooldown.
+    /// Measures the time since the last mute toggle, for the 5.0-second cooldown and the AR feedback.
     /// </summary>
-    public Stopwatch CooldownTimer { get; } = new();
+    public GestureTimer SinceLastToggle { get; } = new(time);
 
     /// <summary>
     /// Enforced cooldown duration in seconds (5.0s).
@@ -50,12 +51,7 @@ public class ShhhMuteState
     /// <summary>
     /// Indicates whether the detector is in refractory cooldown (5.0s).
     /// </summary>
-    public bool InCooldown => CooldownTimer.IsRunning && CooldownTimer.Elapsed.TotalSeconds < CooldownSeconds;
-
-    /// <summary>
-    /// Timestamp of the last mute toggle event.
-    /// </summary>
-    public DateTime LastToggleTime { get; internal set; } = DateTime.MinValue;
+    public bool InCooldown => SinceLastToggle.IsWithin(TimeSpan.FromSeconds(CooldownSeconds));
 
     /// <summary>
     /// Current system mute state (<c>true</c> = Muted, <c>false</c> = Unmuted).

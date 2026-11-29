@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.HearNoEvil;
+using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
@@ -15,8 +16,11 @@ namespace NEXA.Presentation.Gestures.HearNoEvil;
 /// <b>What it is:</b> Application service linking spatial face/hand ear-proximity detection to Windows master speaker sound muting.
 /// </para>
 /// </summary>
-public class HearNoEvilController : IHudStatusProvider, IFrameProcessor
+public class HearNoEvilController : IHudStatusProvider, IGestureController
 {
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
+
+    private readonly GestureTimer _sinceRefresh;
     private readonly IAudioSink _audioSink;
     private readonly HearNoEvilRenderer _renderer;
 
@@ -39,21 +43,33 @@ public class HearNoEvilController : IHudStatusProvider, IFrameProcessor
         set => Detector.Enabled = value;
     }
 
+    /// <inheritdoc/>
+    public string Name => "HearNoEvil";
+
+    /// <inheritdoc/>
+    public GesturePriority Priority => GesturePriority.TwoHands;
+
+    /// <inheritdoc/>
+    public bool IsEngaged => State.IsInProximity;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="HearNoEvilController"/> class.
     /// </summary>
     /// <param name="audioSink">The audio hardware output port.</param>
     /// <param name="detector">Optional custom detector instance.</param>
     /// <param name="renderer">Optional custom renderer instance.</param>
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
     public HearNoEvilController(
         IAudioSink audioSink,
         HearNoEvilDetector? detector = null,
-        HearNoEvilRenderer? renderer = null)
+        HearNoEvilRenderer? renderer = null,
+        TimeProvider? time = null)
     {
-        _audioSink = audioSink ?? throw new ArgumentNullException(nameof(audioSink));
-        Detector = detector ?? new HearNoEvilDetector();
+        _audioSink = audioSink;
+        Detector = detector ?? new HearNoEvilDetector(time);
         _renderer = renderer ?? new HearNoEvilRenderer();
-        State.IsSpeakerMuted = _audioSink.IsMuted();
+        _sinceRefresh = new GestureTimer(time ?? TimeProvider.System);
+        RefreshMuteState();
     }
 
     /// <summary>
@@ -68,28 +84,21 @@ public class HearNoEvilController : IHudStatusProvider, IFrameProcessor
             // Toggle Windows Master Speaker Volume Mute
             _audioSink.ToggleMute();
             State.IsSpeakerMuted = _audioSink.IsMuted();
-            State.LastToggleTime = DateTime.Now;
         }
     }
 
+    /// <inheritdoc/>
     public void Process(FrameContext context)
     {
-        if (context.Arbitrator != null && !context.Arbitrator.CanExecute("HearNoEvil"))
-        {
-            State.Reset();
-            return;
-        }
-
         Update(context.TrackedHands, context.PrimaryFace);
+        RefreshMuteState();
+    }
 
-        if (State.IsInProximity || State.HoldDurationSeconds > 0)
-        {
-            context.Arbitrator?.TryAcquire("HearNoEvil");
-        }
-        else
-        {
-            context.Arbitrator?.Release("HearNoEvil");
-        }
+    /// <inheritdoc/>
+    public void Suspend()
+    {
+        State.Reset();
+        RefreshMuteState();
     }
 
     /// <summary>
@@ -131,5 +140,16 @@ public class HearNoEvilController : IHudStatusProvider, IFrameProcessor
         if (State.IsSpeakerMuted) return new Scalar(0, 0, 255);
         return new Scalar(0, 255, 120);
     }
-}
 
+    // The sound can also be changed outside of NEXA, so the state is read again from time to time.
+    private void RefreshMuteState()
+    {
+        if (_sinceRefresh.IsWithin(RefreshInterval))
+        {
+            return;
+        }
+
+        State.IsSpeakerMuted = _audioSink.IsMuted();
+        _sinceRefresh.Restart();
+    }
+}

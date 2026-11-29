@@ -5,7 +5,6 @@ using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
-using NEXA.Infrastructure.Adapters.Output;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.WindowGrab;
@@ -16,7 +15,7 @@ namespace NEXA.Presentation.Gestures.WindowGrab;
 /// <b>What it is:</b> The controller responsible for moving, resizing, and docking physical Windows desktop applications via hand gestures.
 /// </para>
 /// </summary>
-public class WindowGrabController : IHudStatusProvider, IFrameProcessor
+public class WindowGrabController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
     private readonly int _screenWidth;
@@ -51,6 +50,15 @@ public class WindowGrabController : IHudStatusProvider, IFrameProcessor
         set => Detector.Enabled = value;
     }
 
+    /// <inheritdoc/>
+    public string Name => "WindowGrab";
+
+    /// <inheritdoc/>
+    public GesturePriority Priority => State.IsGrabbed ? GesturePriority.Exclusive : GesturePriority.OneHand;
+
+    /// <inheritdoc/>
+    public bool IsEngaged => State.IsGrabbed;
+
     /// <summary>
     /// Gets the internal window grab state machine.
     /// </summary>
@@ -64,17 +72,17 @@ public class WindowGrabController : IHudStatusProvider, IFrameProcessor
     /// <summary>
     /// Initializes a new instance of the <see cref="WindowGrabController"/> class.
     /// </summary>
-    /// <param name="inputSink">The output adapter for OS inputs (defaults to <see cref="Win32InputSink"/> if null).</param>
+    /// <param name="inputSink">The output adapter for OS inputs.</param>
     /// <param name="detector">Optional custom detector instance.</param>
     /// <param name="resizeCoordinator">Optional custom resize coordinator.</param>
     /// <param name="renderer">Optional custom renderer instance.</param>
     public WindowGrabController(
-        IInputSink? inputSink = null,
+        IInputSink inputSink,
         WindowGrabDetector? detector = null,
         WindowResizeCoordinator? resizeCoordinator = null,
         WindowGrabRenderer? renderer = null)
     {
-        _inputSink = inputSink ?? new Win32InputSink();
+        _inputSink = inputSink;
         (_screenWidth, _screenHeight) = _inputSink.GetScreenResolution();
         Detector = detector ?? new WindowGrabDetector(_screenWidth, _screenHeight);
         _resizeCoordinator = resizeCoordinator ?? new WindowResizeCoordinator(_screenWidth, _screenHeight);
@@ -128,61 +136,42 @@ public class WindowGrabController : IHudStatusProvider, IFrameProcessor
                 _inputSink.LastFocusedTitle = State.CachedWindowTitle;
             }
 
-            // 1. Process secondary hand pinch-zoom resizing
-            _resizeCoordinator.ProcessResize(State, secondaryHand, ref targetX, ref targetY);
-
-            // 2. Dispatch window position and dimensions to the operating system
-            if (State.IsSnapped)
-            {
-                _inputSink.SetWindowRect(hwnd, State.SnapBounds.X, State.SnapBounds.Y, State.SnapBounds.Width, State.SnapBounds.Height);
-            }
-            else
-            {
-                int currentW = State.InitialWindowBounds.Width > 0 ? State.InitialWindowBounds.Width : _screenWidth / 2;
-                int currentH = State.InitialWindowBounds.Height > 0 ? State.InitialWindowBounds.Height : _screenHeight / 2;
-
-                _inputSink.SetWindowRect(hwnd, targetX, targetY, currentW, currentH);
-            }
+            // Docking, the size set by the second hand and the dragged position result in the new window area
+            Rect bounds = _resizeCoordinator.Update(State, secondaryHand, targetX, targetY);
+            State.CurrentBounds = bounds;
+            _inputSink.SetWindowRect(hwnd, bounds.X, bounds.Y, bounds.Width, bounds.Height);
 
             _wasGrabbedLastFrame = true;
         }
         else
         {
-            _resizeCoordinator.Reset();
-
-            if (_wasGrabbedLastFrame)
-            {
-                OnFistReleased?.Invoke();
-                _wasGrabbedLastFrame = false;
-            }
-            _lastForegroundHwnd = IntPtr.Zero;
+            EndGrab();
         }
     }
 
+    private void EndGrab()
+    {
+        _resizeCoordinator.Reset();
+        _lastForegroundHwnd = IntPtr.Zero;
+
+        if (_wasGrabbedLastFrame)
+        {
+            _wasGrabbedLastFrame = false;
+            OnFistReleased?.Invoke();
+        }
+    }
+
+    /// <inheritdoc/>
     public void Process(FrameContext context)
     {
-        if (context.Arbitrator != null && !context.Arbitrator.CanExecute("WindowGrab"))
-        {
-            if (_wasGrabbedLastFrame)
-            {
-                _resizeCoordinator.Reset();
-                OnFistReleased?.Invoke();
-                _wasGrabbedLastFrame = false;
-                _lastForegroundHwnd = IntPtr.Zero;
-            }
-            return;
-        }
-
         Update(context.TrackedHands, context.FrameWidth, context.FrameHeight);
+    }
 
-        if (State.IsGrabbed || ResizeState.IsActive)
-        {
-            context.Arbitrator?.TryAcquire("WindowGrab");
-        }
-        else
-        {
-            context.Arbitrator?.Release("WindowGrab");
-        }
+    /// <inheritdoc/>
+    public void Suspend()
+    {
+        Detector.Reset();
+        EndGrab();
     }
 
     /// <summary>

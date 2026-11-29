@@ -12,9 +12,18 @@ namespace NEXA.Domain.Gestures.VirtualObject;
 public class VirtualObjectGrabEngine
 {
     /// <summary>
+    /// Initializes a new instance of the <see cref="VirtualObjectGrabEngine"/> class.
+    /// </summary>
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
+    public VirtualObjectGrabEngine(TimeProvider? time = null)
+    {
+        State = new GrabState(time ?? TimeProvider.System);
+    }
+
+    /// <summary>
     /// Gets the internal grab state machine.
     /// </summary>
-    public GrabState State { get; } = new();
+    public GrabState State { get; }
 
     /// <summary>
     /// Evaluates fist posture and updates the position of the target virtual object.

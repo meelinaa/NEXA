@@ -1,7 +1,7 @@
 namespace NEXA.Domain.Abstractions;
 
 /// <summary>
-/// Domain contract enforcing global gesture mutual exclusion across all frame processors.
+/// Domain contract enforcing global gesture mutual exclusion across all gestures.
 /// Ensures that when one gesture interaction is active (e.g. window grab/resize, volume dial, screenshot framing),
 /// all competing gestures are suppressed.
 /// </summary>
@@ -13,20 +13,21 @@ public interface IGestureArbitrator
     string? ActiveGesture { get; }
 
     /// <summary>
-    /// Checks whether the specified gesture can proceed with evaluation or execution.
-    /// Returns <c>true</c> if no other gesture is active, or if the caller already owns the active lock.
+    /// Checks whether the specified gesture may run. This is the case if no gesture is active, if the gesture
+    /// is already active itself, or if it has a higher priority than the active gesture.
     /// </summary>
     /// <param name="gestureName">The unique identifier of the gesture.</param>
+    /// <param name="priority">The current priority of the gesture.</param>
     /// <returns><c>true</c> if allowed; otherwise, <c>false</c>.</returns>
-    bool CanExecute(string gestureName);
+    bool CanExecute(string gestureName, GesturePriority priority = GesturePriority.OneHand);
 
     /// <summary>
-    /// Attempts to acquire or maintain exclusive execution rights for the specified gesture.
+    /// Makes the specified gesture the active one if it may run (see <see cref="CanExecute"/>).
     /// </summary>
     /// <param name="gestureName">The unique identifier of the gesture.</param>
-    /// <param name="highPriority">If true, allows overriding non-modal locks (e.g. mouse pointing taking top priority).</param>
-    /// <returns><c>true</c> if successfully acquired or maintained; otherwise, <c>false</c>.</returns>
-    bool TryAcquire(string gestureName, bool highPriority = false);
+    /// <param name="priority">The current priority of the gesture.</param>
+    /// <returns><c>true</c> if the gesture is now active; otherwise, <c>false</c>.</returns>
+    bool TryAcquire(string gestureName, GesturePriority priority = GesturePriority.OneHand);
 
     /// <summary>
     /// Releases the active gesture lock if it is currently owned by the specified gesture.

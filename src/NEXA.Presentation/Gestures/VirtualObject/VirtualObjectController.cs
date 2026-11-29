@@ -13,7 +13,7 @@ namespace NEXA.Presentation.Gestures.VirtualObject;
 /// <b>What it is:</b> An augmented-reality spatial interaction coordinator managing dragging, zooming, and viewport rendering.
 /// </para>
 /// </summary>
-public class VirtualObjectController : IHudStatusProvider, IFrameProcessor
+public class VirtualObjectController : IHudStatusProvider, IGestureController
 {
     private readonly VirtualObjectGrabEngine _grabEngine;
     private readonly WindowResizeDetector _resizeDetector;
@@ -28,6 +28,20 @@ public class VirtualObjectController : IHudStatusProvider, IFrameProcessor
     /// The window resize detector used for stepless continuous scaling.
     /// </summary>
     public WindowResizeDetector ResizeDetector => _resizeDetector;
+
+    /// <inheritdoc/>
+    public string Name => "VirtualObject";
+
+    /// <inheritdoc/>
+    public bool Enabled { get; set; } = true;
+
+    /// <inheritdoc/>
+    public GesturePriority Priority => GesturePriority.OneHand;
+
+    /// <summary>
+    /// Always <c>false</c>. The object is only a demonstration and must never block a real gesture.
+    /// </summary>
+    public bool IsEngaged => false;
 
     /// <summary>
     /// Gets the current scale multiplier of the virtual test object.
@@ -93,23 +107,17 @@ public class VirtualObjectController : IHudStatusProvider, IFrameProcessor
         }
     }
 
+    /// <inheritdoc/>
     public void Process(FrameContext context)
     {
-        if (context.Arbitrator != null && !context.Arbitrator.CanExecute("VirtualObject"))
-        {
-            return;
-        }
-
         Update(context.PrimaryHand, context.FrameWidth, context.FrameHeight);
+    }
 
-        if (GrabState.Active || _resizeDetector.State.IsActive)
-        {
-            context.Arbitrator?.TryAcquire("VirtualObject");
-        }
-        else
-        {
-            context.Arbitrator?.Release("VirtualObject");
-        }
+    /// <inheritdoc/>
+    public void Suspend()
+    {
+        _grabEngine.Reset();
+        _resizeDetector.Reset();
     }
 
     /// <summary>

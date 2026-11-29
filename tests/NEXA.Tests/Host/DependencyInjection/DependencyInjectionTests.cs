@@ -86,8 +86,8 @@ public class DependencyInjectionTests
         HearNoEvilController hearNoEvilController = provider.GetRequiredService<HearNoEvilController>();
         Assert.NotNull(hearNoEvilController);
 
-        VirtualObjectController virtualObject = provider.GetRequiredService<VirtualObjectController>();
-        Assert.NotNull(virtualObject);
+        Assert.Null(provider.GetService<VirtualObjectController>());
+        Assert.Null(provider.GetRequiredService<NexaControllerBundle>().VirtualObject);
 
         // 4. Verify Frame Sources & Engine
         SwitchableFrameSource switchableSource = provider.GetRequiredService<SwitchableFrameSource>();
@@ -119,11 +119,53 @@ public class DependencyInjectionTests
         });
     }
 
+    [Fact]
+    public void WithDemoOption_TheTestObjectIsShown()
+    {
+        using ServiceProvider provider = BuildProviderWithFakes(showDemoObject: true);
+
+        Assert.NotNull(provider.GetRequiredService<NexaControllerBundle>().VirtualObject);
+    }
+
+    // With a shared detector, changing the size of the test object also affected the window.
+    [Fact]
+    public void WindowAndTestObject_HaveSeparateResizeDetectors()
+    {
+        using ServiceProvider provider = BuildProviderWithFakes(showDemoObject: true);
+        NexaControllerBundle bundle = provider.GetRequiredService<NexaControllerBundle>();
+
+        Assert.NotSame(bundle.WindowGrab.ResizeDetector, bundle.VirtualObject!.ResizeDetector);
+    }
+
+    [Fact]
+    public void Settings_ReachTheDetectors()
+    {
+        NexaConfiguration configuration = new();
+        configuration.Gestures.DwellClickMilliseconds = 1234;
+        configuration.Gestures.DwellRadiusPixels = 55f;
+        configuration.Gestures.ResizeDeadzonePercent = 0.1;
+        configuration.Gestures.UndoRotationThresholdDegrees = 60.0;
+        configuration.Gestures.ScreenComfortMarginPercent = 0.25f;
+
+        using ServiceProvider provider = BuildProviderWithFakes(configuration);
+        NexaControllerBundle bundle = provider.GetRequiredService<NexaControllerBundle>();
+
+        Assert.Equal(1.234, bundle.Mouse.DwellState.RequiredDwellSeconds, 6);
+        Assert.Equal(55.0, bundle.Mouse.DwellState.DwellRadiusPx);
+        Assert.Equal(0.1, bundle.WindowGrab.ResizeDetector.Deadzone);
+        Assert.Equal(60.0, bundle.CircleUndo.Detector.TriggerAngleThresholdDeg);
+
+        // With a margin of 25%, 320 of 1280 pixels are already the left edge of the screen.
+        Assert.Equal(0.0, bundle.Mouse.Detector.MapToScreen(320, 360, 1280, 720).screenX, 3);
+        Assert.Equal(0.0, bundle.WindowGrab.Detector.MapToScreen(320, 360, 1280, 720).screenX, 3);
+        Assert.True(bundle.Mouse.Detector.MapToScreen(330, 360, 1280, 720).screenX > 0);
+    }
+
     // The fakes replace the adapters that would access the sound devices, the mouse and the screen.
-    private static ServiceProvider BuildProviderWithFakes()
+    private static ServiceProvider BuildProviderWithFakes(NexaConfiguration? configuration = null, bool showDemoObject = false)
     {
         ServiceCollection services = new();
-        services.AddNexaServices(new NexaConfiguration());
+        services.AddNexaServices(configuration ?? new NexaConfiguration(), showDemoObject);
         services.AddSingleton<IInputSink, FakeInputSink>();
         services.AddSingleton<IAudioSink, FakeAudioSink>();
         services.AddSingleton<IScreenshotSink, FakeScreenshotSink>();

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.CircleUndo;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
@@ -13,7 +14,8 @@ public class CircleUndoDetectorTests
     [Fact]
     public void PeaceSign_WristTwistLeftAndRight_TriggersUndoAndRedo()
     {
-        CircleUndoDetector testUndoDetector = new();
+        FakeTimeProvider time = new();
+        CircleUndoDetector testUndoDetector = new(time);
 
         TrackedHand peaceHand = new() { Gesture = "Peace" };
         peaceHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
@@ -36,7 +38,7 @@ public class CircleUndoDetectorTests
         Assert.Equal(CircleUndoAction.Undo, undoAction);
 
         // Twist Right (Redo)
-        testUndoDetector.State.CooldownTimer.Reset();
+        time.Advance(TimeSpan.FromSeconds(1.1));
         testUndoDetector.Update(peaceHand);
         peaceHand.SmoothedLandmarks2D[8] = new Point2f(610, 380);
         peaceHand.SmoothedLandmarks2D[12] = new Point2f(630, 380);

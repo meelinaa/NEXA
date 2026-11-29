@@ -10,6 +10,7 @@ public class GestureArbitrator : IGestureArbitrator
 {
     private readonly object _lock = new();
     private string? _activeGesture;
+    private GesturePriority _activePriority;
 
     /// <inheritdoc/>
     public string? ActiveGesture
@@ -24,61 +25,36 @@ public class GestureArbitrator : IGestureArbitrator
     }
 
     /// <inheritdoc/>
-    public bool CanExecute(string gestureName)
+    public bool CanExecute(string gestureName, GesturePriority priority = GesturePriority.OneHand)
     {
-        if (string.IsNullOrEmpty(gestureName))
-        {
-            return false;
-        }
-
         lock (_lock)
         {
-            return _activeGesture == null || string.Equals(_activeGesture, gestureName, StringComparison.OrdinalIgnoreCase);
+            return IsAllowed(gestureName, priority);
         }
     }
 
     /// <inheritdoc/>
-    public bool TryAcquire(string gestureName, bool highPriority = false)
+    public bool TryAcquire(string gestureName, GesturePriority priority = GesturePriority.OneHand)
     {
-        if (string.IsNullOrEmpty(gestureName))
-        {
-            return false;
-        }
-
         lock (_lock)
         {
-            if (_activeGesture == null || string.Equals(_activeGesture, gestureName, StringComparison.OrdinalIgnoreCase))
+            if (!IsAllowed(gestureName, priority))
             {
-                _activeGesture = gestureName;
-                return true;
+                return false;
             }
 
-            // High priority (e.g. Mouse Pointing) can take over non-modal background gesture locks
-            if (highPriority && !IsModalGesture(_activeGesture))
-            {
-                _activeGesture = gestureName;
-                return true;
-            }
-
-            return false;
+            _activeGesture = gestureName;
+            _activePriority = priority;
+            return true;
         }
     }
-
-    private static bool IsModalGesture(string gesture) =>
-        string.Equals(gesture, "WindowGrab", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(gesture, "TwoHand", StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc/>
     public void Release(string gestureName)
     {
-        if (string.IsNullOrEmpty(gestureName))
-        {
-            return;
-        }
-
         lock (_lock)
         {
-            if (string.Equals(_activeGesture, gestureName, StringComparison.OrdinalIgnoreCase))
+            if (IsActive(gestureName))
             {
                 _activeGesture = null;
             }
@@ -92,5 +68,20 @@ public class GestureArbitrator : IGestureArbitrator
         {
             _activeGesture = null;
         }
+    }
+
+    private bool IsAllowed(string gestureName, GesturePriority priority)
+    {
+        if (string.IsNullOrEmpty(gestureName))
+        {
+            return false;
+        }
+
+        return _activeGesture == null || IsActive(gestureName) || priority > _activePriority;
+    }
+
+    private bool IsActive(string gestureName)
+    {
+        return _activeGesture != null && string.Equals(_activeGesture, gestureName, StringComparison.OrdinalIgnoreCase);
     }
 }

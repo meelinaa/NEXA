@@ -15,6 +15,8 @@ namespace NEXA.Presentation.Gestures.Lock;
 /// </summary>
 public class LockSequenceRenderer
 {
+    private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(1200);
+
     /// <summary>
     /// Renders visual sequence milestones and countdown progress bars onto the camera frame.
     /// </summary>
@@ -23,8 +25,6 @@ public class LockSequenceRenderer
     /// <param name="state">The lock sequence state container.</param>
     public void Render(Mat frame, List<TrackedHand>? hands, LockSequenceState state)
     {
-        DateTime now = DateTime.Now;
-
         // 1. Render Active Sequence 4-Step Badge
         if (state.CurrentStep != LockSequenceStep.Idle && hands != null && hands.Count >= 2)
         {
@@ -84,10 +84,8 @@ public class LockSequenceRenderer
         }
 
         // 2. Lock Triggered Alert Animation
-        double elapsedLock = (now - state.LastLockTriggerTime).TotalMilliseconds;
-        if (elapsedLock < 1200)
+        if (state.SinceLastLock.TryGetProgress(FeedbackDuration, out float progress))
         {
-            float progress = (float)(elapsedLock / 1200.0);
             int animRadius = (int)(25 + progress * 60);
             Point center = new((int)state.LastHandPos.X, (int)state.LastHandPos.Y);
 

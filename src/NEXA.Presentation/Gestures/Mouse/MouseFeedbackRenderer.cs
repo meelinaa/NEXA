@@ -13,6 +13,8 @@ namespace NEXA.Presentation.Gestures.Mouse;
 /// </summary>
 public class MouseFeedbackRenderer
 {
+    private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(400);
+
     /// <summary>
     /// Renders visual feedback (radial charging arc and click ripple flash) onto the camera frame.
     /// </summary>
@@ -55,10 +57,8 @@ public class MouseFeedbackRenderer
         }
 
         // 2. Click Animation (Expanding ripple flash on dispatch)
-        double elapsedSinceClick = (DateTime.Now - dwellState.LastClickTime).TotalMilliseconds;
-        if (elapsedSinceClick < 400)
+        if (dwellState.SinceLastClick.TryGetProgress(FeedbackDuration, out float rippleProgress))
         {
-            float rippleProgress = (float)(elapsedSinceClick / 400.0);
             int rippleRadius = (int)(12 + rippleProgress * 40);
             Point clickPt = new((int)Math.Round(lastClickPosition.X), (int)Math.Round(lastClickPosition.Y));
 

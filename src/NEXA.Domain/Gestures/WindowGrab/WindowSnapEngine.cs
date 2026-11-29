@@ -90,28 +90,24 @@ public class WindowSnapEngine
             if (isNearTop && isNearLeft)
             {
                 state.ActiveSnap = WindowSnapType.TopLeftCorner;
-                state.PreSnapBounds = state.InitialWindowBounds;
                 state.SnapBounds = new Rect(0, 0, ScreenWidth / 2, ScreenHeight / 2);
                 state.SnapLockTimer.Restart();
             }
             else if (isNearTop && isNearRight)
             {
                 state.ActiveSnap = WindowSnapType.TopRightCorner;
-                state.PreSnapBounds = state.InitialWindowBounds;
                 state.SnapBounds = new Rect(ScreenWidth / 2, 0, ScreenWidth / 2, ScreenHeight / 2);
                 state.SnapLockTimer.Restart();
             }
             else if (isNearBottom && isNearLeft)
             {
                 state.ActiveSnap = WindowSnapType.BottomLeftCorner;
-                state.PreSnapBounds = state.InitialWindowBounds;
                 state.SnapBounds = new Rect(0, ScreenHeight / 2, ScreenWidth / 2, ScreenHeight / 2);
                 state.SnapLockTimer.Restart();
             }
             else if (isNearBottom && isNearRight)
             {
                 state.ActiveSnap = WindowSnapType.BottomRightCorner;
-                state.PreSnapBounds = state.InitialWindowBounds;
                 state.SnapBounds = new Rect(ScreenWidth / 2, ScreenHeight / 2, ScreenWidth / 2, ScreenHeight / 2);
                 state.SnapLockTimer.Restart();
             }
@@ -119,14 +115,12 @@ public class WindowSnapEngine
             else if (isNearLeft)
             {
                 state.ActiveSnap = WindowSnapType.LeftHalf;
-                state.PreSnapBounds = state.InitialWindowBounds;
                 state.SnapBounds = new Rect(0, 0, ScreenWidth / 2, ScreenHeight);
                 state.SnapLockTimer.Restart();
             }
             else if (isNearRight)
             {
                 state.ActiveSnap = WindowSnapType.RightHalf;
-                state.PreSnapBounds = state.InitialWindowBounds;
                 state.SnapBounds = new Rect(ScreenWidth / 2, 0, ScreenWidth / 2, ScreenHeight);
                 state.SnapLockTimer.Restart();
             }
@@ -134,14 +128,12 @@ public class WindowSnapEngine
             else if (isNearTop)
             {
                 state.ActiveSnap = WindowSnapType.TopHalf;
-                state.PreSnapBounds = state.InitialWindowBounds;
                 state.SnapBounds = new Rect(0, 0, ScreenWidth, ScreenHeight / 2);
                 state.SnapLockTimer.Restart();
             }
             else if (isNearBottom)
             {
                 state.ActiveSnap = WindowSnapType.BottomHalf;
-                state.PreSnapBounds = state.InitialWindowBounds;
                 state.SnapBounds = new Rect(0, ScreenHeight / 2, ScreenWidth, ScreenHeight / 2);
                 state.SnapLockTimer.Restart();
             }
@@ -185,8 +177,8 @@ public class WindowSnapEngine
                     state.ActiveSnap = WindowSnapType.None;
                     state.SnapLockTimer.Reset();
 
-                    int restoredW = state.PreSnapBounds.Width > 0 ? state.PreSnapBounds.Width : ScreenWidth / 2;
-                    int restoredH = state.PreSnapBounds.Height > 0 ? state.PreSnapBounds.Height : ScreenHeight / 2;
+                    int restoredW = state.WindowSize.Width > 0 ? state.WindowSize.Width : ScreenWidth / 2;
+                    int restoredH = state.WindowSize.Height > 0 ? state.WindowSize.Height : ScreenHeight / 2;
 
                     int maxAllowedX = Math.Max(0, ScreenWidth - restoredW);
                     int maxAllowedY = Math.Max(0, ScreenHeight - restoredH);

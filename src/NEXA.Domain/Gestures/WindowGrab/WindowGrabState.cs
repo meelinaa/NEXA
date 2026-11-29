@@ -1,5 +1,5 @@
 using System;
-using System.Diagnostics;
+using NEXA.Domain.Timing;
 using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.WindowGrab;
@@ -15,7 +15,7 @@ namespace NEXA.Domain.Gestures.WindowGrab;
 /// <item><description>Tracks continuous fist hold duration toward the 2.0s engagement threshold.</description></item>
 /// <item><description>Holds the captured window handle (HWND), cached window title, and initial desktop bounds.</description></item>
 /// <item><description>Maintains initial and current hand screen coordinates for delta translation calculations.</description></item>
-/// <item><description>Tracks edge docking state (Snap Left, Snap Right, Snap Top), lock timer (300ms), and pre-snap restoration geometry.</description></item>
+/// <item><description>Tracks edge docking state (Snap Left, Snap Right, Snap Top), lock timer (300ms), and the window size to restore.</description></item>
 /// <item><description>Provides a 120ms time-based release debounce to prevent accidental dropouts during camera tracking flutter.</description></item>
 /// </list>
 /// </para>
@@ -26,7 +26,8 @@ namespace NEXA.Domain.Gestures.WindowGrab;
 /// <b>Consequence:</b> Provides stable, jitter-free multi-frame window dragging and docking.
 /// </para>
 /// </summary>
-public class WindowGrabState
+/// <param name="time">The source of the time.</param>
+public class WindowGrabState(TimeProvider time)
 {
     /// <summary>
     /// Gets or sets a value indicating whether a desktop window is actively grabbed and following hand motion.
@@ -59,6 +60,16 @@ public class WindowGrabState
     public Rect InitialWindowBounds { get; internal set; }
 
     /// <summary>
+    /// The current size of the undocked window. Resizing changes it, but <see cref="InitialWindowBounds"/> stays the same.
+    /// </summary>
+    public Size WindowSize { get; internal set; }
+
+    /// <summary>
+    /// The position and size the window currently has on the desktop, including docking and resizing.
+    /// </summary>
+    public Rect CurrentBounds { get; internal set; }
+
+    /// <summary>
     /// The initial horizontal desktop screen coordinate of the hand when the grab engaged.
     /// </summary>
     public int InitialHandScreenX { get; internal set; }
@@ -69,12 +80,12 @@ public class WindowGrabState
     public int InitialHandScreenY { get; internal set; }
 
     /// <summary>
-    /// The calculated current target desktop X coordinate for the window.
+    /// The smoothed desktop X coordinate for the window in its initial size.
     /// </summary>
     public int CurrentTargetX { get; internal set; }
 
     /// <summary>
-    /// The calculated current target desktop Y coordinate for the window.
+    /// The smoothed desktop Y coordinate for the window in its initial size.
     /// </summary>
     public int CurrentTargetY { get; internal set; }
 
@@ -89,11 +100,6 @@ public class WindowGrabState
     public bool IsSnapped => ActiveSnap != WindowSnapType.None;
 
     /// <summary>
-    /// The original window geometry preserved prior to the first snap action for un-dock restoration.
-    /// </summary>
-    public Rect PreSnapBounds { get; internal set; }
-
-    /// <summary>
     /// The computed desktop boundary rectangle applied during the active snap state.
     /// </summary>
     public Rect SnapBounds { get; internal set; }
@@ -104,19 +110,19 @@ public class WindowGrabState
     public Point2f LastPalmCenter { get; internal set; }
 
     /// <summary>
-    /// High-resolution stopwatch measuring continuous fist hold time.
+    /// Measures how long the fist has been held without interruption.
     /// </summary>
-    public Stopwatch HoldTimer { get; } = new();
+    public GestureTimer HoldTimer { get; } = new(time);
 
     /// <summary>
-    /// High-resolution stopwatch providing time-based release debounce tolerance.
+    /// Measures the time since the fist was last visible, for the release tolerance.
     /// </summary>
-    public Stopwatch ReleaseTimer { get; } = new();
+    public GestureTimer ReleaseTimer { get; } = new(time);
 
     /// <summary>
-    /// High-resolution stopwatch enforcing a 300ms latch lock immediately upon edge snap docking.
+    /// Measures the time since the window was docked, for the 300ms latch lock.
     /// </summary>
-    public Stopwatch SnapLockTimer { get; } = new();
+    public GestureTimer SnapLockTimer { get; } = new(time);
 
     /// <summary>
     /// Minimum duration (300ms) that a window remains firmly locked in snap dock before un-dock pull away is evaluated.

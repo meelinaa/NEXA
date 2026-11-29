@@ -1,3 +1,4 @@
+using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 
@@ -32,20 +33,31 @@ public class ScrollDetector
     /// </summary>
     public const int WHEEL_DELTA = 120;
 
+    private readonly GestureTimer _clock;
+    private readonly GestureTimer _sincePointerActive;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ScrollDetector"/> class.
+    /// </summary>
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
+    public ScrollDetector(TimeProvider? time = null)
+    {
+        time ??= TimeProvider.System;
+        State = new SwipeState(time);
+        _sincePointerActive = new GestureTimer(time);
+        _clock = new GestureTimer(time);
+        _clock.Restart();
+    }
+
     /// <summary>
     /// State machine tracking temporal history, recoil cooldowns, and momentum velocity.
     /// </summary>
-    public SwipeState State { get; } = new();
+    public SwipeState State { get; }
 
     /// <summary>
     /// Gets or sets a value indicating whether scroll detection is active.
     /// </summary>
     public bool Enabled { get; set; } = true;
-
-    /// <summary>
-    /// Timestamp of when the mouse pointer gesture was last active.
-    /// </summary>
-    public DateTime LastPointerActiveTime { get; set; } = DateTime.MinValue;
 
     /// <summary>
     /// Allowed time window (3.0 seconds) after pointing or swiping during which scroll gestures remain enabled.
@@ -68,11 +80,6 @@ public class ScrollDetector
     public string LastSwipeDirection { get; private set; } = "";
 
     /// <summary>
-    /// Timestamp of the latest triggered swipe feedback event.
-    /// </summary>
-    public DateTime LastFeedbackTime { get; private set; } = DateTime.MinValue;
-
-    /// <summary>
     /// 2D image coordinates of the palm center when the swipe was initiated.
     /// </summary>
     public Point2f LastSwipePoint { get; private set; }
@@ -85,28 +92,32 @@ public class ScrollDetector
     /// <summary>
     /// Indicates whether the 3-second activation window is currently open based on recent pointer or swipe activity.
     /// </summary>
-    public bool IsWindowActive
-    {
-        get
-        {
-            double secSincePointer = (DateTime.Now - LastPointerActiveTime).TotalSeconds;
-            double secSinceSwipe = (DateTime.Now - State.LastSwipeTime).TotalSeconds;
-            return secSincePointer <= ScrollWindowDuration.TotalSeconds || secSinceSwipe <= ScrollWindowDuration.TotalSeconds;
-        }
-    }
+    public bool IsWindowActive =>
+        _sincePointerActive.IsWithin(ScrollWindowDuration) || State.SinceLastSwipe.IsWithin(ScrollWindowDuration);
 
     /// <summary>
     /// The remaining duration (in seconds) before the 3-second activation window expires.
     /// </summary>
-    public double RemainingWindowSeconds
+    public double RemainingWindowSeconds =>
+        Math.Max(GetRemainingSeconds(_sincePointerActive), GetRemainingSeconds(State.SinceLastSwipe));
+
+    /// <summary>
+    /// Opens the 3-second activation window. Must be called while the mouse pointer is active.
+    /// </summary>
+    public void NotifyPointerActive()
     {
-        get
-        {
-            double secSincePointer = (DateTime.Now - LastPointerActiveTime).TotalSeconds;
-            double secSinceSwipe = (DateTime.Now - State.LastSwipeTime).TotalSeconds;
-            double minElapsed = Math.Min(secSincePointer, secSinceSwipe);
-            return Math.Max(0.0, ScrollWindowDuration.TotalSeconds - minElapsed);
-        }
+        _sincePointerActive.Restart();
+    }
+
+    /// <summary>
+    /// Discards the current swipe and stops the momentum. Otherwise, scrolling would continue later without a hand.
+    /// </summary>
+    public void Suspend()
+    {
+        ResetSwipe();
+        State.MomentumVelocity = 0.0;
+        State.AccumulatedDelta = 0.0;
+        _invalidGestureFrameCount = 0;
     }
 
     /// <summary>
@@ -116,7 +127,7 @@ public class ScrollDetector
     /// <param name="history">The queue of historical (Y, Time) measurements.</param>
     /// <param name="referenceTime">Reference time to compute relative delta milliseconds.</param>
     /// <returns>The slope in pixels per millisecond (negative = upward motion, positive = downward motion).</returns>
-    public static double CalculateTrendSlope(Queue<(double Y, DateTime Time)> history, DateTime referenceTime)
+    public static double CalculateTrendSlope(Queue<(double Y, TimeSpan Time)> history, TimeSpan referenceTime)
     {
         int n = history.Count;
         if (n < 2) return 0.0;
@@ -126,7 +137,7 @@ public class ScrollDetector
         double sumTY = 0.0;
         double sumTT = 0.0;
 
-        foreach ((double Y, DateTime Time) item in history)
+        foreach ((double Y, TimeSpan Time) item in history)
         {
             double t = (item.Time - referenceTime).TotalMilliseconds;
             double y = item.Y;
@@ -156,11 +167,10 @@ public class ScrollDetector
             return null;
         }
 
-        DateTime now = DateTime.Now;
-        double dt = State.LastMomentumUpdate == DateTime.MinValue
-            ? 16.0
-            : (now - State.LastMomentumUpdate).TotalMilliseconds;
-        State.LastMomentumUpdate = now;
+        double dt = State.SinceMomentumUpdate.IsRunning
+            ? State.SinceMomentumUpdate.Elapsed.TotalMilliseconds
+            : 16.0;
+        State.SinceMomentumUpdate.Restart();
 
         // Normalize delta time relative to standard 60 FPS tick (16ms)
         double normalizedTicks = Math.Clamp(dt / 16.0, 0.1, 4.0);
@@ -190,20 +200,14 @@ public class ScrollDetector
     {
         if (!Enabled || hand == null)
         {
-            _invalidGestureFrameCount++;
-            if (_invalidGestureFrameCount >= InvalidGestureTolerance)
-            {
-                State.History.Clear();
-                State.WaitingForRest = false;
-            }
+            CountInvalidFrame();
             return null;
         }
 
         // Check 3-second activation window
         if (!IsWindowActive)
         {
-            State.History.Clear();
-            State.WaitingForRest = false;
+            ResetSwipe();
             _invalidGestureFrameCount = 0;
             return null;
         }
@@ -214,19 +218,14 @@ public class ScrollDetector
         // Gesture dropout debounce protection
         if (!isValidGesture)
         {
-            _invalidGestureFrameCount++;
-            if (_invalidGestureFrameCount >= InvalidGestureTolerance)
-            {
-                State.History.Clear();
-                State.WaitingForRest = false;
-            }
+            CountInvalidFrame();
             return null;
         }
 
         _invalidGestureFrameCount = 0;
 
         Point2f palmCenter = hand.SmoothedLandmarks2D[9];
-        DateTime now = DateTime.Now;
+        TimeSpan now = _clock.Elapsed;
 
         State.History.Enqueue((palmCenter.Y, now));
 
@@ -245,15 +244,14 @@ public class ScrollDetector
         State.LastSlope = slope;
         State.LastSpeed = speed;
 
-        (double Y, DateTime Time) oldest = State.History.Peek();
+        (double Y, TimeSpan Time) oldest = State.History.Peek();
         double totalDisplacement = palmCenter.Y - oldest.Y;
         State.LastDeltaY = totalDisplacement;
 
         // Rest phase enforcement after a prior swipe
         if (State.WaitingForRest)
         {
-            bool cooldownPassed = now - State.LastSwipeTime >= SwipeState.Cooldown;
-            if (cooldownPassed && speed < SwipeState.RestSpeedThreshold)
+            if (!State.InCooldown && speed < SwipeState.RestSpeedThreshold)
             {
                 State.WaitingForRest = false;
             }
@@ -291,13 +289,32 @@ public class ScrollDetector
 
             LastSwipeDirection = isMovingUp ? "DOWN" : "UP";
             LastSwipePoint = palmCenter;
-            LastFeedbackTime = now;
-            State.LastSwipeTime = now;
-            State.LastMomentumUpdate = now;
+            State.SinceLastSwipe.Restart();
+            State.SinceMomentumUpdate.Restart();
             State.History.Clear();
             State.WaitingForRest = true;
         }
 
         return null;
+    }
+
+    private void CountInvalidFrame()
+    {
+        _invalidGestureFrameCount++;
+        if (_invalidGestureFrameCount >= InvalidGestureTolerance)
+        {
+            ResetSwipe();
+        }
+    }
+
+    private void ResetSwipe()
+    {
+        State.History.Clear();
+        State.WaitingForRest = false;
+    }
+
+    private static double GetRemainingSeconds(GestureTimer timer)
+    {
+        return timer.IsWithin(ScrollWindowDuration) ? (ScrollWindowDuration - timer.Elapsed).TotalSeconds : 0.0;
     }
 }

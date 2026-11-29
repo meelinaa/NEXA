@@ -27,7 +27,6 @@ public class ClapPlayPauseDetector
         Point2f palm1 = hand1.SmoothedLandmarks2D[9];
         Point2f palm2 = hand2.SmoothedLandmarks2D[9];
 
-        DateTime now = DateTime.Now;
 
         bool isOpenPalm1 = IsOpenPalmPosture(hand1);
         bool isOpenPalm2 = IsOpenPalmPosture(hand2);
@@ -43,12 +42,11 @@ public class ClapPlayPauseDetector
                 state.ConsecutiveClapFrames++;
                 if (state.ConsecutiveClapFrames >= 2)
                 {
-                    state.MediaPlayPauseCooldownTimer.Restart();
+                    state.SinceLastPlayPause.Restart();
                     state.ConsecutiveClapFrames = 0;
-                    state.LastMediaPlayPauseTime = now;
                     state.LastMediaFeedbackCenter = new Point2f((palm1.X + palm2.X) / 2f, (palm1.Y + palm2.Y) / 2f);
                     state.LastAction = "PLAY / PAUSE";
-                    state.LastFeedbackTime = now;
+                    state.SinceLastFeedback.Restart();
                     state.LastFeedbackCenter = state.LastMediaFeedbackCenter;
 
                     return true;

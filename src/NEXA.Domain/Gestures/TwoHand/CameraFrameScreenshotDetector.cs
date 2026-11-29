@@ -27,7 +27,6 @@ public class CameraFrameScreenshotDetector
         Point2f thumb1 = hand1.SmoothedLandmarks2D[4];
         Point2f thumb2 = hand2.SmoothedLandmarks2D[4];
 
-        DateTime now = DateTime.Now;
 
         bool isHand1L = IsLPosture(hand1);
         bool isHand2L = IsLPosture(hand2);
@@ -67,15 +66,14 @@ public class CameraFrameScreenshotDetector
 
                 if (state.ScreenshotHoldProgress >= 1.0)
                 {
-                    state.LastScreenshotTime = now;
                     state.LastCapturedFrameRect = state.LiveCameraFrameRect;
-                    state.ScreenshotBlockTimer.Restart(); // 2.0s cooldown
+                    state.SinceLastScreenshot.Restart(); // 2.0s cooldown
                     state.ScreenshotHoldTimer.Reset();
                     state.ScreenshotHoldDurationSeconds = 0.0;
                     state.ScreenshotHoldProgress = 0.0;
                     state.IsCameraFrameActive = false;
                     state.LastAction = "SCREENSHOT";
-                    state.LastFeedbackTime = now;
+                    state.SinceLastFeedback.Restart();
                     state.LastFeedbackCenter = new Point2f((minX + maxX) / 2f, (minY + maxY) / 2f);
 
                     return true;

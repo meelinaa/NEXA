@@ -25,7 +25,7 @@ public class ShhhMuteDetector
     /// <summary>
     /// Gets the internal state machine tracking hold timers, proximity, and cooldowns.
     /// </summary>
-    public ShhhMuteState State { get; } = new();
+    public ShhhMuteState State { get; }
 
     /// <summary>
     /// Gets or sets a value indicating whether "Shhh" gesture detection is enabled.
@@ -35,10 +35,10 @@ public class ShhhMuteDetector
     /// <summary>
     /// Initializes a new instance of the <see cref="ShhhMuteDetector"/> class.
     /// </summary>
-    public ShhhMuteDetector()
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
+    public ShhhMuteDetector(TimeProvider? time = null)
     {
-        State.RequiredHoldSeconds = 2.0;
-        State.CooldownSeconds = 5.0;
+        State = new ShhhMuteState(time ?? TimeProvider.System);
     }
 
     /// <summary>
@@ -97,8 +97,7 @@ public class ShhhMuteDetector
             // 3. Confirm Hold Duration Threshold (0.35s)
             if (State.HoldTimer.Elapsed.TotalSeconds >= State.RequiredHoldSeconds)
             {
-                State.LastToggleTime = DateTime.Now;
-                State.CooldownTimer.Restart();
+                State.SinceLastToggle.Restart();
                 State.Reset();
                 return true;
             }

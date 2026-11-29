@@ -1,6 +1,6 @@
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Order;
-using NEXA.Domain.Gestures.WindowGrab;
+using NEXA.Domain.Gestures;
 
 namespace NEXA.Benchmarks;
 
@@ -12,8 +12,8 @@ namespace NEXA.Benchmarks;
 [RankColumn]
 public class CoordinateMappingBenchmarks
 {
-    private WindowCoordinateMapper _mapperFhd = null!;
-    private WindowCoordinateMapper _mapper4K = null!;
+    private ScreenCoordinateMapper _mapperFhd = null!;
+    private ScreenCoordinateMapper _mapper4K = null!;
 
     [Params(1000, 10000)]
     public int OperationsCount { get; set; }
@@ -21,8 +21,8 @@ public class CoordinateMappingBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        _mapperFhd = new WindowCoordinateMapper(1920, 1080);
-        _mapper4K = new WindowCoordinateMapper(3840, 2160);
+        _mapperFhd = new ScreenCoordinateMapper(1920, 1080);
+        _mapper4K = new ScreenCoordinateMapper(3840, 2160);
     }
 
     [Benchmark(Baseline = true)]

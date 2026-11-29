@@ -14,6 +14,8 @@ namespace NEXA.Presentation.Gestures.CircleUndo;
 /// </summary>
 public class CircleUndoRenderer
 {
+    private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(1000);
+
     /// <summary>
     /// Renders visual holographic rotary dials, wrist vectors, and trigger feedback animations onto the camera frame.
     /// </summary>
@@ -22,8 +24,6 @@ public class CircleUndoRenderer
     /// <param name="state">The circle undo state container.</param>
     public void Render(Mat frame, TrackedHand? hand, CircleUndoState state)
     {
-        DateTime now = DateTime.Now;
-
         // 1. Render Holographic Rotary Dial & Pointer
         if (state.IsTracking && hand != null)
         {
@@ -55,10 +55,8 @@ public class CircleUndoRenderer
         }
 
         // 2. Action Triggered Pulse Animation
-        double elapsedAction = (now - state.LastActionTime).TotalMilliseconds;
-        if (elapsedAction < 1000 && !string.IsNullOrEmpty(state.LastAction))
+        if (state.SinceLastAction.TryGetProgress(FeedbackDuration, out float progress))
         {
-            float progress = (float)(elapsedAction / 1000.0);
             int animRadius = (int)(20 + progress * 55);
             Point center = new((int)state.LastActionCenter.X, (int)state.LastActionCenter.Y);
 

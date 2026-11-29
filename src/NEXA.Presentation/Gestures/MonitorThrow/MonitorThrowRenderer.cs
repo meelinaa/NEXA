@@ -13,6 +13,8 @@ namespace NEXA.Presentation.Gestures.MonitorThrow;
 /// </summary>
 public class MonitorThrowRenderer
 {
+    private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(600);
+
     /// <summary>
     /// Renders edge-on posture indicators and holographic monitor transfer arrows onto the camera frame.
     /// </summary>
@@ -36,10 +38,8 @@ public class MonitorThrowRenderer
         }
 
         // 2. Holographic Monitor Transfer Animation
-        double elapsed = (DateTime.Now - state.LastFeedbackTime).TotalMilliseconds;
-        if (elapsed < 600.0)
+        if (state.SinceLastThrow.TryGetProgress(FeedbackDuration, out float progress))
         {
-            float progress = (float)(elapsed / 600.0);
             int cx = (int)state.LastSwipeCenter.X;
             int cy = (int)state.LastSwipeCenter.Y;
 

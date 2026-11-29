@@ -3,7 +3,7 @@ namespace NEXA.Domain.Abstractions;
 /// <summary>
 /// Domain processing contract for controllers that evaluate real-time frame telemetry and render augmented reality visual feedback.
 /// <para>
-/// <b>What it is:</b> An abstraction decoupling <see cref="NEXA.Engine.NexaEngine"/> from specific gesture domain controllers,
+/// <b>What it is:</b> An abstraction decoupling the main loop from specific gesture domain controllers,
 /// enabling the Open/Closed Principle for extensible frame processing pipelines.
 /// </para>
 /// </summary>

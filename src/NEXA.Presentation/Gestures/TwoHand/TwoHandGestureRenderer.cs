@@ -16,6 +16,9 @@ namespace NEXA.Presentation.Gestures.TwoHand;
 /// </summary>
 public class TwoHandGestureRenderer
 {
+    private static readonly TimeSpan FlashDuration = TimeSpan.FromMilliseconds(220);
+    private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(900);
+
     /// <summary>
     /// Renders visual feedback (3.0s window countdown badge, camera viewfinder brackets, white flash, and action animations) onto the camera frame.
     /// </summary>
@@ -25,8 +28,6 @@ public class TwoHandGestureRenderer
     /// <param name="hands">The list of active tracked hands.</param>
     public void Render(Mat frame, TwoHandGestureState state, IInputSink inputSink, List<TrackedHand>? hands)
     {
-        DateTime now = DateTime.Now;
-
         // 1. Live Camera-Frame Viewfinder Bounding Box (Spanned by dual "L" hands)
         if (state.IsCameraFrameActive && state.LiveCameraFrameRect.Width > 0 && state.LiveCameraFrameRect.Height > 0)
         {
@@ -91,8 +92,7 @@ public class TwoHandGestureRenderer
         }
 
         // 2. White Flash Overlay Animation (~220ms on screenshot trigger)
-        double elapsedFlash = (now - state.LastScreenshotTime).TotalMilliseconds;
-        if (elapsedFlash < 220 && state.LastCapturedFrameRect.Width > 0)
+        if (state.SinceLastScreenshot.TryGetProgress(FlashDuration, out float flashProgress) && state.LastCapturedFrameRect.Width > 0)
         {
             Rect flashBox = new(
                 Math.Clamp((int)Math.Round(state.LastCapturedFrameRect.X), 2, frame.Width - 10),
@@ -101,7 +101,7 @@ public class TwoHandGestureRenderer
                 Math.Clamp((int)Math.Round(state.LastCapturedFrameRect.Height), 20, frame.Height - 4)
             );
 
-            double alpha = Math.Clamp(1.0 - (elapsedFlash / 220.0), 0.0, 1.0) * 0.70;
+            double alpha = (1.0 - flashProgress) * 0.70;
             using (Mat flashOverlay = frame.Clone())
             {
                 Cv2.Rectangle(flashOverlay, flashBox, new Scalar(255, 255, 255), -1);
@@ -155,10 +155,8 @@ public class TwoHandGestureRenderer
         }
 
         // 5. Trigger Flash & Action Animation Banner
-        double elapsedFeedback = (now - state.LastFeedbackTime).TotalMilliseconds;
-        if (elapsedFeedback < 900 && !string.IsNullOrEmpty(state.LastAction))
+        if (state.SinceLastFeedback.TryGetProgress(FeedbackDuration, out float progress))
         {
-            float progress = (float)(elapsedFeedback / 900.0);
             int animRadius = (int)(20 + progress * 50);
             Point center = new((int)state.LastFeedbackCenter.X, (int)state.LastFeedbackCenter.Y);
 

@@ -1,5 +1,5 @@
 using System;
-using System.Diagnostics;
+using NEXA.Domain.Timing;
 using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.Mouse;
@@ -14,7 +14,7 @@ namespace NEXA.Domain.Gestures.Mouse;
 /// <list type="bullet">
 /// <item><description>Maintains an anchor screen coordinate when the user begins hovering in one place.</description></item>
 /// <item><description>Measures continuous hover duration within a tolerance radius (<see cref="DwellRadiusPx"/>) using a high-precision stopwatch.</description></item>
-/// <item><description>Enforces a 500ms post-click cooldown to prevent accidental double-clicks.</description></item>
+/// <item><description>Enforces a 500ms post-click cooldown and waits until the pointer has moved away before the next click.</description></item>
 /// </list>
 /// </para>
 /// <para>
@@ -24,8 +24,11 @@ namespace NEXA.Domain.Gestures.Mouse;
 /// <b>Consequence:</b> Provides a predictable, fatigue-free clicking mechanism.
 /// </para>
 /// </summary>
-public class DwellClickState
+/// <param name="time">The source of the time.</param>
+public class DwellClickState(TimeProvider time)
 {
+    private static readonly TimeSpan Cooldown = TimeSpan.FromMilliseconds(500);
+
     /// <summary>
     /// Gets or sets a value indicating whether the user's fingertip is actively hovering inside the dwell anchor radius.
     /// </summary>
@@ -53,22 +56,28 @@ public class DwellClickState
     public Point2f AnchorScreenPos { get; internal set; }
 
     /// <summary>
-    /// High-precision stopwatch tracking elapsed hover duration at the current anchor point.
+    /// Measures how long the pointer has stayed at the current anchor point.
     /// </summary>
-    public Stopwatch DwellTimer { get; } = new();
+    public GestureTimer DwellTimer { get; } = new(time);
 
     /// <summary>
-    /// Timestamp of the most recent successfully dispatched click event.
+    /// Measures the time since the most recent click.
     /// </summary>
-    public DateTime LastClickTime { get; internal set; } = DateTime.MinValue;
+    public GestureTimer SinceLastClick { get; } = new(time);
 
     /// <summary>
     /// Indicates whether the clicker is currently in a 500ms post-click cooldown refractory period.
     /// </summary>
-    public bool InCooldown => (DateTime.Now - LastClickTime).TotalMilliseconds < 500;
+    public bool InCooldown => SinceLastClick.IsWithin(Cooldown);
 
     /// <summary>
-    /// Resets hover timers and progress state.
+    /// Indicates whether the pointer has not left the position of the last click yet. Until then, a resting hand
+    /// does not click again.
+    /// </summary>
+    public bool WaitingForMovement { get; internal set; }
+
+    /// <summary>
+    /// Resets hover timers and progress state. The position of the last click is kept.
     /// </summary>
     public void Reset()
     {

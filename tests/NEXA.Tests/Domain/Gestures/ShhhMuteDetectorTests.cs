@@ -1,4 +1,5 @@
 using System.Threading;
+using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.ShhhMute;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
@@ -15,8 +16,8 @@ public class ShhhMuteDetectorTests
     [Fact]
     public void FourFingersToMouth_HoldSatisfied_TriggersMicrophoneMute()
     {
-        ShhhMuteDetector testShhh = new();
-        testShhh.State.RequiredHoldSeconds = 0.01;
+        FakeTimeProvider time = new();
+        ShhhMuteDetector testShhh = new(time);
 
         TrackedFace simulatedFace = new()
         {
@@ -39,7 +40,9 @@ public class ShhhMuteDetectorTests
         fourFingerHand.SmoothedLandmarks2D[20] = new Point2f(620, 410);
 
         testShhh.Update(fourFingerHand, simulatedFace);
-        Thread.Sleep(20);
+        time.Advance(TimeSpan.FromSeconds(1.9));
+        Assert.False(testShhh.Update(fourFingerHand, simulatedFace), "The mute must not trigger before 2 seconds.");
+        time.Advance(TimeSpan.FromSeconds(0.2));
         bool didToggleMute = testShhh.Update(fourFingerHand, simulatedFace);
 
         Assert.True(didToggleMute, "4-Finger Mute gesture should trigger.");

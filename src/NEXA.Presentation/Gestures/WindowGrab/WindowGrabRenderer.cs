@@ -45,24 +45,15 @@ public class WindowGrabRenderer
         }
 
         // 2. Grabbed Window Corner-Bracket / Snap Dock Overlay
-        if (state.IsGrabbed && state.InitialWindowBounds.Width > 0 && state.InitialWindowBounds.Height > 0)
+        if (state.IsGrabbed && state.CurrentBounds.Width > 0 && state.CurrentBounds.Height > 0)
         {
-            int currentWinW = state.IsSnapped
-                ? state.SnapBounds.Width
-                : (resizeState.IsActive && resizeState.CurrentWidth > 0 ? resizeState.CurrentWidth : state.InitialWindowBounds.Width);
-
-            int currentWinH = state.IsSnapped
-                ? state.SnapBounds.Height
-                : (resizeState.IsActive && resizeState.CurrentHeight > 0 ? resizeState.CurrentHeight : state.InitialWindowBounds.Height);
-
-            int currentWinX = state.IsSnapped ? state.SnapBounds.X : state.CurrentTargetX;
-            int currentWinY = state.IsSnapped ? state.SnapBounds.Y : state.CurrentTargetY;
+            Rect bounds = state.CurrentBounds;
 
             // Project Top-Left and Bottom-Right desktop bounds back to camera pixel coordinates
-            (float camLeft, float camTop) = detector.MapFromScreen(currentWinX, currentWinY, frame.Width, frame.Height);
+            (float camLeft, float camTop) = detector.MapFromScreen(bounds.X, bounds.Y, frame.Width, frame.Height);
             (float camRight, float camBottom) = detector.MapFromScreen(
-                currentWinX + currentWinW,
-                currentWinY + currentWinH,
+                bounds.X + bounds.Width,
+                bounds.Y + bounds.Height,
                 frame.Width, frame.Height);
 
             int x = (int)Math.Round(camLeft);
@@ -132,11 +123,11 @@ public class WindowGrabRenderer
             }
             else if (resizeState.IsActive)
             {
-                tagText = $"RESIZING: [{titleDisplay}] {currentWinW}x{currentWinH} ({resizeState.CurrentScale:F2}x)";
+                tagText = $"RESIZING: [{titleDisplay}] {bounds.Width}x{bounds.Height} ({resizeState.CurrentScale:F2}x)";
             }
             else
             {
-                tagText = $"GRABBED: [{titleDisplay}] ({(int)state.CurrentTargetX}, {(int)state.CurrentTargetY})";
+                tagText = $"GRABBED: [{titleDisplay}] ({bounds.X}, {bounds.Y})";
             }
 
             Cv2.PutText(frame, TextSanitizer.ToSafeAscii(tagText), new Point(Math.Max(10, boxRect.Left + 8), Math.Max(25, boxRect.Top + 20)),

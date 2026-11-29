@@ -24,7 +24,7 @@ public class FrameContext
     public List<TrackedHand> TrackedHands { get; }
 
     /// <summary>
-    /// Gets the primary tracked hand (first detected hand), or <c>null</c> if no hands are visible.
+    /// Gets the hand that controls the gestures with one hand, or <c>null</c> if there is none.
     /// </summary>
     public TrackedHand? PrimaryHand { get; }
 
@@ -44,23 +44,16 @@ public class FrameContext
     public int FrameHeight => Frame.Height;
 
     /// <summary>
-    /// Gets the gesture arbitrator enforcing exclusive gesture execution.
-    /// </summary>
-    public IGestureArbitrator? Arbitrator { get; }
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="FrameContext"/> class.
     /// </summary>
     public FrameContext(
         Mat frame,
         List<TrackedHand> trackedHands,
-        TrackedFace? primaryFace,
-        IGestureArbitrator? arbitrator = null)
+        TrackedFace? primaryFace)
     {
         Frame = frame;
         TrackedHands = trackedHands;
-        PrimaryHand = trackedHands.Count > 0 ? trackedHands[0] : null;
+        PrimaryHand = trackedHands.Find(hand => hand.IsPrimary);
         PrimaryFace = primaryFace;
-        Arbitrator = arbitrator;
     }
 }

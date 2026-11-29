@@ -23,6 +23,12 @@ namespace NEXA.Domain.Gestures.Volume;
 public class VolumeDetector
 {
     /// <summary>
+    /// The volume changes by at most 2 percentage points per frame. Even if the hand is detected incorrectly,
+    /// the sound can never suddenly become loud.
+    /// </summary>
+    public const float MaxChangePerFrame = 0.02f;
+
+    /// <summary>
     /// Gets the internal state container tracking baseline angles, volume levels, and dial geometry.
     /// </summary>
     public VolumeState State { get; } = new();
@@ -141,8 +147,8 @@ public class VolumeDetector
         State.TargetVolume = rawTargetVolume;
 
         // Adaptive smoothing
-        float diff = rawTargetVolume - State.SmoothedVolume;
-        State.SmoothedVolume += diff * 0.40f;
+        float step = (rawTargetVolume - State.SmoothedVolume) * 0.40f;
+        State.SmoothedVolume += Math.Clamp(step, -MaxChangePerFrame, MaxChangePerFrame);
 
         return (true, State.SmoothedVolume);
     }

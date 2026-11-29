@@ -23,6 +23,11 @@ public sealed record CommandLineOptions
     public bool UseSmartphone { get; private init; }
 
     /// <summary>
+    /// Whether to show the virtual test object for demonstrations (<c>--demo</c>).
+    /// </summary>
+    public bool ShowDemoObject { get; private init; }
+
+    /// <summary>
     /// Parses the arguments. Unknown arguments are ignored.
     /// </summary>
     /// <param name="args">The arguments passed to the program.</param>
@@ -38,6 +43,10 @@ public sealed record CommandLineOptions
             {
                 case "--phone" or "--smartphone" or "--remote":
                     options = options with { UseSmartphone = true };
+                    break;
+
+                case "--demo":
+                    options = options with { ShowDemoObject = true };
                     break;
 
                 case "--url":

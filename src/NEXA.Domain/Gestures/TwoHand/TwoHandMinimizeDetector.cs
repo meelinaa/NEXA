@@ -25,7 +25,7 @@ public class TwoHandMinimizeDetector
         Point2f palm1 = hand1.SmoothedLandmarks2D[9];
         Point2f palm2 = hand2.SmoothedLandmarks2D[9];
 
-        DateTime now = DateTime.Now;
+        TimeSpan now = state.Now;
 
         state.DownwardHistory.Enqueue((palm1, palm2, now));
 
@@ -36,7 +36,7 @@ public class TwoHandMinimizeDetector
 
         if (state.DownwardHistory.Count >= 3)
         {
-            (Point2f oldestHand1, Point2f oldestHand2, DateTime oldestTime) = state.DownwardHistory.Peek();
+            (Point2f oldestHand1, Point2f oldestHand2, TimeSpan oldestTime) = state.DownwardHistory.Peek();
             double timeDeltaSec = (now - oldestTime).TotalSeconds;
 
             if (timeDeltaSec is > 0.04 and <= 0.30)
@@ -56,9 +56,9 @@ public class TwoHandMinimizeDetector
 
                 if (isBothDownward && isPrimarilyVertical && isSideBySide)
                 {
-                    state.LastTriggerTime = now;
+                    state.SinceLastTrigger.Restart();
                     state.LastAction = "MINIMIZE";
-                    state.LastFeedbackTime = now;
+                    state.SinceLastFeedback.Restart();
                     state.LastFeedbackCenter = new Point2f((palm1.X + palm2.X) / 2f, (palm1.Y + palm2.Y) / 2f);
 
                     state.DownwardHistory.Clear();

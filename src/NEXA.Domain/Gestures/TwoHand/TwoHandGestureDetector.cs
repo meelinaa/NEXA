@@ -21,7 +21,7 @@ public class TwoHandGestureDetector
     /// <summary>
     /// Gets the internal state machine tracking timing, touch anchors, velocity queues, and framing rectangles.
     /// </summary>
-    public TwoHandGestureState State { get; } = new();
+    public TwoHandGestureState State { get; }
 
     /// <summary>
     /// Gets or sets a value indicating whether two-hand gesture detection is enabled.
@@ -39,8 +39,10 @@ public class TwoHandGestureDetector
         ClapPlayPauseDetector? clapDetector = null,
         CameraFrameScreenshotDetector? screenshotDetector = null,
         TwoHandMaximizeDetector? maximizeDetector = null,
-        TwoHandMinimizeDetector? minimizeDetector = null)
+        TwoHandMinimizeDetector? minimizeDetector = null,
+        TimeProvider? time = null)
     {
+        State = new TwoHandGestureState(time ?? TimeProvider.System);
         _clapDetector = clapDetector ?? new ClapPlayPauseDetector();
         _screenshotDetector = screenshotDetector ?? new CameraFrameScreenshotDetector();
         _maximizeDetector = maximizeDetector ?? new TwoHandMaximizeDetector();
@@ -52,7 +54,7 @@ public class TwoHandGestureDetector
     /// </summary>
     public void NotifyFistReleased()
     {
-        State.LastFistReleaseTime = DateTime.Now;
+        State.SinceFistRelease.Restart();
     }
 
     /// <summary>
@@ -65,13 +67,7 @@ public class TwoHandGestureDetector
     {
         if (!Enabled || hands == null || hands.Count != 2)
         {
-            State.IsCameraFrameActive = false;
-            State.ScreenshotHoldTimer.Reset();
-            State.ScreenshotHoldDurationSeconds = 0.0;
-            State.ScreenshotHoldProgress = 0.0;
-            State.ConsecutiveClapFrames = 0;
-            ResetTouchState();
-            State.DownwardHistory.Clear();
+            Suspend();
             return null;
         }
 
@@ -127,6 +123,20 @@ public class TwoHandGestureDetector
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Discards all gestures in progress. The cooldowns and the 3.0-second window after a fist release keep running.
+    /// </summary>
+    public void Suspend()
+    {
+        State.IsCameraFrameActive = false;
+        State.ScreenshotHoldTimer.Reset();
+        State.ScreenshotHoldDurationSeconds = 0.0;
+        State.ScreenshotHoldProgress = 0.0;
+        State.ConsecutiveClapFrames = 0;
+        ResetTouchState();
+        State.DownwardHistory.Clear();
     }
 
     /// <summary>

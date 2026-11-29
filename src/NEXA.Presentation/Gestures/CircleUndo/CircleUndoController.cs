@@ -3,7 +3,6 @@ using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.CircleUndo;
 using NEXA.Domain.Tracking.Hand;
-using NEXA.Infrastructure.Adapters.Output;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.CircleUndo;
@@ -14,7 +13,7 @@ namespace NEXA.Presentation.Gestures.CircleUndo;
 /// <b>What it is:</b> The controller executing Undo (Ctrl+Z) and Redo (Ctrl+Y) when the user twists their wrist with a Peace sign.
 /// </para>
 /// </summary>
-public class CircleUndoController : IHudStatusProvider, IFrameProcessor
+public class CircleUndoController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
     private readonly CircleUndoRenderer _renderer;
@@ -33,6 +32,15 @@ public class CircleUndoController : IHudStatusProvider, IFrameProcessor
         set => Detector.Enabled = value;
     }
 
+    /// <inheritdoc/>
+    public string Name => "CircleUndo";
+
+    /// <inheritdoc/>
+    public GesturePriority Priority => GesturePriority.OneHand;
+
+    /// <inheritdoc/>
+    public bool IsEngaged => State.IsActive;
+
     /// <summary>
     /// Gets the internal state machine from the detector.
     /// </summary>
@@ -45,11 +53,11 @@ public class CircleUndoController : IHudStatusProvider, IFrameProcessor
     /// <param name="detector">Optional custom circle undo detector.</param>
     /// <param name="renderer">Optional custom renderer.</param>
     public CircleUndoController(
-        IInputSink? inputSink = null,
+        IInputSink inputSink,
         CircleUndoDetector? detector = null,
         CircleUndoRenderer? renderer = null)
     {
-        _inputSink = inputSink ?? new Win32InputSink();
+        _inputSink = inputSink;
         Detector = detector ?? new CircleUndoDetector();
         _renderer = renderer ?? new CircleUndoRenderer();
     }
@@ -71,23 +79,16 @@ public class CircleUndoController : IHudStatusProvider, IFrameProcessor
         }
     }
 
+    /// <inheritdoc/>
     public void Process(FrameContext context)
     {
-        if (context.Arbitrator != null && !context.Arbitrator.CanExecute("CircleUndo"))
-        {
-            return;
-        }
-
         Update(context.PrimaryHand);
+    }
 
-        if (State.IsActive)
-        {
-            context.Arbitrator?.TryAcquire("CircleUndo");
-        }
-        else
-        {
-            context.Arbitrator?.Release("CircleUndo");
-        }
+    /// <inheritdoc/>
+    public void Suspend()
+    {
+        State.Reset();
     }
 
     /// <summary>

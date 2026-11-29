@@ -42,7 +42,7 @@ try
 
     // 2. Build the container. The validation reports services that cannot be created right away.
     ServiceCollection services = new();
-    services.AddNexaServices(configuration);
+    services.AddNexaServices(configuration, commandLine.ShowDemoObject);
 
     using ServiceProvider serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
     {

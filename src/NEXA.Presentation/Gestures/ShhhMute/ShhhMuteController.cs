@@ -1,9 +1,10 @@
+using System;
 using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.ShhhMute;
+using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
-using NEXA.Infrastructure.Adapters.Output;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.ShhhMute;
@@ -14,8 +15,11 @@ namespace NEXA.Presentation.Gestures.ShhhMute;
 /// <b>What it is:</b> The controller executing microphone input mute toggles when the user places 4 fingers in front of their mouth.
 /// </para>
 /// </summary>
-public class ShhhMuteController : IHudStatusProvider, IFrameProcessor
+public class ShhhMuteController : IHudStatusProvider, IGestureController
 {
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
+
+    private readonly GestureTimer _sinceRefresh;
     private readonly IAudioSink _audioSink;
     private readonly ShhhMuteRenderer _renderer;
 
@@ -33,6 +37,15 @@ public class ShhhMuteController : IHudStatusProvider, IFrameProcessor
         set => Detector.Enabled = value;
     }
 
+    /// <inheritdoc/>
+    public string Name => "ShhhMute";
+
+    /// <inheritdoc/>
+    public GesturePriority Priority => GesturePriority.OneHand;
+
+    /// <inheritdoc/>
+    public bool IsEngaged => State.IsInProximity;
+
     /// <summary>
     /// Gets the internal state machine from the detector.
     /// </summary>
@@ -44,14 +57,18 @@ public class ShhhMuteController : IHudStatusProvider, IFrameProcessor
     /// <param name="audioSink">The audio hardware output sink.</param>
     /// <param name="detector">Optional custom detector.</param>
     /// <param name="renderer">Optional custom renderer.</param>
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
     public ShhhMuteController(
-        IAudioSink? audioSink = null,
+        IAudioSink audioSink,
         ShhhMuteDetector? detector = null,
-        ShhhMuteRenderer? renderer = null)
+        ShhhMuteRenderer? renderer = null,
+        TimeProvider? time = null)
     {
-        _audioSink = audioSink ?? new Win32AudioSink();
-        Detector = detector ?? new ShhhMuteDetector();
+        _audioSink = audioSink;
+        Detector = detector ?? new ShhhMuteDetector(time);
         _renderer = renderer ?? new ShhhMuteRenderer();
+        _sinceRefresh = new GestureTimer(time ?? TimeProvider.System);
+        RefreshMuteState();
     }
 
     /// <summary>
@@ -69,24 +86,18 @@ public class ShhhMuteController : IHudStatusProvider, IFrameProcessor
         }
     }
 
+    /// <inheritdoc/>
     public void Process(FrameContext context)
     {
-        if (context.Arbitrator != null && !context.Arbitrator.CanExecute("ShhhMute"))
-        {
-            State.Reset();
-            return;
-        }
-
         Update(context.PrimaryHand, context.PrimaryFace);
+        RefreshMuteState();
+    }
 
-        if (State.IsInProximity || State.HoldTimer.IsRunning)
-        {
-            context.Arbitrator?.TryAcquire("ShhhMute");
-        }
-        else
-        {
-            context.Arbitrator?.Release("ShhhMute");
-        }
+    /// <inheritdoc/>
+    public void Suspend()
+    {
+        State.Reset();
+        RefreshMuteState();
     }
 
     /// <summary>
@@ -127,5 +138,16 @@ public class ShhhMuteController : IHudStatusProvider, IFrameProcessor
         if (State.IsInProximity || State.IsMuted) return new Scalar(0, 0, 255);
         return new Scalar(0, 255, 120);
     }
-}
 
+    // The sound can also be changed outside of NEXA, so the state is read again from time to time.
+    private void RefreshMuteState()
+    {
+        if (_sinceRefresh.IsWithin(RefreshInterval))
+        {
+            return;
+        }
+
+        State.IsMuted = _audioSink.IsMicrophoneMuted();
+        _sinceRefresh.Restart();
+    }
+}

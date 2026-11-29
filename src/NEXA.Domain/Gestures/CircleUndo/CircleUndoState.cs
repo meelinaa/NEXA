@@ -1,5 +1,5 @@
 using System;
-using System.Diagnostics;
+using NEXA.Domain.Timing;
 using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.CircleUndo;
@@ -10,8 +10,11 @@ namespace NEXA.Domain.Gestures.CircleUndo;
 /// <b>What it is:</b> The state machine memory model for wrist-twist Undo/Redo detection.
 /// </para>
 /// </summary>
-public class CircleUndoState
+/// <param name="time">The source of the time.</param>
+public class CircleUndoState(TimeProvider time)
 {
+    private static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(1);
+
     /// <summary>
     /// Initial baseline angle in degrees when the Peace gesture was first formed.
     /// </summary>
@@ -43,19 +46,19 @@ public class CircleUndoState
     public bool IsTracking { get; internal set; } = false;
 
     /// <summary>
-    /// Stopwatch tracking how long the current twist session has been active (3.0s window).
+    /// Measures how long the current twist session has been active (3.5s window).
     /// </summary>
-    public Stopwatch SessionTimer { get; } = new();
+    public GestureTimer SessionTimer { get; } = new(time);
 
     /// <summary>
-    /// Dedicated stopwatch enforcing a 1.0-second post-action cooldown.
+    /// Measures the time since the last action, for the 1.0-second cooldown and the AR feedback animation.
     /// </summary>
-    public Stopwatch CooldownTimer { get; } = new();
+    public GestureTimer SinceLastAction { get; } = new(time);
 
     /// <summary>
     /// Indicates whether the detector is currently in post-action cooldown.
     /// </summary>
-    public bool InCooldown => CooldownTimer.IsRunning && CooldownTimer.Elapsed.TotalSeconds < 1.0;
+    public bool InCooldown => SinceLastAction.IsWithin(Cooldown);
 
     /// <summary>
     /// Indicates whether the wrist-twist undo/redo interaction is actively engaged.
@@ -66,11 +69,6 @@ public class CircleUndoState
     /// Action label ("UNDO" or "REDO") of the most recently dispatched action.
     /// </summary>
     public string LastAction { get; internal set; } = string.Empty;
-
-    /// <summary>
-    /// Timestamp of the last executed action for AR feedback animation.
-    /// </summary>
-    public DateTime LastActionTime { get; internal set; } = DateTime.MinValue;
 
     /// <summary>
     /// 2D coordinate where the action was executed.

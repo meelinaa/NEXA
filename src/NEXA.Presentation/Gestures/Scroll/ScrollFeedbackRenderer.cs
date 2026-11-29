@@ -12,6 +12,8 @@ namespace NEXA.Presentation.Gestures.Scroll;
 /// </summary>
 public class ScrollFeedbackRenderer
 {
+    private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(550);
+
     /// <summary>
     /// Renders floating animated swipe arrows and real-time regression slope text onto the camera frame.
     /// </summary>
@@ -19,10 +21,8 @@ public class ScrollFeedbackRenderer
     /// <param name="detector">The scroll detector containing telemetry and feedback state.</param>
     public void Render(Mat frame, ScrollDetector detector)
     {
-        double elapsed = (DateTime.Now - detector.LastFeedbackTime).TotalMilliseconds;
-        if (elapsed < 550)
+        if (detector.State.SinceLastSwipe.TryGetProgress(FeedbackDuration, out float progress))
         {
-            float progress = (float)(elapsed / 550.0);
 
             int x = (int)detector.LastSwipePoint.X;
             int y = (int)detector.LastSwipePoint.Y;
