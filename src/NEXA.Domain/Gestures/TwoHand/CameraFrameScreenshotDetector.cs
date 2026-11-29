@@ -49,10 +49,11 @@ public class CameraFrameScreenshotDetector
             // Forgiving touch threshold (~75-90px) accommodating natural finger gap distances
             double touchThreshold = Math.Max(75.0, avgPalmSize * 0.75);
 
-            // Accept any valid framing contact (Index-Index & Thumb-Thumb OR Index-Thumb & Thumb-Index OR direct fingertip touch)
-            bool isTouching = (distIndex <= touchThreshold && distThumb <= touchThreshold) ||
-                              (distIndex1Thumb2 <= touchThreshold && distThumb1Index2 <= touchThreshold) ||
-                              (distIndex <= touchThreshold || distThumb <= touchThreshold || distIndex1Thumb2 <= touchThreshold || distThumb1Index2 <= touchThreshold);
+            // One touching pair of fingertips is enough
+            bool isTouching = distIndex <= touchThreshold ||
+                              distThumb <= touchThreshold ||
+                              distIndex1Thumb2 <= touchThreshold ||
+                              distThumb1Index2 <= touchThreshold;
 
             if (!state.IsScreenshotBlocked && isTouching)
             {
@@ -128,6 +129,9 @@ public class CameraFrameScreenshotDetector
         bool isThumbExtended = distThumb0 > distThumb2 * 0.95;
         bool isIndexExtended = distIndex0 > distIndex5 * 1.05;
 
+        // The middle finger is folded. Otherwise, a peace sign would also count as an L.
+        bool middleExt = hand.Distance(12, 0) > hand.Distance(9, 0) * 1.25;
+
         // Ring and Pinky should not be fully extended like open palm
         double distRing0 = hand.Distance(16, 0);
         double distRing13 = hand.Distance(13, 0);
@@ -137,6 +141,6 @@ public class CameraFrameScreenshotDetector
         bool ringExt = distRing0 > distRing13 * 1.25;
         bool pinkyExt = distPinky0 > distPinky17 * 1.25;
 
-        return (isAngleL && isThumbExtended && isIndexExtended) && (!ringExt || !pinkyExt);
+        return isAngleL && isThumbExtended && isIndexExtended && !middleExt && (!ringExt || !pinkyExt);
     }
 }

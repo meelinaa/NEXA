@@ -1,0 +1,113 @@
+using System;
+using System.Linq;
+using Microsoft.Extensions.Time.Testing;
+using NEXA.Domain.Gestures.TwoHand;
+using NEXA.Domain.Tracking.Hand;
+using NEXA.TestSupport;
+using OpenCvSharp;
+using Xunit;
+
+namespace NEXA.Domain.Tests.Gestures;
+
+/// <summary>
+/// Unit tests for <see cref="CameraFrameScreenshotDetector"/>. Both hands form an L and together a frame.
+/// </summary>
+public class CameraFrameScreenshotDetectorTests
+{
+    private readonly CameraFrameScreenshotDetector _detector = new();
+    private readonly FakeTimeProvider _time = new();
+    private readonly TwoHandGestureState _state;
+
+    public CameraFrameScreenshotDetectorTests()
+    {
+        _state = new TwoHandGestureState(_time);
+    }
+
+    // It is enough if one of the four possible pairs of fingertips touches.
+    [Theory]
+    [InlineData(8, 8)]
+    [InlineData(4, 4)]
+    [InlineData(8, 4)]
+    [InlineData(4, 8)]
+    public void EveryPairOfFingertips_TakesAScreenshot(int firstTip, int secondTip)
+    {
+        TrackedHand first = HandPoses.Create(HandPose.L, 400, 400);
+        TrackedHand second = HandPoses.Create(HandPose.L, 400, 400, rotation: 90);
+        MoveTipTo(second, secondTip, first.SmoothedLandmarks2D[firstTip], awayX: 74);
+
+        // Make sure that only this pair touches
+        Assert.Equal([(firstTip, secondTip)], GetTouchingTips(first, second));
+
+        Assert.False(Update(first, second));
+        _time.Advance(TimeSpan.FromSeconds(2));
+        Assert.True(Update(first, second));
+        Assert.False(Update(first, second)); // Blocked for two seconds
+    }
+
+    [Fact]
+    public void FingertipsThatAreTooFarApart_DoNothing()
+    {
+        TrackedHand first = HandPoses.Create(HandPose.L, 300, 400);
+        TrackedHand second = HandPoses.Create(HandPose.L, 900, 400);
+
+        Assert.False(Update(first, second));
+        _time.Advance(TimeSpan.FromSeconds(5));
+        Assert.False(Update(first, second));
+
+        Assert.True(_state.IsCameraFrameActive); // The frame is shown, but there is no countdown
+        Assert.False(_state.ScreenshotHoldTimer.IsRunning);
+    }
+
+    // A peace sign used to count as an L.
+    [Theory]
+    [InlineData(HandPose.Open)]
+    [InlineData(HandPose.Fist)]
+    [InlineData(HandPose.Peace)]
+    [InlineData(HandPose.Pointing)]
+    public void OtherPoses_AreNoFrame(HandPose pose)
+    {
+        Update(HandPoses.Create(HandPose.L, 400), HandPoses.Create(pose, 450));
+
+        Assert.False(_state.IsCameraFrameActive);
+    }
+
+    // While holding still, the recognized gesture can briefly change. The shape of the hand is therefore also checked.
+    [Fact]
+    public void AnL_IsAlsoRecognizedByItsShape()
+    {
+        TrackedHand hand = HandPoses.Create(HandPose.L);
+        hand.Gesture = "Tracking";
+
+        Assert.True(CameraFrameScreenshotDetector.IsLPosture(hand));
+    }
+
+    private bool Update(TrackedHand first, TrackedHand second)
+    {
+        return _detector.Update(first, second, _state, avgPalmSize: 100);
+    }
+
+    /// <summary>
+    /// Moves the whole hand so that one of its fingertips is next to the given position.
+    /// </summary>
+    private static void MoveTipTo(TrackedHand hand, int tip, Point2f position, float awayX)
+    {
+        Point2f offset = position - hand.SmoothedLandmarks2D[tip] + new Point2f(awayX, 0);
+        for (int i = 0; i < hand.SmoothedLandmarks2D.Length; i++)
+        {
+            hand.SmoothedLandmarks2D[i] += offset;
+        }
+    }
+
+    private static (int, int)[] GetTouchingTips(TrackedHand first, TrackedHand second)
+    {
+        return (from a in new[] { 4, 8 }
+                from b in new[] { 4, 8 }
+                where Distance(first.SmoothedLandmarks2D[a], second.SmoothedLandmarks2D[b]) <= 75
+                select (a, b)).ToArray();
+    }
+
+    private static double Distance(Point2f a, Point2f b)
+    {
+        return Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2));
+    }
+}

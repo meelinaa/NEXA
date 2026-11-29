@@ -303,6 +303,18 @@ public sealed class GestureChainTests : IDisposable
         Assert.Contains("gespeichert", _simulator.Controllers.TwoHand.GetStatusText());
     }
 
+    // A peace sign used to count as an L.
+    [Theory]
+    [InlineData(HandPose.Peace)]
+    [InlineData(HandPose.Pointing)]
+    [InlineData(HandPose.Open)]
+    public void OtherPairsOfHands_TakeNoScreenshot(HandPose pose)
+    {
+        _simulator.ShowFor(2.5, HandPoses.Create(pose, 560), HandPoses.Create(pose, 600));
+
+        Assert.Equal(0, _simulator.Screenshots.CaptureCount);
+    }
+
     [Fact]
     public void FailedScreenshot_IsShownAsAnError()
     {
