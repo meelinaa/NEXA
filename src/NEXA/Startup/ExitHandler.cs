@@ -9,7 +9,7 @@ namespace NEXA.Startup;
 /// <para>
 /// By default, Windows ends the program immediately. The camera would then not be released properly, and the private
 /// key of the phone camera certificate would stay on the hard drive. Signing out and shutting down still end NEXA
-/// immediately, because Windows does not report them to console programs that use windows.
+/// immediately, because Windows only reports them to services.
 /// </para>
 /// </summary>
 public sealed class ExitHandler : IDisposable
