@@ -1,7 +1,9 @@
 # N.E.X.A. — Neural EXtended Augmented-Reality Platform
 
+[![CI](https://github.com/meelinaa/NEXA/actions/workflows/ci.yml/badge.svg)](https://github.com/meelinaa/NEXA/actions/workflows/ci.yml)
+
 > **Real-Time Touchless Control for Windows 10/11**  
-> Translates hand and face landmarks into Windows actions, using local ONNX neural networks and a standard webcam.
+> Translates hand and face landmarks into Windows actions, using local ONNX neural networks and a webcam or a phone camera.
 
 <!-- 
   =======================================================================
@@ -11,7 +13,7 @@
 -->
 ```
                                  +------------------------+
-                                 | Webcam / Video Stream  |
+                                 | Webcam, Stream, Phone  |
                                  +-----------+------------+
                                              |
                                         (Mat Frames)
@@ -44,14 +46,16 @@
 
 ## 1. Overview & Capabilities
 
-N.E.X.A. is a local desktop application built with **C# 14 and .NET 10**. It turns a standard webcam into a touchless controller for Windows: you can move the mouse, scroll, manage windows, change the volume, take screenshots and lock the PC with hand gestures. A **Hexagonal Architecture (Ports & Adapters)** separates the gesture logic from the Windows APIs.
+N.E.X.A. is a local desktop application built with **C# 14 and .NET 10**. It turns a webcam or a phone camera into a touchless controller for Windows: you can move the mouse, scroll, manage windows, change the volume, take screenshots and lock the PC with hand gestures. A **Hexagonal Architecture (Ports & Adapters)** separates the gesture logic from the Windows APIs.
 
 ### Key Highlights
 - **Fully Local:** NEXA needs no cloud service and collects no telemetry. ONNX Runtime runs all four models on the CPU, so no GPU is required.
-- **Measured Performance:** On the test PC, the recognition of a frame with two hands and one face takes about 10 ms. With the ONNX Runtime defaults, it took 47 ms and used far more CPU cores ([details](#8-performance)).
+- **Measured Performance:** On the test PC, the recognition of a frame with two hands and one face takes about 8 ms. With the ONNX Runtime defaults, it took 45 ms and used far more CPU cores ([details](#8-performance)).
+- **Emergency Stop:** `Ctrl + Alt + P` stops all gestures, no matter which program is active. They stay off until you press `P` in the NEXA window.
+- **Phone as a Camera:** Scan a QR code, and the phone sends its camera images over HTTPS. A random access code protects the connection, and only one phone can connect per start ([setup](#phone-camera)).
 - **Gesture Coordination:** Only one gesture can act at a time. Two-hand gestures can interrupt one-hand gestures, and nothing can interrupt a window that is being held. Interrupted gestures start over, so they never continue with outdated values.
 - **Stable Hand Tracking:** Every hand keeps its own ID and its own **$1\text{€}$ filters**. Duplicate detections are merged, and control does not jump between hands.
-- **Error Isolation:** An error in one gesture does not affect the others. After repeated errors, only that gesture is switched off.
+- **Error Isolation:** An error in one gesture does not affect the others. After repeated errors, only that gesture is switched off. Errors in the recognition do not end NEXA either.
 - **Validated Settings:** `appsettings.json` is checked at startup. Invalid values and misspelled settings are reported instead of being ignored.
 
 ---
@@ -71,13 +75,15 @@ All gestures use landmarks from the camera image. The values below are the defau
 | **Volume** | **"L" with one hand** | Only one hand may be visible. Turn the hand. | $75^\circ$ cover the whole volume range. The volume changes by at most 2 percentage points per frame. | Circular gauge with volume and angle. |
 | **Screenshot** | **"L" with both hands** | Let the fingertips touch for $2.0\text{s}$. | Saves the primary screen at full resolution as a PNG in `Pictures\NEXA-Screenshots` and copies it to the clipboard. | Frame between both hands, flash and result. |
 | **Media Control** | **Clap** | Bring both open palms together. | Play/Pause (`VK_MEDIA_PLAY_PAUSE`). | Animated circle. |
-| **Maximize** | **Touch fingertips, then pull them apart** | Touch with both index fingers and pull them apart within $0.6\text{s}$. Up to $3\text{s}$ after releasing a held window. | Maximizes the window (`ShowWindow`). | Line between the fingertips, then an animated circle. |
-| **Minimize** | **Move both hands down** | Both hands move at the same time. Up to $3\text{s}$ after releasing a held window. | Minimizes the window (`ShowWindow`). | Animated circle. |
+| **Maximize** | **Touch fingertips, then pull them apart** | Touch with both index fingers and pull them apart within $0.6\text{s}$. Up to $3\text{s}$ after releasing a held window. | Maximizes the window (`ShowWindowAsync`). | Line between the fingertips, then an animated circle. |
+| **Minimize** | **Move both hands down** | Both hands move at the same time. Up to $3\text{s}$ after releasing a held window. | Minimizes the window (`ShowWindowAsync`). | Animated circle. |
 | **Monitor Throw** | **Swipe sideways with the edge of the hand** | Needs a window that was held before. | Moves this window to the next monitor. | Highlighted hand edge and an arrow. |
 | **Lock PC** | **Open → Fist → Open → Fist with both hands** | Each step must be visible for 2 frames in a row and follow within $0.8\text{s}$. | `LockWorkStation`. | Steps with a countdown bar. |
 | **Undo / Redo** | **Turn a peace sign** | Turn the hand by at least $42^\circ$. | Left: `Ctrl + Z`, right: `Ctrl + Y`. | Dial with the angle. |
 | **Microphone Mute** | **Four fingers in front of the mouth** | $2.0\text{s}$ with a visible face. $5.0\text{s}$ cooldown. | Toggles the default microphone. | Progress ring at the mouth and a status message. |
 | **Speaker Mute** | **Both hands at the ears** | $2.0\text{s}$. The face must have been visible within the last second when the hold starts. $5.0\text{s}$ cooldown. | Toggles the default speakers. | Progress rings at the ears and a status message. |
+
+If no frames arrive for more than half a second, all gestures start over. The missing time therefore never counts as holding a gesture.
 
 Ten controllers implement these gestures. With `--demo`, an eleventh one shows a virtual object that can be grabbed and scaled. It never blocks the real gestures.
 
@@ -89,14 +95,17 @@ NEXA is a **multi-project hexagonal solution (.NET 10)** that separates the gest
 
 ```mermaid
 graph TD
-    A["Frame source (webcam or network stream)"] --> B["NexaEngine (main loop)"]
-    B --> C["HandTracker (palm detection and hand landmarks)"]
-    B --> D["FaceTracker (BlazeFace and Face Mesh)"]
+    A["Frame source (webcam, network stream or phone)"] --> X["FrameGrabber (own thread, newest frame only)"]
+    X --> B["NexaEngine (main loop)"]
+    B --> V["ParallelVisionPipeline (hands and face in parallel)"]
+    V --> C["HandTracker (palm detection and hand landmarks)"]
+    V --> D["FaceTracker (BlazeFace and Face Mesh)"]
     C --> E["HandTrackManager (IDs, duplicates, 1€ filters per hand)"]
     E --> F["HandGestureClassifier"]
     F --> G["FrameContext"]
     D --> G
     G --> H["GestureCoordinator (order, priorities, error isolation)"]
+    S["Emergency stop (Ctrl+Alt+P)"] --> H
     H --> I["Gesture controllers (one vertical slice per gesture)"]
     I --> J["Ports (IInputSink, IAudioSink, IScreenshotSink)"]
     J --> K["Windows adapters (Win32 API, Core Audio COM, GDI)"]
@@ -114,12 +123,14 @@ NEXA/
 │   │   ├── Gestures/            # Arbitration/ + one folder per feature (detector, state)
 │   │   ├── Timing/              # Timer based on TimeProvider
 │   │   └── Tracking/            # Detection, Face and Hand tracking models
-│   ├── NEXA.Application/        # Configuration, gesture coordinator, frame pipeline, shared helpers
-│   ├── NEXA.Infrastructure/     # Adapters (Capture, Display, Win32 Output) and ONNX Vision
+│   ├── NEXA.Application/        # Configuration, gesture coordinator, emergency stop, frame grabber
+│   ├── NEXA.Infrastructure/     # Adapters (Capture with Phone/, Display, Input, Win32 Output) and ONNX Vision
 │   ├── NEXA.Presentation/       # Gestures/ (controller, renderer per feature) and Overlays/
 │   └── NEXA/                    # Host: Program, Startup, DependencyInjection, Engine, models
 ├── tests/
-│   └── NEXA.Tests/              # Mirrors the src layers, plus EndToEnd/ and Fakes/
+│   ├── NEXA.Domain.Tests/       # Logic tests that also run on Linux
+│   ├── NEXA.Tests/              # Tests of all other layers, plus EndToEnd/ and Fakes/
+│   └── NEXA.TestSupport/        # Fakes and hand poses for both test projects
 └── benchmarks/
     └── NEXA.Benchmarks/         # BenchmarkDotNet suite
 ```
@@ -129,9 +140,10 @@ NEXA/
 ### Architectural Principles
 1. **Hexagonal Domain (`NEXA.Domain`):** Contains filters, regression, hand tracking, gesture state machines and the ports. It does not reference any other NEXA project. Its only external dependency is OpenCvSharp, mainly for types such as points and rectangles.
 2. **Vertical Slices:** Most features (e.g. `Volume`, `Scroll`, `WindowGrab`, `HearNoEvil`) have a detector and a state class in `NEXA.Domain/Gestures/<Feature>`, and a controller and a renderer in `NEXA.Presentation/Gestures/<Feature>`.
-3. **Central Gesture Coordination (`GestureCoordinator`):** Controllers only contain their own logic. The coordinator decides which gesture may run, based on a fixed order and four priorities: one hand, pointer, two hands and exclusive. It calls `Suspend()` on blocked gestures, which discards everything in progress. Cooldowns keep running.
-4. **Controllable Time:** Gestures measure time with `TimeProvider`. Tests can therefore simulate several seconds within a few milliseconds, without waiting.
+3. **Central Gesture Coordination (`GestureCoordinator`):** Controllers only contain their own logic. The coordinator decides which gesture may run, based on a fixed order and four priorities: one hand, pointer, two hands and exclusive. It calls `Suspend()` on blocked gestures, which discards everything in progress. Cooldowns keep running. It also checks the emergency stop before every gesture.
+4. **Controllable Time:** Gestures measure time with `TimeProvider`. Tests can therefore simulate several seconds in a fraction of a second, without waiting.
 5. **Explicit Dependencies:** The Windows adapters are passed to the controllers through their constructors, so tests cannot use the real mouse, sound or screen by accident.
+6. **One Testable Main Loop:** The window and its keys always use the same thread. Reading the camera has its own thread, and the recognition uses additional ones. The loop only knows interfaces, so tests run the real loop with simulated hands.
 
 ---
 
@@ -144,11 +156,14 @@ NEXA/
 | **Deep Learning Inference** | **Microsoft.ML.OnnxRuntime (CPU)** | Runs the models locally and needs no GPU. All sessions use the same settings. `EnableGpuAcceleration` requires the separate DirectML package. Without it, NEXA logs a warning and uses the CPU. |
 | **Vision Models** | **MediaPipe Palm + HandPose + BlazeFace + Face Mesh** | Compact models for real-time recognition on standard PCs. |
 | **Signal Processing** | **Custom 1€ Filter** | A low-pass filter that adapts to speed: it reduces jitter during slow movements and adds little delay during fast ones. |
-| **OS Automation** | **Native Win32 Interop (`P/Invoke`)** | Direct use of `SetWindowPos`, `SendInput`, `keybd_event` and `LockWorkStation`. |
+| **OS Automation** | **Native Win32 Interop (`P/Invoke`)** | Direct use of `SetWindowPos`, `ShowWindowAsync`, `SendInput`, `keybd_event`, `RegisterHotKey` and `LockWorkStation`. |
 | **Audio Subsystem** | **Windows Core Audio COM Interop** | Controls volume and mute without additional packages. Speakers and microphone are independent, so one still works if the other is missing. |
+| **Phone Receiver** | **ASP.NET Core Kestrel** | An HTTPS server that needs no admin rights. Browsers only allow websites to use the camera over HTTPS. |
+| **QR Code** | **Net.Codecrete.QrCodeGenerator** | A small library without further dependencies. A test reads the QR code back with OpenCV. |
 | **Dependency Injection** | **Microsoft.Extensions.DependencyInjection** | Connects the ports to the adapters. The registrations are validated at startup. |
-| **Unit Testing** | **xUnit, FakeTimeProvider and fake adapters** | More than 300 tests that need neither a camera nor sound devices. Complete gesture sequences run with realistic hand landmarks and a simulated clock. |
+| **Unit Testing** | **xUnit, FakeTimeProvider and fake adapters** | More than 550 tests that need neither a camera nor sound devices. Complete gesture sequences run with realistic hand landmarks and a simulated clock. |
 | **Benchmarking** | **BenchmarkDotNet** | Measures the recognition, filters, coordinate mapping and regression. |
+| **Continuous Integration** | **GitHub Actions** | Builds without warnings, runs all tests on Windows and the logic tests on Linux. |
 
 ---
 
@@ -156,8 +171,8 @@ NEXA/
 
 ### Prerequisites
 - **Operating System:** Windows 10 (Build 19041+) or Windows 11 (64-bit).
-- **Runtime:** [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or higher.
-- **Camera:** A standard USB webcam or a network video stream. A GPU is not required.
+- **Runtime:** [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or higher. It includes the ASP.NET Core runtime for the phone receiver.
+- **Camera:** A USB webcam, a network video stream or a phone in the same network. A GPU is not required.
 
 ### Quick Start
 1. **Clone Repository:**
@@ -184,16 +199,28 @@ NEXA/
    dotnet run --project src/NEXA -- --cam 1
    dotnet run --project src/NEXA -- --url "http://192.168.1.50:8080/video"
 
+   # Use a phone as the camera (see below)
+   dotnet run --project src/NEXA -- --phone
+
    # Show the virtual test object
    dotnet run --project src/NEXA -- --demo
    ```
 
-   The video source is selected at startup. `--phone` starts the smartphone receiver. It is an unfinished prototype and never starts on its own (see [Known Limitations](#9-known-limitations--roadmap)).
+   The video source is selected at startup. If no frames arrive for 3 seconds, a webcam or a stream is opened again. NEXA ends cleanly when you press `Q` or `ESC` in its window, close the window or the console, or press `Ctrl + C` in the console.
 
 4. **Run Automated Test Suite:**
    ```bash
    dotnet test
    ```
+
+### Phone Camera
+1. Connect the PC and the phone to the same network. **Only use a network you trust.**
+2. Start NEXA with `--phone`. If Windows Firewall asks, allow access for private networks.
+3. Scan the QR code in the NEXA window with the phone.
+4. The browser warns about the certificate, because NEXA creates its own one at every start. Open the certificate details and compare the SHA-256 fingerprint with the one in the NEXA window. **Only continue if they are the same.** Otherwise, someone else in the network may be intercepting the connection.
+5. Tap **Start camera**, allow access and place the phone so that its front camera can see your hands.
+
+The QR code contains a random 128-bit access code that changes at every start. Do not show it to others. As soon as a phone has sent a valid image, NEXA rejects all other devices and no longer shows the QR code. If the connection is lost, the website on the phone keeps trying to reconnect. To use another phone, restart NEXA.
 
 ### Settings
 You can change the camera resolution, model paths, CPU threads per model, gesture thresholds and filter values in [`appsettings.json`](src/NEXA/appsettings.json). NEXA does not start with invalid values and names the affected setting. Log files are stored in `%LOCALAPPDATA%\NEXA\logs`.
@@ -202,11 +229,14 @@ You can change the camera resolution, model paths, CPU threads per model, gestur
 
 ## 6. Interactive Keyboard Controls
 
+**Emergency stop:** `Ctrl + Alt + P` stops all gestures in every program. A red banner is shown until you press `P` in the NEXA window. If another program already uses these keys, NEXA shows a warning at startup. `P` in the NEXA window then still works.
+
 While the camera feed window is focused, use the following hotkeys to toggle features and visual layers:
 
 | Key | Action / Feature Toggle |
 | :---: | :--- |
 | `ESC` / `Q` | Exit application cleanly |
+| `P` | Stop All Gestures or Continue |
 | `C` | Toggle Mouse Navigation & Dwell-Click |
 | `W` | Toggle Swipe Scrolling |
 | `G` | Toggle Window Grabbing & Dual-Hand Resizing |
@@ -228,6 +258,10 @@ While the camera feed window is focused, use the following hotkeys to toggle fea
 
 ## 7. Technical Highlights
 
+- **Always the Newest Frame:** If processing takes longer than the camera needs for a frame, unread frames would pile up and add delay. A separate thread therefore reads the camera and skips outdated frames. Three images are swapped instead of copied (triple buffering), so new frames need no new image memory.
+- **Protected Phone Receiver:** The images control the mouse, so nobody else may send any. The receiver checks the access code, the origin of the website and the host name, only accepts images from the first phone, and only listens at one private address. It limits the file size and reads the image size before decoding, because even a small file can need several gigabytes of memory. The tests send allowed and forbidden requests to the real HTTPS server. They also compare its certificate with the fingerprint that NEXA shows.
+- **Programs That Hang Do Not Block NEXA:** `SetWindowPos`, `ShowWindow` and `BringWindowToTop` normally wait until the other program responds. A test program called them for a window that hung for 3 seconds, and each call took the full 3 seconds. NEXA uses the asynchronous variants, which returned after at most 0.2 ms. Windows makes the change as soon as the program responds again. Only `SetForegroundWindow` still took about 0.1 s.
+- **Reading Keys Without Waiting:** `WaitKey(1)` from OpenCV took about 15 ms on the test PC, because Windows rounds such a short pause up. NEXA processes the window messages itself instead. Showing an image and reading the keys now takes less than 1 ms.
 - **Speed-Adaptive 1€ Filter:** A standard low-pass filter adds a noticeable delay during fast hand movements. The $1\text{€}$ filter adjusts its cutoff frequency to the current speed. A still hand stays steady, while a fast one is followed with little delay.
 - **Tracking Across Frames:** The `HandTrackManager` matches new detections to known hands by distance and side. If the hand in control is missing for up to 300 ms, the other hand does not take over. The rule for duplicates is based on test photos: duplicates were at most 1.06 palm sizes apart, real pairs of hands at least 1.66.
 - **Relative Window Movement:** A held window moves relative to the position where it was grabbed, so it does not jump to the hand. Its size is stored separately and changes around its center.
@@ -239,19 +273,23 @@ While the camera feed window is focused, use the following hotkeys to toggle fea
 
 ## 8. Performance
 
-These values only cover the recognition. Camera, display and Windows actions are not included. They were measured on an AMD Ryzen 9 9950X3D (16 cores, 32 threads) with Windows 11, .NET 10 and ONNX Runtime 1.29 on the CPU. Other PCs will give different results.
+All values were measured on an AMD Ryzen 9 9950X3D (16 cores, 32 threads) with Windows 11, .NET 10 and ONNX Runtime 1.29 on the CPU. Other PCs will give different results.
 
-One frame with two hands and one face, measured with BenchmarkDotNet:
+### Recognition
+One frame with two hands and one face, measured with BenchmarkDotNet. Camera, display and Windows actions are not included:
 
-| Threads per Model | Spinning | Time per Frame | Managed Memory per Frame |
+| Threads per Model | Spinning | One After Another | Hands and Face in Parallel |
 | :---: | :---: | ---: | ---: |
-| ONNX Runtime default | on (default) | 46.6 ms | 14.5 KB |
-| ONNX Runtime default | off | 14.3 ms | 14.5 KB |
-| 2 | on | 10.1 ms | 14.5 KB |
-| **2 (NEXA default)** | **off (NEXA default)** | **10.5 ms** | **14.5 KB** |
+| ONNX Runtime default | on (default) | 46.5 ms | 45.1 ms |
+| ONNX Runtime default | off | 12.9 ms | 11.0 ms |
+| 2 | on | 9.8 ms | 7.9 ms |
+| **2 (NEXA default)** | **off (NEXA default)** | 10.1 ms | **8.2 ms** |
 
-- **Why fewer threads are faster:** The models run one after another. By default, each session creates threads for all physical cores. These threads keep checking for new work after each run ("spinning") and slow down the next model.
-- **CPU load:** In a separate test with three photos, the NEXA defaults used 2–3 logical cores instead of 24–27. Turning off spinning made little difference to the speed but roughly halved the CPU load with two threads.
+All variants allocated about 15 KB of managed memory per frame.
+
+- **Why fewer threads are faster:** By default, each model creates threads for all physical cores. After each run, these threads keep checking for new work ("spinning") and slow down the other models.
+- **Hands and face in parallel:** With the NEXA defaults, this reduced the time from 10.1 to 8.2 ms. With the ONNX Runtime defaults, the difference was smaller than the variation (standard deviation of about 6 ms).
+- **CPU load:** In an earlier test with three photos and the models running one after another, the NEXA defaults used 2–3 logical cores. The ONNX Runtime defaults used 24–27. Turning off spinning hardly affected the speed, but roughly halved the CPU load with two threads.
 - **Memory:** The indexer of `DenseTensor` allocates an array for every single value. With test photos, this added up to 16–18 MB per frame. Writing directly to the buffer reduced this to about 20 KB.
 
 Run the benchmark on your own PC:
@@ -260,15 +298,26 @@ Run the benchmark on your own PC:
 dotnet run -c Release --project benchmarks/NEXA.Benchmarks -- --filter "*VisionFrame*"
 ```
 
+### Main Loop
+This test used the real models and a real window. The camera was simulated, and the Windows actions were replaced. The age is the median time between the simulated capture and the display. Delays of a real camera and the monitor are not included:
+
+| Camera | Image | Previous Main Loop | Current Main Loop |
+| :---: | :--- | ---: | ---: |
+| 30 FPS | One hand | 30.0 FPS, 12.5 ms old | 30.0 FPS, 11.0 ms old |
+| 30 FPS | Two hands | 30.0 FPS, 13.9 ms old | 30.0 FPS, 13.5 ms old |
+| 60 FPS | One hand | 57.4 FPS, 16.4 ms old | **60.0 FPS, 9.9 ms old** |
+| 60 FPS | Two hands | 39.4 FPS, 20.7 ms old | **60.0 FPS, 12.7 ms old** |
+
+The test PC is fast enough for a 30 FPS camera, so the difference is small there. With 60 FPS, the previous loop could not process every frame, mainly because of `WaitKey(1)`. Slower PCs have not been measured.
+
 ---
 
 ## 9. Known Limitations & Roadmap
 
-- **Windows Only:** Window control and audio use the Win32 and Core Audio APIs. Linux or macOS would need separate adapters. Parts of the test suite also require Windows.
-- **Smartphone Receiver:** The receiver for the smartphone camera (`--phone`) is a prototype. Browsers only allow camera access over HTTPS, which it does not support yet, so streaming from a phone does not work. It also has no access protection and should not be used in shared networks.
+- **Windows Only:** Window control and audio use the Win32 and Core Audio APIs. Linux or macOS would need separate adapters. Only the logic tests in `NEXA.Domain.Tests` also run on Linux.
+- **Phone Camera:** The website and the receiver were tested together in desktop Chrome with a simulated camera, but not yet with a real phone or Safari. If you confirm the certificate warning without comparing the fingerprint, an attacker in the same network could intercept the connection and send their own images. NEXA recognizes the phone by its IP address, so it has to be restarted if this address changes. A device that keeps opening new connections can keep the phone from connecting. After a crash, signing out or shutting down, the private key of the certificate can stay in the Windows user profile. The certificate expires after 7 days.
 - **Primary Monitor:** The pointer and the window drag only cover the primary monitor. Only the monitor throw moves windows to other monitors.
 - **Display Scaling:** Screenshots always use the full resolution. Mouse and window positions use the scaled coordinates that Windows provides.
-- **Asynchronous Main Loop:** `RunAsync` captures and processes frames on separate threads and is meant to reuse image buffers with `MatRingBuffer`. It is still experimental, and the app does not use it.
 - **Fixed Pixel Values:** Some gestures still use fixed pixel distances. They can react differently depending on how far the hand is from the camera.
 - **Occlusion:** If one hand covers the other, the models can briefly lose a hand or confuse both hands.
 

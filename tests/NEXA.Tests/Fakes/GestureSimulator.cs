@@ -20,7 +20,7 @@ namespace NEXA.Tests.Fakes;
 /// Runs all gestures together, like the app does at 30 frames per second.
 /// <para>
 /// The gestures come from the same dependency injection setup as in the app. Only the adapters to Windows and
-/// the clock are replaced, so simulated seconds take only a few milliseconds.
+/// the clock are replaced, so several simulated seconds only take a fraction of a second.
 /// </para>
 /// </summary>
 public sealed class GestureSimulator : IDisposable
