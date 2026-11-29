@@ -120,21 +120,21 @@ public class TwoHandGestureController : IHudStatusProvider, IGestureController
     {
         string twoHandStatus;
         if (!Enabled)
-            twoHandStatus = "AUS (Taste T)";
+            twoHandStatus = "OFF (press T)";
         else if (State.SinceLastPlayPause.IsWithin(MessageDuration))
-            twoHandStatus = "> || PLAY / PAUSE gesendet!";
+            twoHandStatus = "> || PLAY / PAUSE sent!";
         else if (State.SinceLastScreenshot.IsWithin(MessageDuration)) // Comes first, because both hands are usually still visible
             twoHandStatus = GetScreenshotText(State.LastScreenshot);
         else if (State.IsCameraFrameActive)
-            twoHandStatus = "Kamera-Rahmen (2s Zusammenhalten)";
+            twoHandStatus = "Camera frame (hold together for 2s)";
         else if (State.InCooldown)
             twoHandStatus = $"Cooldown ({State.LastAction})";
         else if (State.IsWindowActive)
-            twoHandStatus = $"Fenster ({State.RemainingWindowSeconds:F1}s)";
+            twoHandStatus = $"Window ({State.RemainingWindowSeconds:F1}s)";
         else
-            twoHandStatus = "Bereit (Klatsch >|| / Doppel-L / Faust)";
+            twoHandStatus = "Ready (clap >|| / two Ls / release a window)";
 
-        return TextSanitizer.ToSafeAscii($"Zwei-Hand (T): {twoHandStatus}");
+        return TextSanitizer.ToSafeAscii($"Two hands (T): {twoHandStatus}");
     }
 
     /// <inheritdoc/>
@@ -152,9 +152,9 @@ public class TwoHandGestureController : IHudStatusProvider, IGestureController
 
     private static string GetScreenshotText(ScreenshotResult result) => result switch
     {
-        { IsSaved: true, CopiedToClipboard: true } => "Screenshot gespeichert & kopiert!",
-        { IsSaved: true } => "Screenshot gespeichert, aber nicht kopiert",
-        { CopiedToClipboard: true } => "Screenshot nur kopiert, Speichern fehlgeschlagen",
-        _ => "Screenshot fehlgeschlagen!"
+        { IsSaved: true, CopiedToClipboard: true } => "Screenshot saved and copied!",
+        { IsSaved: true } => "Screenshot saved, but not copied",
+        { CopiedToClipboard: true } => "Screenshot copied, but saving failed",
+        _ => "Screenshot failed!"
     };
 }

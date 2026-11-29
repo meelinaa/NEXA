@@ -53,7 +53,7 @@ public class LockSequenceRenderer
                 HersheyFonts.HersheySimplex, 0.38, new Scalar(0, 220, 255), 1, LineTypes.AntiAlias);
 
             // 4 Milestone Step Dots / Boxes
-            string[] stepLabels = new string[] { "[1:OFFEN]", "[2:FAUST]", "[3:OFFEN]", "[4:FAUST]" };
+            string[] stepLabels = ["[1:OPEN]", "[2:FIST]", "[3:OPEN]", "[4:FIST]"];
             for (int i = 0; i < 4; i++)
             {
                 int boxX = badgeX + 6 + i * 49;

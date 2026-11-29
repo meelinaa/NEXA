@@ -41,7 +41,7 @@ public class ShhhMuteRenderer
                 Scalar chargeColor = new(0, 0, 255); // Vibrant Red
                 Cv2.Ellipse(frame, mouthPt, new Size(mouthR, mouthR), -90, 0, sweepAngle, chargeColor, 3, LineTypes.AntiAlias);
 
-                string holdText = $"[4 FINGER MIC: {(int)(state.HoldProgress * 100)}%]";
+                string holdText = $"[MICROPHONE: {(int)(state.HoldProgress * 100)}%]";
                 Cv2.PutText(frame, TextSanitizer.ToSafeAscii(holdText), new Point(mouthPt.X - 55, mouthPt.Y - mouthR - 8),
                     HersheyFonts.HersheySimplex, 0.38, chargeColor, 1, LineTypes.AntiAlias);
             }
@@ -64,7 +64,7 @@ public class ShhhMuteRenderer
 
             Cv2.Circle(frame, mouthCenter, animRadius, bannerColor, 2, LineTypes.AntiAlias);
 
-            string statusText = state.IsMuted ? "* MIKROFON STUMM (4 FINGER) *" : "* MIKROFON AKTIV *";
+            string statusText = state.IsMuted ? "* MICROPHONE MUTED *" : "* MICROPHONE ON *";
             Cv2.PutText(frame, TextSanitizer.ToSafeAscii(statusText), new Point(mouthCenter.X - 110, mouthCenter.Y - animRadius - 10),
                 HersheyFonts.HersheySimplex, 0.52, bannerColor, 2, LineTypes.AntiAlias);
         }

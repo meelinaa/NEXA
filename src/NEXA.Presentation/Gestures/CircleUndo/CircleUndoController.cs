@@ -112,7 +112,7 @@ public class CircleUndoController : IHudStatusProvider, IGestureController
     {
         string undoStatus;
         if (!Enabled)
-            undoStatus = "AUS (Taste U)";
+            undoStatus = "OFF (press U)";
         else if (State.IsTracking && Math.Abs(State.AngleDeltaDeg) > 5.0)
         {
             string dir = State.AngleDeltaDeg < 0.0 ? "Undo <--" : "Redo -->";
@@ -120,7 +120,7 @@ public class CircleUndoController : IHudStatusProvider, IGestureController
             undoStatus = $"{dir} ({sign}{State.AngleDeltaDeg:F0} deg / {Detector.TriggerAngleThresholdDeg:F0} deg)";
         }
         else
-            undoStatus = "Bereit (Peace Handgelenk-Dreh)";
+            undoStatus = "Ready (turn a peace sign)";
 
         return TextSanitizer.ToSafeAscii($"Undo/Redo (U): {undoStatus}");
     }

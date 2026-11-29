@@ -151,7 +151,7 @@ public class VirtualObjectController : IHudStatusProvider, IGestureController
     public string GetStatusText()
     {
         string grabLabel = GrabState.Active ? "GRABBED" : (GrabState.HoldDurationSeconds > 0 ? $"HOLD {GrabState.HoldDurationSeconds:F1}s" : "Ready");
-        return TextSanitizer.ToSafeAscii($"Testobjekt: {grabLabel} | Zoom: {CurrentScale:F2}x (R)");
+        return TextSanitizer.ToSafeAscii($"Test object: {grabLabel} | Zoom: {CurrentScale:F2}x (R)");
     }
 
     /// <inheritdoc/>

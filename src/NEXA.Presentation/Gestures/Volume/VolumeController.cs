@@ -107,13 +107,13 @@ public class VolumeController : IHudStatusProvider, IGestureController
     {
         string volStatus;
         if (!Enabled)
-            volStatus = "AUS (Taste V)";
+            volStatus = "OFF (press V)";
         else if (State.IsActive)
-            volStatus = $"Aktiv: {(int)(State.SmoothedVolume * 100)}% ({State.AngleDelta:+0;-0;0} deg)";
+            volStatus = $"Active: {(int)(State.SmoothedVolume * 100)}% ({State.AngleDelta:+0;-0;0} deg)";
         else
-            volStatus = "Bereit (L-Geste + Drehung)";
+            volStatus = "Ready (turn an L)";
 
-        return TextSanitizer.ToSafeAscii($"Lautstaerke (V): {volStatus}");
+        return TextSanitizer.ToSafeAscii($"Volume (V): {volStatus}");
     }
 
     /// <inheritdoc/>

@@ -47,7 +47,7 @@ public class CircleUndoRenderer
 
             // Floating Dial Badge
             string sign = state.AngleDeltaDeg >= 0 ? "+" : "";
-            string actionHint = isUndo ? "UNDO <--" : (isRedo ? "REDO -->" : "DREHEN");
+            string actionHint = isUndo ? "UNDO <--" : (isRedo ? "REDO -->" : "TURN");
             string badgeText = $"[PEACE: {actionHint} ({sign}{state.AngleDeltaDeg:F0} deg / {thresholdDeg:F0} deg)]";
 
             Point badgePos = new(Math.Max(10, wristPt.X - 85), Math.Max(25, wristPt.Y - radius - 10));

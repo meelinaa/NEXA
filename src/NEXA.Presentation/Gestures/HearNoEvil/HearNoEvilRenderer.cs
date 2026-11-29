@@ -42,7 +42,7 @@ public class HearNoEvilRenderer
             Cv2.Ellipse(frame, leftEarPt, new Size(earR, earR), -90, 0, sweepAngle, chargeColor, 3, LineTypes.AntiAlias);
             Cv2.Ellipse(frame, rightEarPt, new Size(earR, earR), -90, 0, sweepAngle, chargeColor, 3, LineTypes.AntiAlias);
 
-            string holdText = $"[EARS SOUND: {(int)(state.HoldProgress * 100)}%]";
+            string holdText = $"[SPEAKERS: {(int)(state.HoldProgress * 100)}%]";
             Cv2.PutText(frame, TextSanitizer.ToSafeAscii(holdText), new Point(leftEarPt.X - 45, leftEarPt.Y - earR - 8),
                 HersheyFonts.HersheySimplex, 0.38, chargeColor, 1, LineTypes.AntiAlias);
         }
@@ -55,8 +55,8 @@ public class HearNoEvilRenderer
                 : new Scalar(0, 255, 120); // Neon Green (Speaker Unmuted)
 
             string bannerText = state.IsSpeakerMuted
-                ? "[SPEAKER SOUND MUTED (EARS GESTURE)]"
-                : "[SPEAKER SOUND UNMUTED (EARS GESTURE)]";
+                ? "* SPEAKERS MUTED *"
+                : "* SPEAKERS ON *";
 
             int bannerY = 85;
             int boxWidth = 360;

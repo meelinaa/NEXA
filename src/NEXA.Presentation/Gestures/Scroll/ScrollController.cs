@@ -129,13 +129,13 @@ public class ScrollController : IHudStatusProvider, IGestureController
     {
         string scrollStatus;
         if (!Enabled)
-            scrollStatus = "AUS (Taste W)";
+            scrollStatus = "OFF (press W)";
         else if (!IsWindowActive)
-            scrollStatus = "Gesperrt (Erst Zeigen)";
+            scrollStatus = "Locked (point first)";
         else if (State.WaitingForRest)
             scrollStatus = $"Cooldown ({RemainingWindowSeconds:F1}s)";
         else
-            scrollStatus = $"Bereit ({RemainingWindowSeconds:F1}s)";
+            scrollStatus = $"Ready ({RemainingWindowSeconds:F1}s)";
 
         return $"Scroll (W): {scrollStatus}";
     }

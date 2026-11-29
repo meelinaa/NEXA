@@ -300,7 +300,7 @@ public sealed class GestureChainTests : IDisposable
         _simulator.ShowFor(2.3, HandPoses.Create(HandPose.L, 560), HandPoses.Create(HandPose.L, 600));
 
         Assert.Equal(1, _simulator.Screenshots.CaptureCount);
-        Assert.Contains("gespeichert", _simulator.Controllers.TwoHand.GetStatusText());
+        Assert.Contains("saved", _simulator.Controllers.TwoHand.GetStatusText());
     }
 
     // A peace sign used to count as an L.
@@ -323,8 +323,8 @@ public sealed class GestureChainTests : IDisposable
         _simulator.ShowFor(2.3, HandPoses.Create(HandPose.L, 560), HandPoses.Create(HandPose.L, 600));
 
         Assert.Equal(1, _simulator.Screenshots.CaptureCount);
-        Assert.Contains("fehlgeschlagen", _simulator.Controllers.TwoHand.GetStatusText());
-        Assert.DoesNotContain("gespeichert", _simulator.Controllers.TwoHand.GetStatusText());
+        Assert.Contains("failed", _simulator.Controllers.TwoHand.GetStatusText());
+        Assert.DoesNotContain("saved", _simulator.Controllers.TwoHand.GetStatusText());
     }
 
     // -------------------------------------------------- PC lock and sound mute
@@ -431,15 +431,15 @@ public sealed class GestureChainTests : IDisposable
         audio.SetMicrophoneMute(true);
         audio.SetMute(true);
         using GestureSimulator simulator = new(audio: audio);
-        Assert.Contains("STUMM", simulator.Controllers.ShhhMute.GetStatusText());
-        Assert.Contains("STUMM", simulator.Controllers.HearNoEvil.GetStatusText());
+        Assert.Contains("MUTED", simulator.Controllers.ShhhMute.GetStatusText());
+        Assert.Contains("MUTED", simulator.Controllers.HearNoEvil.GetStatusText());
 
         audio.SetMicrophoneMute(false);
         audio.SetMute(false);
         simulator.ShowFor(1.1);
 
-        Assert.Contains("Aktiv", simulator.Controllers.ShhhMute.GetStatusText());
-        Assert.Contains("Aktiv", simulator.Controllers.HearNoEvil.GetStatusText());
+        Assert.Contains("On (", simulator.Controllers.ShhhMute.GetStatusText());
+        Assert.Contains("On (", simulator.Controllers.HearNoEvil.GetStatusText());
     }
 
     // -------------------------------------------------------------- Windows

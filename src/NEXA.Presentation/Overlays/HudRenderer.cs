@@ -12,6 +12,17 @@ namespace NEXA.Presentation.Overlays;
 /// </summary>
 public class HudRenderer
 {
+    private const HersheyFonts Font = HersheyFonts.HersheySimplex;
+    private const double StatusFontScale = 0.36;
+    private const int TextX = 20;
+
+    private static readonly Rect Area = new(10, 10, 390, 256);
+
+    /// <summary>
+    /// The widest status line that fits into the HUD, in pixels.
+    /// </summary>
+    internal static readonly int MaxStatusWidth = Area.Right - TextX - 5;
+
     /// <summary>
     /// Gets or sets a value indicating whether the HUD is drawn.
     /// </summary>
@@ -37,29 +48,50 @@ public class HudRenderer
             return;
         }
 
-        Rect hudRect = new(10, 10, 390, 256);
         using Mat overlay = frame.Clone();
-        Cv2.Rectangle(overlay, hudRect, new Scalar(10, 10, 15), -1);
+        Cv2.Rectangle(overlay, Area, new Scalar(10, 10, 15), -1);
         Cv2.AddWeighted(overlay, 0.7, frame, 0.3, 0, frame);
-        Cv2.Rectangle(frame, hudRect, new Scalar(0, 220, 255), 1);
+        Cv2.Rectangle(frame, Area, new Scalar(0, 220, 255), 1);
 
-        Cv2.PutText(frame, "NEXA HAND MOUSE & WINDOWS (ONNX)", new Point(20, 28),
-            HersheyFonts.HersheySimplex, 0.48, new Scalar(0, 255, 255), 1, LineTypes.AntiAlias);
+        Cv2.PutText(frame, "NEXA HAND MOUSE & WINDOWS (ONNX)", new Point(TextX, 28),
+            Font, 0.48, new Scalar(0, 255, 255), 1, LineTypes.AntiAlias);
 
-        Cv2.PutText(frame, $"FPS: {fps:F1} | Hands: {handsCount} | Filter: {(smoothed ? "ON" : "OFF")}", new Point(20, 48),
-            HersheyFonts.HersheySimplex, 0.36, new Scalar(255, 255, 255), 1, LineTypes.AntiAlias);
+        Cv2.PutText(frame, $"FPS: {fps:F1} | Hands: {handsCount} | Filter: {(smoothed ? "ON" : "OFF")}", new Point(TextX, 48),
+            Font, StatusFontScale, new Scalar(255, 255, 255), 1, LineTypes.AntiAlias);
 
         int y = 66;
         foreach (IHudStatusProvider provider in statusProviders)
         {
-            string text = provider.GetStatusText();
-            Scalar color = provider.GetStatusColor();
-            double fontScale = y >= 246 ? 0.34 : 0.36;
-
-            Cv2.PutText(frame, text, new Point(20, y),
-                HersheyFonts.HersheySimplex, fontScale, color, 1, LineTypes.AntiAlias);
+            Cv2.PutText(frame, Shorten(provider.GetStatusText()), new Point(TextX, y),
+                Font, StatusFontScale, provider.GetStatusColor(), 1, LineTypes.AntiAlias);
 
             y += 18;
         }
+    }
+
+    /// <summary>
+    /// Shortens a status line until it fits into the HUD. Some lines contain window titles, which can be long.
+    /// </summary>
+    /// <param name="text">The status line.</param>
+    /// <returns>The same line, or the beginning of it followed by three dots.</returns>
+    internal static string Shorten(string text)
+    {
+        string result = text;
+        for (int length = text.Length; GetWidth(result) > MaxStatusWidth; length--)
+        {
+            result = text[..length] + "...";
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Returns the width of a status line.
+    /// </summary>
+    /// <param name="text">The status line.</param>
+    /// <returns>The width in pixels.</returns>
+    internal static int GetWidth(string text)
+    {
+        return Cv2.GetTextSize(text, Font, StatusFontScale, 1, out _).Width;
     }
 }

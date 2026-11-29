@@ -188,19 +188,19 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
     {
         string winGrabStatus;
         if (!Enabled)
-            winGrabStatus = "AUS (Taste G)";
+            winGrabStatus = "OFF (press G)";
         else if (State.IsSnapped)
             winGrabStatus = $"Docked ({State.ActiveSnap})";
         else if (ResizeState.IsActive)
             winGrabStatus = $"Resize: {ResizeState.CurrentWidth}x{ResizeState.CurrentHeight} ({ResizeState.CurrentScale:F2}x)";
         else if (State.IsGrabbed)
-            winGrabStatus = $"Gegriffen [{TextSanitizer.ToSafeAscii(State.CachedWindowTitle)}]";
+            winGrabStatus = $"Grabbed [{TextSanitizer.ToSafeAscii(State.CachedWindowTitle)}]";
         else if (State.HoldDurationSeconds > 0)
-            winGrabStatus = $"Halte Faust ({State.HoldDurationSeconds:F1}s / {State.RequiredHoldSeconds:F1}s)";
+            winGrabStatus = $"Hold the fist ({State.HoldDurationSeconds:F1}s / {State.RequiredHoldSeconds:F1}s)";
         else
-            winGrabStatus = "Bereit (Faust 2s)";
+            winGrabStatus = "Ready (fist for 2s)";
 
-        return TextSanitizer.ToSafeAscii($"Fenster (G): {winGrabStatus}");
+        return TextSanitizer.ToSafeAscii($"Window (G): {winGrabStatus}");
     }
 
     /// <inheritdoc/>

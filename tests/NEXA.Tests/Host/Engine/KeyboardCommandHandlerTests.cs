@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using NEXA.Application.Configuration;
 using NEXA.Application.Gestures;
@@ -72,6 +74,26 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
         expected[function] = !expected[function];
         Assert.True(Press(char.ToUpperInvariant(key)));
         Assert.Equal(expected, GetStates());
+    }
+
+    // With the wrong key in the status text, nobody could switch the gesture on again
+    [Fact]
+    public void AGestureThatIsOff_ShowsTheKeyThatSwitchesItOn()
+    {
+        // The test object cannot be switched off with a key
+        IGestureController[] gestures = _controllers.Gestures.Where(gesture => gesture != _controllers.VirtualObject).ToArray();
+        Assert.Equal(10, gestures.Length);
+
+        foreach (IGestureController gesture in gestures)
+        {
+            gesture.Enabled = false;
+            string status = ((IHudStatusProvider)gesture).GetStatusText();
+            Match match = Regex.Match(status, @"\(([A-Z])\): OFF \(press \1\)$");
+            Assert.True(match.Success, status);
+
+            Assert.True(Press(match.Groups[1].Value[0]));
+            Assert.True(gesture.Enabled, status);
+        }
     }
 
     [Theory]

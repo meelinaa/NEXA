@@ -106,8 +106,8 @@ public class MonitorThrowController : IHudStatusProvider, IGestureController
     public string GetStatusText()
     {
         string throwStatus = Enabled
-            ? (State.InCooldown ? "Cooldown (800ms)" : (State.IsEdgeOnPosture ? "Handkante erkannt!" : "Bereit (Handkante Wisch)"))
-            : "AUS (Taste M)";
+            ? (State.InCooldown ? "Cooldown (800ms)" : (State.IsEdgeOnPosture ? "Edge of the hand detected!" : "Ready (swipe with the edge of the hand)"))
+            : "OFF (press M)";
         return TextSanitizer.ToSafeAscii($"Monitor (M): {throwStatus}");
     }
 

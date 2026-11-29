@@ -108,13 +108,13 @@ public class LockSequenceController : IHudStatusProvider, IGestureController
     {
         string lockStatus;
         if (!Enabled)
-            lockStatus = "AUS (Taste L)";
+            lockStatus = "OFF (press L)";
         else if (State.CurrentStep != LockSequenceStep.Idle)
-            lockStatus = $"Sequenz: {(int)State.CurrentStep}/4 ({State.StepTimeoutSeconds - State.StepTimer.Elapsed.TotalSeconds:F1}s)";
+            lockStatus = $"Step {(int)State.CurrentStep}/4 ({State.StepTimeoutSeconds - State.StepTimer.Elapsed.TotalSeconds:F1}s)";
         else
-            lockStatus = "Bereit (Offen-Faust-Offen-Faust)";
+            lockStatus = "Ready (open-fist-open-fist)";
 
-        return TextSanitizer.ToSafeAscii($"Sperren (L): {lockStatus}");
+        return TextSanitizer.ToSafeAscii($"Lock PC (L): {lockStatus}");
     }
 
     /// <inheritdoc/>

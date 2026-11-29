@@ -72,7 +72,7 @@ public class TwoHandGestureRenderer
             if (state.ScreenshotHoldProgress > 0.01)
             {
                 double remaining = Math.Max(0.0, state.RequiredScreenshotHoldSeconds - state.ScreenshotHoldDurationSeconds);
-                tagText = $"[HALTE: {remaining:F1}s ({(int)(state.ScreenshotHoldProgress * 100)}%)]";
+                tagText = $"[HOLD: {remaining:F1}s ({(int)(state.ScreenshotHoldProgress * 100)}%)]";
                 tagColor = new Scalar(0, 220, 255); // Cyan
 
                 int arcAngle = (int)(state.ScreenshotHoldProgress * 360);
@@ -80,7 +80,7 @@ public class TwoHandGestureRenderer
             }
             else
             {
-                tagText = "[KAMERA-RAHMEN: FINGER 2s ZUSAMMENHALTEN]";
+                tagText = "[CAMERA FRAME: HOLD THE FINGERS TOGETHER FOR 2s]";
                 tagColor = frameColor;
             }
 

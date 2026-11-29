@@ -127,10 +127,10 @@ public class MouseController : IHudStatusProvider, IGestureController
     {
         string mouseStatus = Enabled
             ? (DwellState.IsHovering && DwellState.HoverProgress > 0.05
-                ? $"Verweilklick: {(int)(DwellState.HoverProgress * 100)}%"
-                : "Aktiv (Zeigen)")
-            : "AUS (Taste C)";
-        return $"Maus (C): {mouseStatus}";
+                ? $"Click: {(int)(DwellState.HoverProgress * 100)}%"
+                : "On (point)")
+            : "OFF (press C)";
+        return $"Mouse (C): {mouseStatus}";
     }
 
     /// <inheritdoc/>

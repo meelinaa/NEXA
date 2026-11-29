@@ -121,13 +121,13 @@ public class ShhhMuteController : IHudStatusProvider, IGestureController
     {
         string muteStatus;
         if (!Enabled)
-            muteStatus = "AUS (Taste X)";
+            muteStatus = "OFF (press X)";
         else if (State.IsInProximity)
-            muteStatus = $"Muten: {(int)(State.HoldProgress * 100)}%";
+            muteStatus = $"Hold: {(int)(State.HoldProgress * 100)}%";
         else
-            muteStatus = State.IsMuted ? "STUMM (4 Finger vor Mund)" : "Aktiv (4 Finger vor Mund)";
+            muteStatus = State.IsMuted ? "MUTED (4 fingers at the mouth)" : "On (4 fingers at the mouth)";
 
-        return TextSanitizer.ToSafeAscii($"Mikro (X): {muteStatus}");
+        return TextSanitizer.ToSafeAscii($"Microphone (X): {muteStatus}");
     }
 
     /// <inheritdoc/>

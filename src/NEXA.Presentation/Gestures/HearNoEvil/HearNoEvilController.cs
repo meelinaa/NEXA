@@ -122,13 +122,13 @@ public class HearNoEvilController : IHudStatusProvider, IGestureController
     {
         string soundStatus;
         if (!Enabled)
-            soundStatus = "AUS (Taste E)";
+            soundStatus = "OFF (press E)";
         else if (State.IsInProximity)
-            soundStatus = $"Muten: {(int)(State.HoldProgress * 100)}%";
+            soundStatus = $"Hold: {(int)(State.HoldProgress * 100)}%";
         else
-            soundStatus = State.IsSpeakerMuted ? "STUMM (Haende an Ohren)" : "Aktiv (Haende an Ohren)";
+            soundStatus = State.IsSpeakerMuted ? "MUTED (hands at the ears)" : "On (hands at the ears)";
 
-        return TextSanitizer.ToSafeAscii($"Sound (E): {soundStatus}");
+        return TextSanitizer.ToSafeAscii($"Speakers (E): {soundStatus}");
     }
 
     /// <inheritdoc/>
