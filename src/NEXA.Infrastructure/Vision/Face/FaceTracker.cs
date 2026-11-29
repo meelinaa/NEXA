@@ -120,12 +120,12 @@ public class FaceTracker : IDisposable
         Vector2 rightCorner = _trackedFace.Landmarks[61];
         Vector2 leftCorner = _trackedFace.Landmarks[291];
         double mouthWidth = Vector2.Distance(leftCorner, rightCorner);
-        float mouthRadius = (float)Math.Max(35.0, mouthWidth * 0.70);
+        float mouthRadius = (float)(mouthWidth * 0.70);
 
         Vector2 leftEar = _trackedFace.Landmarks[454];   // Left ear tragion / head side
         Vector2 rightEar = _trackedFace.Landmarks[234];  // Right ear tragion / head side
         double earDist = Vector2.Distance(leftEar, rightEar);
-        float earRadius = (float)Math.Max(50.0, earDist * 0.35);
+        float earRadius = (float)(earDist * 0.35);
 
         _trackedFace.BoundingBox = smoothedBox;
         _trackedFace.MouthCenter = mouthCenter;

@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Numerics;
 
@@ -75,6 +76,16 @@ public class TrackedHand
     /// Gets the estimated 2D pixel coordinate of the palm center (middle knuckle joint index 9).
     /// </summary>
     public Vector2 PalmCenter => SmoothedLandmarks2D.Length > 9 ? SmoothedLandmarks2D[9] : default;
+
+    /// <summary>
+    /// Gets the size of the palm in pixels. All gestures use it to compare distances and speeds, so they work the
+    /// same at any distance from the camera.
+    /// <para>
+    /// A tilted palm looks shorter or narrower, so the larger of its length and 1.3 times its width counts. In the
+    /// HaGRIDv2 dataset, the palm of a flat hand that faces the camera is about 1.4 times as long as wide.
+    /// </para>
+    /// </summary>
+    public double PalmSize => Math.Max(Distance(0, 9), Distance(5, 17) * 1.3);
 
     /// <summary>
     /// Computes the 2D Euclidean pixel distance between two smoothed landmark joints.

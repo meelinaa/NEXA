@@ -36,8 +36,8 @@ public class ScrollFeedbackRenderer
             int drawY = isUp ? y - offset : y + offset;
 
             string arrowText = isUp
-                ? $"^ SCROLL UP (Slope: {detector.State.LastSlope:+0.00;-0.00;0.00})"
-                : $"v SCROLL DOWN (Slope: {detector.State.LastSlope:+0.00;-0.00;0.00})";
+                ? $"^ SCROLL UP (Speed: {detector.State.LastVelocity:+0.0;-0.0;0.0})"
+                : $"v SCROLL DOWN (Speed: {detector.State.LastVelocity:+0.0;-0.0;0.0})";
 
             Cv2.PutText(frame, arrowText, new Point(Math.Max(10, x - 85), Math.Max(30, drawY)),
                 HersheyFonts.HersheySimplex, 0.52, color, 2, LineTypes.AntiAlias);

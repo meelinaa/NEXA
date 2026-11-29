@@ -44,6 +44,22 @@ public class CameraFrameScreenshotDetectorTests
         Assert.False(Update(first, second)); // Blocked for two seconds
     }
 
+    [Theory]
+    [InlineData(40f, 0.74, true)]
+    [InlineData(250f, 0.74, true)]
+    [InlineData(40f, 0.76, false)]
+    [InlineData(250f, 0.76, false)]
+    public void TheSizeOfTheHands_DoesNotMatter(float size, double distance, bool isTouching)
+    {
+        TrackedHand first = HandPoses.Create(HandPose.L, 400, 400, size);
+        TrackedHand second = HandPoses.Create(HandPose.L, 400, 400, size, rotation: 90);
+        MoveTipTo(second, 8, first.SmoothedLandmarks2D[8], awayX: (float)(distance * size));
+
+        _detector.Update(first, second, _state, avgPalmSize: size);
+
+        Assert.Equal(isTouching, _state.ScreenshotHoldTimer.IsRunning);
+    }
+
     [Fact]
     public void FingertipsThatAreTooFarApart_DoNothing()
     {

@@ -74,9 +74,7 @@ public class TwoHandGestureDetector
         TrackedHand hand1 = hands[0];
         TrackedHand hand2 = hands[1];
 
-        double palmSize1 = hand1.Distance(0, 9);
-        double palmSize2 = hand2.Distance(0, 9);
-        double avgPalmSize = Math.Max(20.0, (palmSize1 + palmSize2) / 2.0);
+        double avgPalmSize = (hand1.PalmSize + hand2.PalmSize) / 2.0;
 
         // 1. Gesture: Clap / Prayer Play/Pause
         if (_clapDetector.Update(hand1, hand2, State, avgPalmSize))

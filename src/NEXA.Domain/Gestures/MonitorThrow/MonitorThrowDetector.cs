@@ -16,7 +16,7 @@ namespace NEXA.Domain.Gestures.MonitorThrow;
 /// <b>What it does:</b>
 /// <list type="number">
 /// <item><description><b>Hand Orientation Estimation:</b> Computes the 2D projection ratio between Index MCP [5] and Pinky MCP [17] relative to Palm size [0-9]. When the hand is turned side-on toward the camera, this ratio drops below 0.45.</description></item>
-/// <item><description><b>Swipe Kinematics:</b> Analyzes rapid horizontal displacement (&gt;55px in &lt;250ms) with minimal vertical variance (&lt;45px).</description></item>
+/// <item><description><b>Swipe Kinematics:</b> Analyzes rapid horizontal movements (more than 0.55 palm sizes in less than 250ms) with little vertical movement (less than 0.45 palm sizes).</description></item>
 /// <item><description><b>Cooldown Protection:</b> Enforces an 800ms refractory period following every transfer to prevent runaway display cycles.</description></item>
 /// </list>
 /// </para>
@@ -53,14 +53,14 @@ public class MonitorThrowDetector
     public const double EdgeOnThreshold = 0.45;
 
     /// <summary>
-    /// Minimum horizontal pixel displacement required within the velocity window.
+    /// The hand must move further than this to the side within the time window, in palm sizes.
     /// </summary>
-    public const double MinSwipeDistance = 55.0;
+    public const double MinSwipeDistance = 0.55;
 
     /// <summary>
-    /// Maximum allowed vertical drift during a valid horizontal throw swipe.
+    /// The hand must move less than this up or down, in palm sizes.
     /// </summary>
-    public const double MaxVerticalDrift = 45.0;
+    public const double MaxVerticalDrift = 0.45;
 
     /// <summary>
     /// Evaluates tracked hand data for the current frame to detect multi-monitor throw gestures.
@@ -105,8 +105,8 @@ public class MonitorThrowDetector
         if (State.History.Count >= 3)
         {
             (double X, double Y, TimeSpan Time) oldest = State.History.Peek();
-            double deltaX = palmCenter.X - oldest.X;
-            double deltaY = Math.Abs(palmCenter.Y - oldest.Y);
+            double deltaX = (palmCenter.X - oldest.X) / Math.Max(1.0, hand.PalmSize);
+            double deltaY = Math.Abs(palmCenter.Y - oldest.Y) / Math.Max(1.0, hand.PalmSize);
 
             if (Math.Abs(deltaX) > MinSwipeDistance && deltaY < MaxVerticalDrift)
             {

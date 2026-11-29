@@ -43,9 +43,9 @@ public class SwipeState(TimeProvider time)
     public bool WaitingForRest { get; internal set; } = false;
 
     /// <summary>
-    /// The latest linear regression slope value (px/ms) indicating movement direction and speed.
+    /// The current velocity of the hand in palm sizes per second (negative = up, positive = down).
     /// </summary>
-    public double LastSlope { get; internal set; } = 0.0;
+    public double LastVelocity { get; internal set; } = 0.0;
 
     /// <summary>
     /// Current virtual physics momentum velocity (scroll units per frame). Decays over time via <see cref="MomentumDecay"/>.
@@ -73,19 +73,24 @@ public class SwipeState(TimeProvider time)
     public static readonly TimeSpan Cooldown = TimeSpan.FromMilliseconds(350);
 
     /// <summary>
-    /// Minimum required vertical displacement in pixels (25.0 px) across the window to qualify as a swipe.
+    /// A swipe must be longer than this, in palm sizes.
     /// </summary>
-    public const double MinDistance = 25.0;
+    public const double MinDistance = 0.25;
 
     /// <summary>
-    /// Minimum required regression slope magnitude in px/ms (0.16 px/ms) to qualify as an intentional swipe.
+    /// A swipe must be faster than this, in palm sizes per second.
     /// </summary>
-    public const double MinSpeed = 0.16;
+    public const double MinSpeed = 1.6;
 
     /// <summary>
-    /// Rest speed threshold in px/ms (0.04 px/ms); hand speed must drop below this threshold to exit rest-wait state.
+    /// A swipe that is faster than the minimum by this much scrolls at full speed, in palm sizes per second.
     /// </summary>
-    public const double RestSpeedThreshold = 0.04;
+    public const double SpeedRange = 5.0;
+
+    /// <summary>
+    /// After a swipe, the hand must become slower than this before the next one, in palm sizes per second.
+    /// </summary>
+    public const double RestSpeedThreshold = 0.4;
 
     /// <summary>
     /// Exponential friction decay multiplier applied per 16ms tick (0.91) to simulate natural touchpad inertia.

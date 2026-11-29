@@ -34,6 +34,31 @@ public class MonitorThrowDetectorTests
         Assert.Equal(expected, Update(HandPose.EdgeOn, 500 + 2 * movement)?.Direction);
     }
 
+    // Within 250 ms, there are 9 frames with 8 movements of the given length.
+    [Theory]
+    [InlineData(40f, 0.070, 0.0, true)]
+    [InlineData(250f, 0.070, 0.0, true)]
+    [InlineData(40f, 0.068, 0.0, false)]
+    [InlineData(250f, 0.068, 0.0, false)]
+    [InlineData(40f, 0.070, 0.055, true)]
+    [InlineData(250f, 0.070, 0.055, true)]
+    [InlineData(40f, 0.070, 0.057, false)]
+    [InlineData(250f, 0.070, 0.057, false)]
+    public void TheSizeOfTheHand_DoesNotMatter(float size, double moveX, double moveY, bool isThrow)
+    {
+        double palmSize = HandPoses.Create(HandPose.EdgeOn, size: size).PalmSize;
+        bool hasThrown = false;
+
+        for (int i = 0; i < 12; i++)
+        {
+            float x = (float)(500 + i * moveX * palmSize);
+            float y = (float)(300 + i * moveY * palmSize);
+            hasThrown |= Update(HandPoses.Create(HandPose.EdgeOn, x, y, size)) != null;
+        }
+
+        Assert.Equal(isThrow, hasThrown);
+    }
+
     // A fist or a half-closed hand also looks narrow from the side.
     [Theory]
     [InlineData(HandPose.Fist)]

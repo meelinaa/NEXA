@@ -62,7 +62,7 @@ N.E.X.A. is a local desktop application built with **C# 14 and .NET 10**. It tur
 
 ## 2. Gestures
 
-All gestures use landmarks from the camera image. The values below are the defaults.
+All gestures use landmarks from the camera image. Distances and speeds in this image are relative to the size of the hand or the face, so they do not depend on the distance to the camera. The values below are the defaults.
 
 | Category | Gesture | Conditions | Windows Action | Visual Feedback |
 | :--- | :--- | :--- | :--- | :--- |
@@ -71,7 +71,7 @@ All gestures use landmarks from the camera image. The values below are the defau
 | **Window Drag** | **Fist** | Hold a fist over a window for $2.0\text{s}$. | Resizes the window to half the width and height of the monitor and moves it with the hand (`SetWindowPos`). Maximized windows are restored first. | Countdown ring, then a frame with the window title. |
 | **Window Docking** | **Drag to a screen edge** | Move the held window to an edge or a corner. | Docks the window to one of four screen halves or four corners. | Frame with the docking position. |
 | **Window Resize** | **Second hand** | While holding a window, change the distance between thumb and index finger of the other hand. | Resizes the window around its center. | Line between the fingers and the current scale. |
-| **Scrolling** | **Open hand, swipe up or down** | Up to $3\text{s}$ after pointing or the previous swipe. Speed above $0.16\text{px/ms}$. | Scrolls with momentum (`WHEEL_DELTA` 120). Moving the hand up scrolls down. | Animated arrow. |
+| **Scrolling** | **Open hand, swipe up or down** | Up to $3\text{s}$ after pointing or the previous swipe. Faster than $1.6$ palm sizes per second. | Scrolls with momentum (`WHEEL_DELTA` 120). Moving the hand up scrolls down. | Animated arrow. |
 | **Volume** | **"L" with one hand** | Only one hand may be visible. Turn the hand. | $75^\circ$ cover the whole volume range. The volume changes by at most 2 percentage points per frame. | Circular gauge with volume and angle. |
 | **Screenshot** | **"L" with both hands** | Let the fingertips touch for $2.0\text{s}$. | Saves the primary screen at full resolution as a PNG in `Pictures\NEXA-Screenshots` and copies it to the clipboard. | Frame between both hands, flash and result. |
 | **Media Control** | **Clap** | Bring both open palms together. | Play/Pause (`VK_MEDIA_PLAY_PAUSE`). | Animated circle. |
@@ -335,7 +335,6 @@ Only the hand landmarks, which MediaPipe had detected in the photos, and the ima
 - **Phone Camera:** The website and the receiver were tested together in desktop Chrome with a simulated camera, but not yet with a real phone or Safari. If you confirm the certificate warning without comparing the fingerprint, an attacker in the same network could intercept the connection and send their own images. NEXA recognizes the phone by its IP address, so it has to be restarted if this address changes. A device that keeps opening new connections can keep the phone from connecting. After a crash, signing out or shutting down, the private key of the certificate can stay in the Windows user profile. The certificate expires after 7 days.
 - **Multiple Monitors:** By default, the pointer and held windows only use the primary monitor. With `UseAllMonitors` in `appsettings.json`, they use all of them. The same hand movement then covers a larger area, so the pointer becomes less precise. This setting was only tested with simulated monitors.
 - **Display Scaling:** Screenshots always use the full resolution. Mouse and window positions use the scaled coordinates that Windows provides.
-- **Fixed Pixel Values:** Some gestures still use fixed pixel distances. They can react differently depending on how far the hand is from the camera.
 - **Occlusion:** If one hand covers the other, the models can briefly lose a hand or confuse both hands.
 
 ---

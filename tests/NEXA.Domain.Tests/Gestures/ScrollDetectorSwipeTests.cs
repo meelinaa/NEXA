@@ -35,7 +35,7 @@ public class ScrollDetectorSwipeTests
         Assert.True(_detector.State.WaitingForRest);
     }
 
-    // 25 pixels would be enough, but the movement takes too long.
+    // The distance would be large enough, but the movement takes too long.
     [Fact]
     public void ASlowMovement_DoesNotScroll()
     {
@@ -104,9 +104,27 @@ public class ScrollDetectorSwipeTests
         }
 
         double displacement = _detector.State.History.Last().Y - _detector.State.History.Peek().Y;
-        Assert.True(displacement > SwipeState.MinDistance);
-        Assert.True(_detector.State.LastSlope < -SwipeState.MinSpeed);
+        Assert.True(displacement / HandPoses.Create(HandPose.Open).PalmSize > SwipeState.MinDistance);
+        Assert.True(_detector.State.LastVelocity < -SwipeState.MinSpeed);
         Assert.Equal(0, _detector.State.MomentumVelocity);
+    }
+
+    // A hand that is twice as far away only moves half as many pixels. At 30 FPS, the minimum speed of 1.6 palm sizes
+    // per second is a little more than 0.053 palm sizes per frame.
+    [Theory]
+    [InlineData(40f, 0.055, true)]
+    [InlineData(100f, 0.055, true)]
+    [InlineData(250f, 0.055, true)]
+    [InlineData(40f, 0.052, false)]
+    [InlineData(100f, 0.052, false)]
+    [InlineData(250f, 0.052, false)]
+    public void TheSizeOfTheHand_DoesNotMatter(float size, double palmSizesPerFrame, bool isSwipe)
+    {
+        float pixelsPerFrame = (float)(palmSizesPerFrame * HandPoses.Create(HandPose.Open, size: size).PalmSize);
+
+        Move(pixelsPerFrame, frames: 10, size);
+
+        Assert.Equal(isSwipe, _detector.State.MomentumVelocity != 0);
     }
 
     [Fact]
@@ -122,14 +140,14 @@ public class ScrollDetectorSwipeTests
         Assert.False(_detector.IsWindowActive);
     }
 
-    private void Move(float pixelsPerFrame, int frames)
+    private void Move(float pixelsPerFrame, int frames, float size = 100)
     {
         for (int i = 0; i < frames; i++)
         {
             _y += pixelsPerFrame;
             _time.Advance(FrameTime);
             _detector.NotifyPointerActive(); // Keep the scrolling switched on
-            _detector.Update(HandPoses.Create(HandPose.Open, 640, _y));
+            _detector.Update(HandPoses.Create(HandPose.Open, 640, _y, size));
         }
     }
 }

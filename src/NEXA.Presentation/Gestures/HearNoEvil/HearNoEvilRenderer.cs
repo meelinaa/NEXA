@@ -38,7 +38,7 @@ public class HearNoEvilRenderer
 
             Point leftEarPt = face.LeftEar.ToPixel();
             Point rightEarPt = face.RightEar.ToPixel();
-            int earR = (int)Math.Round(face.EarRadius > 10f ? face.EarRadius * 0.75 : 45.0);
+            int earR = (int)Math.Round(face.EarRadius * 0.75);
 
             Cv2.Ellipse(frame, leftEarPt, new Size(earR, earR), -90, 0, sweepAngle, chargeColor, 3, LineTypes.AntiAlias);
             Cv2.Ellipse(frame, rightEarPt, new Size(earR, earR), -90, 0, sweepAngle, chargeColor, 3, LineTypes.AntiAlias);

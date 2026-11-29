@@ -35,6 +35,16 @@ public class HearNoEvilDetector
     /// </summary>
     private static readonly TimeSpan MaxGap = TimeSpan.FromMilliseconds(350);
 
+    /// <summary>
+    /// If the index fingertips or the thumbs are closer than this, the hands are touching. In palm sizes.
+    /// </summary>
+    private const double MinFingertipDistance = 0.8;
+
+    /// <summary>
+    /// If the palms are closer than this, the hands are touching. In palm sizes.
+    /// </summary>
+    private const double MinPalmDistance = 1.2;
+
     private float _earRadius;
 
     /// <summary>
@@ -68,7 +78,7 @@ public class HearNoEvilDetector
         {
             State.LastLeftEar = face.LeftEar;
             State.LastRightEar = face.RightEar;
-            _earRadius = Math.Max(75f, face.EarRadius > 10f ? face.EarRadius * 1.35f : 85f);
+            _earRadius = face.EarRadius * 1.35f;
             State.SinceLastFace.Restart();
         }
 
@@ -97,7 +107,8 @@ public class HearNoEvilDetector
         double distThumb = Vector2.Distance(thumb1, thumb2);
         double palmDist = Vector2.Distance(hand1.PalmCenter, hand2.PalmCenter);
 
-        if (distIndex < 80.0 || distThumb < 80.0 || palmDist < 120.0)
+        double palmSize = (hand1.PalmSize + hand2.PalmSize) / 2.0;
+        if (Math.Min(distIndex, distThumb) < palmSize * MinFingertipDistance || palmDist < palmSize * MinPalmDistance)
         {
             // Hands are touching or close together in the center -> Screenshot / Clap / Framing, not HearNoEvil
             State.Reset();

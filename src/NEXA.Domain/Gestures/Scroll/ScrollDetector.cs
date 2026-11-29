@@ -13,7 +13,7 @@ namespace NEXA.Domain.Gestures.Scroll;
 /// <b>What it does:</b>
 /// <list type="number">
 /// <item><description><b>Activation Gating:</b> Requires an active 3.0s window following mouse pointing or a previous swipe to prevent accidental triggers.</description></item>
-/// <item><description><b>Least-Squares Linear Regression:</b> Computes trend slope (px/ms) over all points in a 250ms history window to determine speed and direction robustly.</description></item>
+/// <item><description><b>Least-Squares Linear Regression:</b> Computes the trend over all points in a 250ms history window to determine speed and direction robustly.</description></item>
 /// <item><description><b>Consistency Validation:</b> Enforces agreement between regression slope sign and total net displacement to filter noisy directional reversals.</description></item>
 /// <item><description><b>Rest State Protection:</b> Locks opposite-direction triggering until the hand comes to a physical rest below <see cref="SwipeState.RestSpeedThreshold"/>.</description></item>
 /// <item><description><b>Physics Inertia Decay:</b> Gradually expels accumulated velocity across frames to produce natural touchpad-style smooth scrolling.</description></item>
@@ -235,13 +235,13 @@ public class ScrollDetector
         // Require minimum sample count for stable regression
         if (State.History.Count < 4) return null;
 
-        // Compute linear regression slope and speed
-        double slope = CalculateTrendSlope(State.History, now);
-        double speed = Math.Abs(slope);
-        State.LastSlope = slope;
+        // Compute the velocity and the distance. They are relative to the size of the hand.
+        double palmSize = Math.Max(1.0, hand.PalmSize);
+        double velocity = CalculateTrendSlope(State.History, now) * 1000.0 / palmSize;
+        double speed = Math.Abs(velocity);
+        State.LastVelocity = velocity;
 
-        (double Y, TimeSpan Time) oldest = State.History.Peek();
-        double totalDisplacement = palmCenter.Y - oldest.Y;
+        double totalDisplacement = (palmCenter.Y - State.History.Peek().Y) / palmSize;
 
         // Rest phase enforcement after a prior swipe
         if (State.WaitingForRest)
@@ -256,16 +256,14 @@ public class ScrollDetector
         // Swipe evaluation: Check distance and speed thresholds
         if (Math.Abs(totalDisplacement) > SwipeState.MinDistance && speed > SwipeState.MinSpeed)
         {
-            // Consistency check: Slope and total displacement must agree in sign
-            bool slopeSaysUp = slope < 0;
-            bool displacementSaysUp = totalDisplacement < 0;
-            if (slopeSaysUp != displacementSaysUp)
+            // Consistency check: Velocity and total displacement must agree in sign
+            bool isMovingUp = velocity < 0;
+            if (isMovingUp != totalDisplacement < 0)
             {
                 return null;
             }
-            bool isMovingUp = slopeSaysUp;
 
-            double speedNormalized = Math.Clamp((speed - SwipeState.MinSpeed) / 0.50, 0.0, 1.0);
+            double speedNormalized = Math.Clamp((speed - SwipeState.MinSpeed) / SwipeState.SpeedRange, 0.0, 1.0);
             double initialVelocity = 45.0 + speedNormalized * 115.0;
             LastInitialVelocity = initialVelocity;
 
