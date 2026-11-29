@@ -25,6 +25,9 @@ public enum HandPose
     /// <summary>The index and middle finger are extended.</summary>
     Peace,
 
+    /// <summary>The thumb points up and the other fingers are closed.</summary>
+    ThumbsUp,
+
     /// <summary>A half-closed hand between two gestures.</summary>
     HalfClosed,
 
@@ -76,6 +79,12 @@ public static class HandPoses
             (-52.3f, 85.2f), (-14.6f, 91.0f), (11.2f, 76.5f), (-4.8f, 50.7f), (-21.5f, 25.2f), (41.6f, 24.3f), (98.5f, -27.0f),
             (130.0f, -65.5f), (156.4f, -100.6f), (0.0f, 0.0f), (23.5f, -78.1f), (34.7f, -133.3f), (44.8f, -178.1f), (-39.7f, -8.6f),
             (-56.1f, -22.4f), (-71.0f, 24.7f), (-75.7f, 59.2f), (-75.9f, -7.4f), (-91.3f, -1.7f), (-98.5f, 35.6f), (-95.9f, 63.8f)
+        ],
+        [HandPose.ThumbsUp] =
+        [
+            (-76.5f, 64.4f), (-73.6f, 17.2f), (-61.8f, -17.4f), (-49.4f, -45.0f), (-47.3f, -69.2f), (-12.9f, -19.7f), (-0.3f, -11.4f),
+            (-10.2f, 1.5f), (-23.0f, 5.0f), (0.0f, 0.0f), (6.9f, 9.7f), (-4.2f, 18.8f), (-17.1f, 21.6f), (6.8f, 22.9f),
+            (11.0f, 29.7f), (-0.1f, 35.8f), (-12.9f, 38.1f), (9.6f, 45.6f), (16.7f, 50.6f), (5.1f, 53.3f), (-7.5f, 53.4f)
         ],
         [HandPose.HalfClosed] =
         [
