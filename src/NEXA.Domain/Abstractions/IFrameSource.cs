@@ -14,10 +14,9 @@ public interface IFrameSource : IDisposable
     string Name { get; }
 
     /// <summary>
-    /// Gets the address that another device has to open to send frames, or <c>null</c> if it is not needed.
-    /// It can contain an access code and must not be logged.
+    /// Gets what another device needs to connect, or <c>null</c> if no device has to connect (anymore).
     /// </summary>
-    string? ConnectUrl => null;
+    ConnectInfo? ConnectInfo => null;
 
     /// <summary>
     /// Opens the source. This must be called once before the first frame is read.

@@ -1,4 +1,6 @@
+using System.Linq;
 using NEXA.Application.Common;
+using NEXA.Domain.Abstractions;
 using Net.Codecrete.QrCodeGenerator;
 using OpenCvSharp;
 
@@ -11,6 +13,8 @@ public sealed class WaitingScreenRenderer
 {
     private const int QrCodeBorder = 4;    // A QR code needs a white border that is four modules wide
     private const int QrCodeMaxSize = 560; // In pixels, including the border
+    private const int TextLeft = 670;
+    private const int LineHeight = 44;
 
     private static readonly Size ScreenSize = new(1280, 720);
     private static readonly Scalar Title = new(0, 220, 255);
@@ -20,37 +24,42 @@ public sealed class WaitingScreenRenderer
     /// Creates the image. The caller has to dispose it.
     /// </summary>
     /// <param name="sourceName">The name of the video source.</param>
-    /// <param name="connectUrl">The address that another device has to open, or <c>null</c> if it is not needed.</param>
+    /// <param name="connectInfo">What another device needs to connect, or <c>null</c> if no device has to connect.</param>
     /// <returns>The new image.</returns>
-    public Mat Create(string sourceName, string? connectUrl = null)
+    public Mat Create(string sourceName, ConnectInfo? connectInfo = null)
     {
         Mat image = new(ScreenSize, MatType.CV_8UC3, new Scalar(25, 25, 25));
 
-        if (connectUrl == null)
+        if (connectInfo == null)
         {
             DrawText(image, "Waiting for video...", 100, 340, 1.4, Title);
             DrawText(image, $"Source: {sourceName}", 100, 400, 0.8, Text);
             return image;
         }
 
-        DrawQrCode(image, connectUrl, left: 60, top: 80);
+        DrawQrCode(image, connectInfo.Url, left: 60, top: 80);
+        DrawText(image, "Connect the phone camera", TextLeft, 120, 1.1, Title);
 
-        string[] steps =
-        [
+        int y = DrawLines(image, 190, Text,
             "1. Connect the phone to the same network.",
             "2. Scan the code with the phone.",
-            "3. Confirm the certificate warning.",
+            "3. The phone shows a warning, because",
             "   NEXA creates its own certificate.",
-            "4. Tap \"Start camera\" and allow access."
-        ];
-
-        DrawText(image, "Connect the phone camera", 670, 140, 1.1, Title);
-        for (int i = 0; i < steps.Length; i++)
-        {
-            DrawText(image, steps[i], 670, 230 + i * 60, 0.8, Text);
-        }
+            "   Compare its SHA-256 fingerprint:");
+        y = DrawLines(image, y + 8, Title, FormatFingerprint(connectInfo.CertificateFingerprint));
+        DrawLines(image, y + 8, Text,
+            "4. Only continue if it is the same.",
+            "5. Tap \"Start camera\" and allow access.");
 
         return image;
+    }
+
+    // Four lines with eight pairs of digits, which are easier to compare than one long line
+    private static string[] FormatFingerprint(string fingerprint)
+    {
+        return fingerprint.Chunk(2).Chunk(8)
+            .Select(line => "   " + string.Join(' ', line.Select(pair => new string(pair))))
+            .ToArray();
     }
 
     private static void DrawQrCode(Mat image, string content, int left, int top)
@@ -74,6 +83,21 @@ public sealed class WaitingScreenRenderer
         int size = QrCodeMaxSize / modules * modules;
         using Mat target = new(image, new Rect(left, top, size, size));
         Cv2.Resize(small, target, target.Size(), interpolation: InterpolationFlags.Nearest);
+    }
+
+    /// <summary>
+    /// Draws the lines below each other.
+    /// </summary>
+    /// <returns>The position of the next line.</returns>
+    private static int DrawLines(Mat image, int y, Scalar color, params string[] lines)
+    {
+        foreach (string line in lines)
+        {
+            DrawText(image, line, TextLeft, y, 0.8, color);
+            y += LineHeight;
+        }
+
+        return y;
     }
 
     private static void DrawText(Mat image, string text, int x, int y, double scale, Scalar color)

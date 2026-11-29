@@ -9,9 +9,11 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading.Tasks;
+using NEXA.Domain.Abstractions;
 using NEXA.Infrastructure.Adapters.Capture.Phone;
 using OpenCvSharp;
 using Xunit;
@@ -25,9 +27,14 @@ public sealed class PhoneCameraServerTests : IDisposable
 {
     private static readonly byte[] ValidImage = CreateImage(".jpg", 640, 480);
 
+    // This PC can use every address that starts with 127, so it can act like two phones
+    private static readonly IPAddress Phone = IPAddress.Loopback;
+    private static readonly IPAddress OtherPhone = IPAddress.Parse("127.0.0.2");
+
     private readonly ConcurrentQueue<Size> _receivedFrames = new();
     private readonly PhoneCameraServer _server;
     private readonly HttpClient _client;
+    private readonly HttpClient _otherClient;
     private readonly string _accessCode;
 
     public PhoneCameraServerTests()
@@ -38,21 +45,15 @@ public sealed class PhoneCameraServerTests : IDisposable
             frame.Dispose();
         });
 
-        Uri url = new(_server.ConnectUrl);
-        _accessCode = url.Fragment[1..];
-        _client = new HttpClient(new HttpClientHandler
-        {
-            ServerCertificateCustomValidationCallback = (_, certificate, _, _) => IsNexaCertificate(certificate)
-        })
-        {
-            BaseAddress = new Uri(url.GetLeftPart(UriPartial.Authority)),
-            Timeout = TimeSpan.FromSeconds(10)
-        };
+        _accessCode = new Uri(_server.ConnectInfo.Url).Fragment[1..];
+        _client = CreateClient(Phone);
+        _otherClient = CreateClient(OtherPhone);
     }
 
     public void Dispose()
     {
         _client.Dispose();
+        _otherClient.Dispose();
         _server.Dispose();
     }
 
@@ -246,15 +247,89 @@ public sealed class PhoneCameraServerTests : IDisposable
         Assert.Empty(_receivedFrames);
     }
 
+    // ------------------------------------------------------------ Second phone
+
+    // Someone who has seen the QR code must not be able to take over.
+    [Fact]
+    public async Task AfterTheFirstImage_OtherPhonesAreRejected()
+    {
+        Assert.False(_server.HasPhone);
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(ValidImage));
+        Assert.True(_server.HasPhone);
+
+        Assert.Equal(HttpStatusCode.Conflict, await SendAsync(ValidImage, client: _otherClient));
+        Assert.Single(_receivedFrames);
+
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(ValidImage));
+        Assert.Equal(2, _receivedFrames.Count);
+    }
+
+    [Fact]
+    public async Task OtherPhones_AreRejectedBeforeTheySendTheImage()
+    {
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(ValidImage));
+
+        await using SslStream otherPhone = await ConnectAsync(_server.ConnectInfo, OtherPhone);
+        await SendHeadersAsync(otherPhone, ValidImage.Length, "Expect: 100-continue");
+
+        Assert.StartsWith("HTTP/1.1 409 ", await ReadAnswerAsync(otherPhone)); // Not 100, so the image is not requested
+    }
+
+    [Fact]
+    public async Task InvalidImagesAndWrongCodes_DoNotReserveTheServer()
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, await SendAsync(ValidImage[..100], client: _otherClient));
+        Assert.Equal(HttpStatusCode.Unauthorized, await SendAsync(ValidImage, WithWrongCode, _otherClient));
+        Assert.False(_server.HasPhone);
+
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(ValidImage));
+    }
+
+    [Fact]
+    public async Task WithoutTheAccessCode_NobodyLearnsThatAPhoneIsConnected()
+    {
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(ValidImage));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await SendAsync(ValidImage, WithWrongCode, _otherClient));
+    }
+
+    // The other phone passes the check of the headers, because no phone is connected yet. Only then does the first
+    // phone send its image.
+    [Fact]
+    public async Task WhenTwoPhonesConnectAtTheSameTime_OnlyOneIsAccepted()
+    {
+        await using SslStream otherPhone = await ConnectAsync(_server.ConnectInfo, OtherPhone);
+        await SendHeadersAsync(otherPhone, ValidImage.Length, "Expect: 100-continue");
+        Assert.StartsWith("HTTP/1.1 100 ", await ReadAnswerAsync(otherPhone)); // The server is now waiting for the file
+
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(ValidImage));
+        await otherPhone.WriteAsync(ValidImage);
+
+        Assert.StartsWith("HTTP/1.1 409 ", await ReadAnswerAsync(otherPhone));
+        Assert.Single(_receivedFrames);
+    }
+
     // ----------------------------------------------------------------- Server
 
     [Fact]
-    public void EveryServer_HasItsOwnAccessCode()
+    public void EveryServer_HasItsOwnAccessCodeAndCertificate()
     {
         using PhoneCameraServer other = new(IPAddress.Loopback, frame => frame.Dispose());
 
         Assert.Equal(32, _accessCode.Length); // 128 bits
-        Assert.DoesNotContain(_accessCode, other.ConnectUrl);
+        Assert.DoesNotContain(_accessCode, other.ConnectInfo.Url);
+        Assert.Equal(64, _server.ConnectInfo.CertificateFingerprint.Length); // 256 bits
+        Assert.NotEqual(_server.ConnectInfo.CertificateFingerprint, other.ConnectInfo.CertificateFingerprint);
+    }
+
+    // Otherwise, enough unused connections could keep the phone from connecting for more than two minutes.
+    [Fact]
+    public async Task UnusedConnections_AreClosed()
+    {
+        using PhoneCameraServer server = new(IPAddress.Loopback, frame => frame.Dispose(), TimeSpan.FromMilliseconds(100));
+        await using SslStream connection = await ConnectAsync(server.ConnectInfo, Phone);
+
+        Assert.Equal(string.Empty, await ReadAnswerAsync(connection));
     }
 
     [Fact]
@@ -273,44 +348,96 @@ public sealed class PhoneCameraServerTests : IDisposable
         Assert.Empty(_receivedFrames);
     }
 
+    private static void WithWrongCode(HttpRequestMessage request)
+    {
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", new string('0', 32));
+    }
+
     /// <summary>
-    /// Sends a correct request. The test can change it before.
+    /// Sends a correct request. The test can change it before, and send it from the other phone.
     /// </summary>
-    private async Task<HttpStatusCode> SendAsync(byte[] file, Action<HttpRequestMessage>? change = null)
+    private async Task<HttpStatusCode> SendAsync(
+        byte[] file, Action<HttpRequestMessage>? change = null, HttpClient? client = null)
     {
         using HttpRequestMessage request = new(HttpMethod.Post, "/frame") { Content = new ByteArrayContent(file) };
         request.Content.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessCode);
         change?.Invoke(request);
 
-        using HttpResponseMessage response = await _client.SendAsync(request);
+        using HttpResponseMessage response = await (client ?? _client).SendAsync(request);
         return response.StatusCode;
     }
 
     private async Task<string> SendHeadersOnlyAsync(int announcedSize)
     {
-        Uri address = _client.BaseAddress!;
-        using TcpClient tcp = new();
-        await tcp.ConnectAsync(address.Host, address.Port);
-        await using SslStream connection = new(tcp.GetStream(), false, (_, certificate, _, _) => IsNexaCertificate(certificate));
-        await connection.AuthenticateAsClientAsync(address.Host);
-
-        string headers =
-            "POST /frame HTTP/1.1\r\n" +
-            $"Host: {address.Authority}\r\n" +
-            $"Authorization: Bearer {_accessCode}\r\n" +
-            "Content-Type: image/jpeg\r\n" +
-            $"Content-Length: {announcedSize}\r\n\r\n";
-        await connection.WriteAsync(Encoding.ASCII.GetBytes(headers));
+        await using SslStream connection = await ConnectAsync(_server.ConnectInfo, Phone);
+        await SendHeadersAsync(connection, announcedSize, "X-Test: 1");
 
         // Reading to the end only works if the server closes the connection
         using StreamReader reader = new(connection, Encoding.ASCII);
-        return await reader.ReadToEndAsync().WaitAsync(TimeSpan.FromSeconds(3));
+        return await reader.ReadToEndAsync().WaitAsync(TimeSpan.FromSeconds(10));
     }
 
-    private static bool IsNexaCertificate(X509Certificate? certificate)
+    private async Task SendHeadersAsync(SslStream connection, int announcedSize, string otherHeader)
     {
-        return certificate?.Subject == "CN=NEXA phone camera";
+        string headers =
+            "POST /frame HTTP/1.1\r\n" +
+            $"Host: {_client.BaseAddress!.Authority}\r\n" +
+            $"Authorization: Bearer {_accessCode}\r\n" +
+            "Content-Type: image/jpeg\r\n" +
+            $"{otherHeader}\r\n" +
+            $"Content-Length: {announcedSize}\r\n\r\n";
+        await connection.WriteAsync(Encoding.ASCII.GetBytes(headers));
+    }
+
+    /// <summary>
+    /// Waits for the next part of the answer. It is empty if the server closes the connection.
+    /// </summary>
+    private static async Task<string> ReadAnswerAsync(SslStream connection)
+    {
+        byte[] buffer = new byte[4096];
+        int length = await connection.ReadAsync(buffer).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        return Encoding.ASCII.GetString(buffer, 0, length);
+    }
+
+    private HttpClient CreateClient(IPAddress phone)
+    {
+        SocketsHttpHandler handler = new()
+        {
+            ConnectCallback = async (_, _) => new NetworkStream(await ConnectSocketAsync(_server.ConnectInfo, phone), ownsSocket: true)
+        };
+        handler.SslOptions.RemoteCertificateValidationCallback =
+            (_, certificate, _, _) => HasFingerprint(certificate, _server.ConnectInfo);
+
+        return new HttpClient(handler)
+        {
+            BaseAddress = new Uri(new Uri(_server.ConnectInfo.Url).GetLeftPart(UriPartial.Authority)),
+            Timeout = TimeSpan.FromSeconds(10)
+        };
+    }
+
+    private static async Task<SslStream> ConnectAsync(ConnectInfo server, IPAddress phone)
+    {
+        Socket socket = await ConnectSocketAsync(server, phone);
+        SslStream connection = new(new NetworkStream(socket, ownsSocket: true), false,
+            (_, certificate, _, _) => HasFingerprint(certificate, server));
+        await connection.AuthenticateAsClientAsync(new Uri(server.Url).Host);
+        return connection;
+    }
+
+    private static async Task<Socket> ConnectSocketAsync(ConnectInfo server, IPAddress phone)
+    {
+        Uri address = new(server.Url);
+        Socket socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        socket.Bind(new IPEndPoint(phone, 0));
+        await socket.ConnectAsync(address.Host, address.Port);
+        return socket;
+    }
+
+    // The same comparison that the user has to make on the phone
+    private static bool HasFingerprint(X509Certificate? certificate, ConnectInfo server)
+    {
+        return certificate?.GetCertHashString(HashAlgorithmName.SHA256) == server.CertificateFingerprint;
     }
 
     private static byte[] CreateImage(string extension, int width, int height)

@@ -44,7 +44,11 @@ public sealed class PhoneCameraFrameSource : IFrameSource
     public string Name => "phone camera";
 
     /// <inheritdoc/>
-    public string? ConnectUrl => _server?.ConnectUrl;
+    /// <remarks>
+    /// After a phone has connected, no other one can connect. The QR code is then no longer shown, not even if
+    /// the connection is lost.
+    /// </remarks>
+    public ConnectInfo? ConnectInfo => _server is { HasPhone: false } ? _server.ConnectInfo : null;
 
     /// <inheritdoc/>
     public bool Open()

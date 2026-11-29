@@ -2,7 +2,9 @@ using System;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
+using NEXA.Domain.Abstractions;
 using NEXA.Infrastructure.Adapters.Capture.Phone;
 using OpenCvSharp;
 using Xunit;
@@ -30,7 +32,7 @@ public sealed class PhoneCameraFrameSourceTests : IDisposable
         using PhoneCameraFrameSource source = new(() => null);
 
         Assert.False(source.Open());
-        Assert.Null(source.ConnectUrl);
+        Assert.Null(source.ConnectInfo);
     }
 
     // This address belongs to no network adapter, so the server cannot start there.
@@ -40,27 +42,39 @@ public sealed class PhoneCameraFrameSourceTests : IDisposable
         using PhoneCameraFrameSource source = new(() => IPAddress.Parse("192.0.2.1"));
 
         Assert.False(source.Open());
-        Assert.Null(source.ConnectUrl);
+        Assert.Null(source.ConnectInfo);
     }
 
     [Fact]
-    public void ConnectUrl_UsesHttpsAndIsOnlyAvailableWhileOpen()
+    public void ConnectInfo_UsesHttpsAndIsOnlyAvailableWhileOpen()
     {
-        Assert.Null(_source.ConnectUrl);
+        Assert.Null(_source.ConnectInfo);
 
-        Assert.True(_source.Open());
-        Assert.Matches("^https://127\\.0\\.0\\.1:[0-9]+/#[0-9a-f]{32}$", _source.ConnectUrl);
+        ConnectInfo info = Open();
+        Assert.Matches("^https://127\\.0\\.0\\.1:[0-9]+/#[0-9a-f]{32}$", info.Url);
 
         _source.Dispose();
-        Assert.Null(_source.ConnectUrl);
+        Assert.Null(_source.ConnectInfo);
+    }
+
+    // The QR code must not appear again after a lost connection, for example while the user shares the screen.
+    [Fact]
+    public async Task AfterAPhoneHasConnected_TheQrCodeIsNoLongerNeeded()
+    {
+        ConnectInfo info = Open();
+        await SendAsync(info, width: 64);
+
+        Assert.True(_source.Read(_frame));
+        Assert.False(_source.Read(_frame)); // As if the connection was lost
+
+        Assert.Null(_source.ConnectInfo);
     }
 
     // If the phone loses its connection, the last image must not be used again. Its hand could otherwise keep clicking.
     [Fact]
     public async Task EveryImage_IsOnlyReturnedOnce()
     {
-        Assert.True(_source.Open());
-        await SendAsync(width: 64);
+        await SendAsync(Open(), width: 64);
 
         Assert.True(_source.Read(_frame));
         Assert.Equal(64, _frame.Width);
@@ -70,9 +84,9 @@ public sealed class PhoneCameraFrameSourceTests : IDisposable
     [Fact]
     public async Task OnlyTheNewestImage_IsReturned()
     {
-        Assert.True(_source.Open());
-        await SendAsync(width: 64);
-        await SendAsync(width: 128);
+        ConnectInfo info = Open();
+        await SendAsync(info, width: 64);
+        await SendAsync(info, width: 128);
 
         Assert.True(_source.Read(_frame));
         Assert.Equal(128, _frame.Width);
@@ -88,15 +102,22 @@ public sealed class PhoneCameraFrameSourceTests : IDisposable
         Assert.False(_source.Read(_frame));
     }
 
-    private async Task SendAsync(int width)
+    private ConnectInfo Open()
     {
-        Uri url = new(_source.ConnectUrl!);
+        Assert.True(_source.Open());
+        return Assert.IsType<ConnectInfo>(_source.ConnectInfo);
+    }
+
+    private static async Task SendAsync(ConnectInfo info, int width)
+    {
+        Uri url = new(info.Url);
         using Mat image = new(48, width, MatType.CV_8UC3, Scalar.All(100));
         Cv2.ImEncode(".jpg", image, out byte[] file);
 
         using HttpClient client = new(new HttpClientHandler
         {
-            ServerCertificateCustomValidationCallback = (_, certificate, _, _) => certificate?.Subject == "CN=NEXA phone camera"
+            ServerCertificateCustomValidationCallback = (_, certificate, _, _) =>
+                certificate?.GetCertHashString(HashAlgorithmName.SHA256) == info.CertificateFingerprint
         });
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", url.Fragment[1..]);
         using ByteArrayContent content = new(file);

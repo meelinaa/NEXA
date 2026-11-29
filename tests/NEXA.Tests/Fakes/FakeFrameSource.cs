@@ -33,7 +33,7 @@ public sealed class FakeFrameSource : IFrameSource
     public string Name => "test camera";
 
     /// <inheritdoc/>
-    public string? ConnectUrl { get; set; }
+    public ConnectInfo? ConnectInfo { get; set; }
 
     /// <summary>
     /// Allows one more frame. The first frame is always allowed.

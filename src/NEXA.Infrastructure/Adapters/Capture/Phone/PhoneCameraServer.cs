@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using NEXA.Domain.Abstractions;
 using OpenCvSharp;
 using Serilog;
 using BadHttpRequestException = Microsoft.AspNetCore.Http.BadHttpRequestException;
@@ -32,6 +33,8 @@ namespace NEXA.Infrastructure.Adapters.Capture.Phone;
 /// </para>
 /// <list type="bullet">
 /// <item>It only accepts images with a random access code, which is part of the QR code. Every start creates a new one.</item>
+/// <item>The first phone that sends a valid image is the only one until NEXA is restarted.</item>
+/// <item>NEXA shows the fingerprint of its certificate. If it matches the one on the phone, nobody is intercepting the connection.</item>
 /// <item>It rejects requests from other websites and requests with a different host name (DNS rebinding).</item>
 /// <item>It limits the file size and the image size, and it only accepts JPEG files.</item>
 /// <item>It is only reachable at one address in the local network.</item>
@@ -57,6 +60,7 @@ internal sealed class PhoneCameraServer : IDisposable
         "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; " +
         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
+    private static readonly TimeSpan DefaultIdleTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(2);
     private static readonly ILogger Logger = Log.ForContext<PhoneCameraServer>();
 
@@ -72,13 +76,15 @@ internal sealed class PhoneCameraServer : IDisposable
     private readonly WebApplication _app;
     private readonly byte[] _expectedAuthorization;
     private readonly string _host;
+    private IPAddress? _phoneAddress;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PhoneCameraServer"/> class and starts it on a free port.
     /// </summary>
     /// <param name="address">The address of this PC that the phone can reach.</param>
     /// <param name="frameReceived">Receives every valid image and has to dispose it. It is called on different threads.</param>
-    public PhoneCameraServer(IPAddress address, Action<Mat> frameReceived)
+    /// <param name="idleTimeout">Optional time after which an unused connection is closed. The default is 10 seconds.</param>
+    public PhoneCameraServer(IPAddress address, Action<Mat> frameReceived, TimeSpan? idleTimeout = null)
     {
         _frameReceived = frameReceived;
 
@@ -86,7 +92,7 @@ internal sealed class PhoneCameraServer : IDisposable
         _expectedAuthorization = Encoding.ASCII.GetBytes($"Bearer {accessCode}");
 
         _certificate = PhoneCertificate.Create(address, DateTimeOffset.UtcNow);
-        _app = CreateApp(address, _certificate);
+        _app = CreateApp(address, _certificate, idleTimeout ?? DefaultIdleTimeout);
 
         try
         {
@@ -105,15 +111,21 @@ internal sealed class PhoneCameraServer : IDisposable
         }
 
         // The browser keeps the part after # to itself. It never appears in requests or logs.
-        ConnectUrl = $"https://{_host}/#{accessCode}";
+        ConnectInfo = new ConnectInfo(
+            $"https://{_host}/#{accessCode}", _certificate.GetCertHashString(HashAlgorithmName.SHA256));
         Logger.Information("Waiting for the phone at {Host}. SHA-256 fingerprint of the certificate: {Fingerprint}",
-            _host, _certificate.GetCertHashString(HashAlgorithmName.SHA256));
+            _host, ConnectInfo.CertificateFingerprint);
     }
 
     /// <summary>
-    /// Gets the address for the phone. It contains the access code and must not be logged.
+    /// Gets the address for the phone and the fingerprint of the certificate.
     /// </summary>
-    public string ConnectUrl { get; }
+    public ConnectInfo ConnectInfo { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether a phone has sent a valid image. From then on, no other phone can send any.
+    /// </summary>
+    public bool HasPhone => Volatile.Read(ref _phoneAddress) != null;
 
     /// <summary>
     /// Stops the server and deletes the certificate.
@@ -129,7 +141,7 @@ internal sealed class PhoneCameraServer : IDisposable
         _certificate.Dispose();
     }
 
-    private static WebApplication CreateApp(IPAddress address, X509Certificate2 certificate)
+    private static WebApplication CreateApp(IPAddress address, X509Certificate2 certificate, TimeSpan idleTimeout)
     {
         // The empty builder does not read any settings or environment variables
         WebApplicationBuilder builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
@@ -142,6 +154,7 @@ internal sealed class PhoneCameraServer : IDisposable
             options.Limits.MaxRequestHeadersTotalSize = 16 * 1024;
             options.Limits.MaxConcurrentConnections = 50;
             options.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(5);
+            options.Limits.KeepAliveTimeout = idleTimeout; // Too many unused connections would keep the phone from connecting
             options.Listen(address, port: 0, listen => // 0 selects a free port
             {
                 listen.Protocols = HttpProtocols.Http1;
@@ -208,6 +221,7 @@ internal sealed class PhoneCameraServer : IDisposable
     {
         HttpRequest request = context.Request;
         HttpResponse response = context.Response;
+        IPAddress phoneAddress = context.Connection.RemoteIpAddress!; // Always known for a network connection
 
         if (!HttpMethods.IsPost(request.Method))
         {
@@ -216,7 +230,7 @@ internal sealed class PhoneCameraServer : IDisposable
         }
 
         // These checks only need the headers. A rejected file is never read.
-        int error = CheckHeaders(request);
+        int error = CheckHeaders(request, phoneAddress);
         if (error != 0)
         {
             Reject(response, error);
@@ -229,14 +243,19 @@ internal sealed class PhoneCameraServer : IDisposable
         {
             await request.Body.ReadExactlyAsync(buffer.AsMemory(0, length), context.RequestAborted).ConfigureAwait(false);
 
-            if (TryDecode(buffer.AsSpan(0, length), out Mat? frame))
+            if (!TryDecode(buffer.AsSpan(0, length), out Mat? frame))
             {
-                _frameReceived(frame);
-                response.StatusCode = StatusCodes.Status204NoContent;
+                Reject(response, StatusCodes.Status400BadRequest);
+            }
+            else if (!TryUsePhone(phoneAddress))
+            {
+                frame.Dispose();
+                Reject(response, StatusCodes.Status409Conflict);
             }
             else
             {
-                Reject(response, StatusCodes.Status400BadRequest);
+                _frameReceived(frame);
+                response.StatusCode = StatusCodes.Status204NoContent;
             }
         }
         finally
@@ -248,7 +267,7 @@ internal sealed class PhoneCameraServer : IDisposable
     /// <summary>
     /// Returns the HTTP status code for the first problem, or 0 if the image may be read.
     /// </summary>
-    private int CheckHeaders(HttpRequest request)
+    private int CheckHeaders(HttpRequest request, IPAddress phoneAddress)
     {
         // Browsers always send the origin with a POST request, and websites cannot change it
         string origin = request.Headers.Origin.ToString();
@@ -260,6 +279,11 @@ internal sealed class PhoneCameraServer : IDisposable
         if (!IsAuthorized(request))
         {
             return StatusCodes.Status401Unauthorized;
+        }
+
+        if (HasPhone && !_phoneAddress!.Equals(phoneAddress))
+        {
+            return StatusCodes.Status409Conflict;
         }
 
         if (!string.Equals(request.ContentType, JpegType, StringComparison.OrdinalIgnoreCase))
@@ -280,6 +304,24 @@ internal sealed class PhoneCameraServer : IDisposable
         // The comparison always takes the same time, so it does not reveal how much of a wrong code was correct
         byte[] authorization = Encoding.UTF8.GetBytes(request.Headers.Authorization.ToString());
         return CryptographicOperations.FixedTimeEquals(authorization, _expectedAuthorization);
+    }
+
+    /// <summary>
+    /// Remembers the first phone that sends a valid image. Someone who has seen the QR code can then no longer
+    /// send images from another device.
+    /// </summary>
+    /// <returns><c>true</c> if the image is from this phone.</returns>
+    private bool TryUsePhone(IPAddress address)
+    {
+        // Two phones can send their first image at the same time, but only one of them is remembered
+        IPAddress? phone = Interlocked.CompareExchange(ref _phoneAddress, address, null);
+        if (phone == null)
+        {
+            Logger.Information("The phone {Address} is connected. Other phones are rejected until NEXA is restarted.", address);
+            return true;
+        }
+
+        return phone.Equals(address);
     }
 
     private static bool TryDecode(ReadOnlySpan<byte> file, [NotNullWhen(true)] out Mat? frame)

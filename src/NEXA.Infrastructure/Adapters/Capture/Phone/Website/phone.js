@@ -90,6 +90,9 @@ async function sendImages(stream) {
             } else if (response.status === 401 || response.status === 403) {
                 stop("This access code is no longer valid. Scan the QR code in the NEXA window again.");
                 startButton.hidden = true;
+            } else if (response.status === 409) {
+                stop("NEXA only accepts one phone per start. Restart NEXA to use this one.");
+                startButton.hidden = true;
             } else {
                 showStatus(`NEXA rejected the image (error ${response.status}).`, true);
                 await wait(RETRY_DELAY);
