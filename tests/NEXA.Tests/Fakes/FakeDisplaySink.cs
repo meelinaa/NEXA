@@ -1,45 +1,52 @@
 using System;
+using System.Collections.Generic;
 using NEXA.Domain.Abstractions;
 using OpenCvSharp;
 
 namespace NEXA.Tests.Fakes;
 
 /// <summary>
-/// In-memory test double for <see cref="IDisplaySink"/> tracking presentation calls and rendered frames.
+/// Replaces the NEXA window.
 /// </summary>
-public class FakeDisplaySink : IDisplaySink
+public sealed class FakeDisplaySink : IDisplaySink
 {
-    /// <summary>
-    /// Gets the total count of frames shown through this sink.
-    /// </summary>
-    public int FramesShown { get; private set; } = 0;
+    /// <summary>Gets the number of shown images, including the waiting screen.</summary>
+    public int ShownImages { get; private set; }
 
-    /// <summary>
-    /// Gets the most recent frame presented to the sink, if stored.
-    /// </summary>
-    public Mat? LastRenderedFrame { get; private set; }
+    /// <summary>Gets a copy of the last image, if <see cref="CaptureLastFrame"/> is on.</summary>
+    public Mat? LastImage { get; private set; }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether to capture a copy of the last frame.
-    /// </summary>
-    public bool CaptureLastFrame { get; set; } = false;
+    /// <summary>Gets or sets a value indicating whether to keep a copy of the last image.</summary>
+    public bool CaptureLastFrame { get; set; }
+
+    /// <summary>Gets or sets an action that runs after every image.</summary>
+    public Action? ImageShown { get; set; }
+
+    /// <inheritdoc/>
+    public bool IsClosed { get; set; }
+
+    /// <summary>Gets the IDs of all threads that showed images.</summary>
+    public HashSet<int> ThreadIds { get; } = [];
 
     /// <inheritdoc/>
     public void ShowImage(Mat image)
     {
-        FramesShown++;
+        ThreadIds.Add(Environment.CurrentManagedThreadId);
+        ShownImages++;
 
-        if (CaptureLastFrame && image != null && !image.Empty())
+        if (CaptureLastFrame)
         {
-            LastRenderedFrame?.Dispose();
-            LastRenderedFrame = image.Clone();
+            LastImage?.Dispose();
+            LastImage = image.Clone();
         }
+
+        ImageShown?.Invoke();
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        LastRenderedFrame?.Dispose();
-        LastRenderedFrame = null;
+        LastImage?.Dispose();
+        LastImage = null;
     }
 }

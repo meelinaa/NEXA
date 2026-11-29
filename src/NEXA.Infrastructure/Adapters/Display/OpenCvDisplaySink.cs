@@ -1,38 +1,40 @@
-using System;
 using NEXA.Domain.Abstractions;
 using OpenCvSharp;
 
 namespace NEXA.Infrastructure.Adapters.Display;
 
 /// <summary>
-/// Concrete OpenCV implementation of <see cref="IDisplaySink"/> wrapping <see cref="Window"/>.
+/// Shows the images in an OpenCV window. The window opens with the first image.
 /// </summary>
-public class OpenCvDisplaySink : IDisplaySink
+/// <param name="windowTitle">The title of the window.</param>
+public sealed class OpenCvDisplaySink(string windowTitle = "NEXA - MediaPipe Hand Tracking [ONNX]") : IDisplaySink
 {
-    private Window? _window;
-    private readonly string _windowTitle;
+    private bool _isOpened;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="OpenCvDisplaySink"/> class.
-    /// </summary>
-    /// <param name="windowTitle">The presentation window title bar text.</param>
-    public OpenCvDisplaySink(string windowTitle = "NEXA - MediaPipe Hand Tracking [ONNX]")
-    {
-        _windowTitle = windowTitle;
-    }
+    /// <inheritdoc/>
+    public bool IsClosed => _isOpened && Cv2.GetWindowProperty(windowTitle, WindowPropertyFlags.Visible) < 1;
 
     /// <inheritdoc/>
     public void ShowImage(Mat image)
     {
-        _window ??= new Window(_windowTitle, WindowFlags.AutoSize);
-        _window.ShowImage(image);
+        if (!_isOpened)
+        {
+            Cv2.NamedWindow(windowTitle, WindowFlags.AutoSize);
+            _isOpened = true;
+        }
+
+        Cv2.ImShow(windowTitle, image);
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        _window?.Dispose();
-        _window = null;
-        GC.SuppressFinalize(this);
+        // If the user has already closed the window, OpenCV would report an error
+        if (_isOpened && !IsClosed)
+        {
+            Cv2.DestroyWindow(windowTitle);
+        }
+
+        _isOpened = false;
     }
 }

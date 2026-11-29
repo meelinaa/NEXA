@@ -9,8 +9,7 @@ using Xunit;
 namespace NEXA.Tests.Infrastructure.Adapters.Capture;
 
 /// <summary>
-/// Right-BICEP unit tests for <see cref="RemoteStreamFrameSource"/> validating network stream URL handling,
-/// embedded smartphone HTTP receiver server, and binary frame ingestion.
+/// Unit tests for <see cref="RemoteStreamFrameSource"/>.
 /// </summary>
 public class RemoteStreamFrameSourceTests : IDisposable
 {
@@ -60,7 +59,6 @@ public class RemoteStreamFrameSourceTests : IDisposable
         // Assert
         Assert.True(started);
         Assert.True(_source.IsReceiverRunning);
-        Assert.True(_source.IsOpened());
         Assert.NotNull(_source.SmartphoneConnectUrl);
 
         // Act (Inverse)
@@ -90,13 +88,5 @@ public class RemoteStreamFrameSourceTests : IDisposable
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("NEXA Camera Bridge", content);
         Assert.Contains("getUserMedia", content);
-    }
-
-    // RIGHT-BIC[E]P: Passing empty stream URL throws ArgumentException.
-    [Fact]
-    public void OpenStreamUrl_EmptyUrl_ThrowsArgumentException()
-    {
-        Assert.Throws<ArgumentException>(() => _source.OpenStreamUrl(""));
-        Assert.Throws<ArgumentException>(() => _source.OpenStreamUrl("   "));
     }
 }

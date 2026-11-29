@@ -1,7 +1,7 @@
 using System;
 using Microsoft.Extensions.DependencyInjection;
 using NEXA.Application.Configuration;
-using NEXA.Application.Pipeline;
+using NEXA.Application.Gestures;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.Arbitration;
@@ -35,6 +35,7 @@ using NEXA.Presentation.Gestures.VirtualObject;
 using NEXA.Presentation.Gestures.Volume;
 using NEXA.Presentation.Gestures.WindowGrab;
 using NEXA.Presentation.Overlays;
+using NEXA.Startup;
 
 namespace NEXA.DependencyInjection;
 
@@ -51,43 +52,39 @@ public static class ServiceCollectionExtensions
     /// </summary>
     /// <param name="services">The service collection to register with.</param>
     /// <param name="configuration">The checked application settings.</param>
-    /// <param name="showDemoObject">Whether to show the virtual test object for demonstrations.</param>
+    /// <param name="startOptions">Optional start options. The webcam is used by default.</param>
     /// <returns>The same service collection for method chaining.</returns>
     public static IServiceCollection AddNexaServices(
         this IServiceCollection services,
         NexaConfiguration configuration,
-        bool showDemoObject = false)
+        CommandLineOptions? startOptions = null)
     {
+        startOptions ??= new CommandLineOptions();
         GestureOptions gestures = configuration.Gestures;
 
-        // 0. Configuration, Time & Pipeline Channels
+        // 0. Configuration & Time
         services.AddSingleton(configuration);
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton<FrameProcessingPipeline>();
         services.AddSingleton<IGestureArbitrator, GestureArbitrator>();
 
         // 1. Output Sinks & Interop Adapters
         services.AddSingleton<IInputSink, Win32InputSink>();
         services.AddSingleton<IAudioSink, Win32AudioSink>();
         services.AddSingleton<IScreenshotSink, Win32ScreenshotSink>();
-        services.AddSingleton<OpenCvFrameSource>();
-        services.AddSingleton<RemoteStreamFrameSource>();
-        services.AddSingleton(sp => new SwitchableFrameSource(
-            sp.GetRequiredService<OpenCvFrameSource>(),
-            sp.GetRequiredService<RemoteStreamFrameSource>()));
-        services.AddSingleton<IFrameSource>(sp => sp.GetRequiredService<SwitchableFrameSource>());
+        services.AddSingleton(sp => CreateFrameSource(startOptions, configuration.Camera, sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IDisplaySink, OpenCvDisplaySink>();
-        services.AddSingleton<IKeyboardEventSource, OpenCvKeyboardEventSource>();
+        services.AddSingleton<IKeyboardEventSource, Win32KeyboardEventSource>();
 
         // 2. Vision Models & Trackers
         services.AddSingleton(sp => new HandTracker(configuration.Tracking, configuration.Filtering, sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new FaceTracker(configuration.Tracking, sp.GetRequiredService<TimeProvider>()));
-        services.AddSingleton<IVisionPipeline, AsyncVisionPipeline>();
+        services.AddSingleton<IVisionPipeline, ParallelVisionPipeline>();
 
         // 3. Renderers & Visualizers
         services.AddSingleton<HandMeshRenderer>();
         services.AddSingleton<FaceMeshRenderer>();
         services.AddSingleton<HudRenderer>();
+        services.AddSingleton<WaitingScreenRenderer>();
         services.AddSingleton<VirtualObjectRenderer>();
         services.AddSingleton<MouseFeedbackRenderer>();
         services.AddSingleton<ScrollFeedbackRenderer>();
@@ -146,7 +143,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<WindowGrabController>();
 
         // The test object is only a demonstration. Without it, the bundle leaves it out.
-        if (showDemoObject)
+        if (startOptions.ShowDemoObject)
         {
             services.AddSingleton<VirtualObjectGrabEngine>();
             services.AddSingleton<VirtualObjectController>();
@@ -155,29 +152,29 @@ public static class ServiceCollectionExtensions
         // 6. Application Loop, Hotkey Dispatcher & Controller Bundle
         services.AddSingleton<KeyboardCommandHandler>();
         services.AddSingleton<NexaControllerBundle>();
-        services.AddSingleton<NexaEngine>(sp =>
-        {
-            return new NexaEngine(
-                sp.GetRequiredService<HandTracker>(),
-                sp.GetRequiredService<FaceTracker>(),
-                sp.GetRequiredService<IInputSink>(),
-                sp.GetRequiredService<IAudioSink>(),
-                sp.GetRequiredService<IScreenshotSink>(),
-                sp.GetRequiredService<HandMeshRenderer>(),
-                sp.GetRequiredService<FaceMeshRenderer>(),
-                sp.GetRequiredService<NexaControllerBundle>(),
-                sp.GetRequiredService<HudRenderer>(),
-                sp.GetRequiredService<KeyboardCommandHandler>(),
-                sp.GetRequiredService<IFrameSource>(),
-                sp.GetRequiredService<IDisplaySink>(),
-                sp.GetRequiredService<IKeyboardEventSource>(),
-                sp.GetRequiredService<IVisionPipeline>(),
-                sp.GetRequiredService<IGestureArbitrator>(),
-                configuration.Camera
-            );
-        });
+        services.AddSingleton(sp => new GestureCoordinator(
+            sp.GetRequiredService<NexaControllerBundle>().Gestures,
+            sp.GetRequiredService<IGestureArbitrator>(),
+            sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<NexaEngine>();
 
         return services;
+    }
+
+    private static IFrameSource CreateFrameSource(CommandLineOptions startOptions, CameraOptions camera, TimeProvider time)
+    {
+        if (startOptions.StreamUrl != null)
+        {
+            return VideoCaptureFrameSource.ForStream(startOptions.StreamUrl, time);
+        }
+
+        // The smartphone receiver only starts when the user asks for it
+        if (startOptions.UseSmartphone)
+        {
+            return new RemoteStreamFrameSource();
+        }
+
+        return VideoCaptureFrameSource.ForWebcam(startOptions.CameraIndex ?? camera.DeviceIndex, camera, time);
     }
 
     private static ScreenCoordinateMapper CreateScreenMapper(IServiceProvider services, GestureOptions gestures)

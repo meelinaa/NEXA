@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using BenchmarkDotNet.Attributes;
 using NEXA.Application.Configuration;
 using NEXA.Domain.Tracking.Detection;
@@ -14,8 +15,8 @@ namespace NEXA.Benchmarks;
 /// <summary>
 /// Measures the image recognition for one frame with two hands and one face, with different thread settings.
 /// <para>
-/// The models run one after another, as in the engine. The positions of the hands and the face are fixed,
-/// so that all four models always run. The content of the image does not matter for the speed.
+/// The positions of the hands and the face are fixed, so that all four models always run. The content of the
+/// image does not matter for the speed.
 /// </para>
 /// </summary>
 [MemoryDiagnoser]
@@ -79,14 +80,33 @@ public class VisionFrameBenchmarks
     }
 
     /// <summary>
-    /// Processes one frame with two hands and one face.
+    /// First recognizes the hands, then the face.
+    /// </summary>
+    [Benchmark(Baseline = true)]
+    public void OneAfterAnother()
+    {
+        RecognizeHands();
+        RecognizeFace();
+    }
+
+    /// <summary>
+    /// Recognizes the hands and the face at the same time, as in the app.
     /// </summary>
     [Benchmark]
-    public void TwoHandsAndFace()
+    public void InParallel()
+    {
+        Parallel.Invoke(RecognizeHands, RecognizeFace);
+    }
+
+    private void RecognizeHands()
     {
         _palmDetector.Detect(_frame);
         _handEstimator.Estimate(_frame, _leftPalm);
         _handEstimator.Estimate(_frame, _rightPalm);
+    }
+
+    private void RecognizeFace()
+    {
         _faceDetector.Detect(_frame);
         _faceEstimator.Estimate(_frame, _faceBox, out _);
     }

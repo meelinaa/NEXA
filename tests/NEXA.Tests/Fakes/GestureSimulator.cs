@@ -9,6 +9,7 @@ using NEXA.Domain.Abstractions;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Engine;
+using NEXA.Startup;
 using OpenCvSharp;
 using Xunit;
 
@@ -43,7 +44,7 @@ public sealed class GestureSimulator : IDisposable
         Audio = audio ?? new FakeAudioSink();
 
         ServiceCollection services = new();
-        services.AddNexaServices(new NexaConfiguration(), showDemoObject);
+        services.AddNexaServices(new NexaConfiguration(), CommandLineOptions.Parse(showDemoObject ? ["--demo"] : []));
         services.AddSingleton<TimeProvider>(Time);
         services.AddSingleton<IInputSink>(Input);
         services.AddSingleton<IAudioSink>(Audio);
@@ -52,7 +53,7 @@ public sealed class GestureSimulator : IDisposable
 
         Controllers = _services.GetRequiredService<NexaControllerBundle>();
         _arbitrator = _services.GetRequiredService<IGestureArbitrator>();
-        _coordinator = new GestureCoordinator(Controllers.Gestures, _arbitrator);
+        _coordinator = _services.GetRequiredService<GestureCoordinator>();
 
         Input.LastFocusedHwnd = IntPtr.Zero; // No window has been used yet, as after starting the app
     }

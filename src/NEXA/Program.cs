@@ -1,10 +1,10 @@
 using System;
 using System.IO;
+using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using global::NEXA.Application.Configuration;
 using global::NEXA.DependencyInjection;
 using global::NEXA.Engine;
-using global::NEXA.Infrastructure.Adapters.Capture;
 using global::NEXA.Startup;
 using Serilog;
 
@@ -28,6 +28,14 @@ Log.Logger = new LoggerConfiguration()
         retainedFileCountLimit: 7)
     .CreateLogger();
 
+// Ctrl+C ends NEXA cleanly. Pressing it a second time ends NEXA immediately.
+CancellationTokenSource exit = new();
+Console.CancelKeyPress += (_, e) =>
+{
+    e.Cancel = !exit.IsCancellationRequested;
+    exit.Cancel();
+};
+
 try
 {
     Console.ForegroundColor = ConsoleColor.Cyan;
@@ -42,7 +50,7 @@ try
 
     // 2. Build the container. The validation reports services that cannot be created right away.
     ServiceCollection services = new();
-    services.AddNexaServices(configuration, commandLine.ShowDemoObject);
+    services.AddNexaServices(configuration, commandLine);
 
     using ServiceProvider serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
     {
@@ -50,23 +58,9 @@ try
         ValidateScopes = true
     });
 
-    // 3. Select the video source. The smartphone receiver only starts when the user asks for it.
-    SwitchableFrameSource frameSource = serviceProvider.GetRequiredService<SwitchableFrameSource>();
-
-    if (commandLine.StreamUrl != null)
-    {
-        Console.WriteLine($"[INFO] Connecting directly to stream URL: {commandLine.StreamUrl}");
-        frameSource.ConnectToRemoteStream(commandLine.StreamUrl);
-    }
-    else if (commandLine.UseSmartphone)
-    {
-        Console.WriteLine("[INFO] Activating Wireless Smartphone Camera Stream mode...");
-        frameSource.SwitchMode(CameraSourceMode.SmartphoneStream);
-    }
-
-    // 4. Run the engine until the user exits
+    // 3. Run the engine until the user exits
     NexaEngine engine = serviceProvider.GetRequiredService<NexaEngine>();
-    bool finishedNormally = engine.Run(commandLine.CameraIndex ?? configuration.Camera.DeviceIndex);
+    bool finishedNormally = engine.Run(exit.Token);
 
     return finishedNormally ? 0 : 1;
 }

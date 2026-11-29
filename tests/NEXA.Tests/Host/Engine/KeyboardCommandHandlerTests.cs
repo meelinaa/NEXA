@@ -1,182 +1,137 @@
-using System.Diagnostics;
+using System;
+using System.Collections.Generic;
+using Microsoft.Extensions.DependencyInjection;
+using NEXA.Application.Configuration;
+using NEXA.DependencyInjection;
+using NEXA.Domain.Abstractions;
+using NEXA.Domain.Gestures.VirtualObject;
 using NEXA.Engine;
-using NEXA.Infrastructure.Vision.Hand;
 using NEXA.Presentation.Overlays;
+using NEXA.Startup;
+using NEXA.Tests.Fakes;
 using Xunit;
 
 namespace NEXA.Tests.Host.Engine;
 
 /// <summary>
-/// Comprehensive Right-BICEP unit tests for <see cref="KeyboardCommandHandler"/>.
+/// Unit tests for <see cref="KeyboardCommandHandler"/>.
 /// </summary>
-public class KeyboardCommandHandlerTests
+public sealed class KeyboardCommandHandlerTests : IDisposable
 {
-    private readonly KeyboardCommandHandler _handler = new();
-    private readonly HandTracker _handTracker = new();
-    private readonly HandMeshRenderer _handRenderer = new();
-    private readonly FaceMeshRenderer _faceRenderer = new();
+    private readonly ServiceProvider _services;
+    private readonly KeyboardCommandHandler _handler;
     private readonly NexaControllerBundle _controllers;
-    private bool _showHud = true;
 
     public KeyboardCommandHandlerTests()
     {
-        Fakes.FakeAudioSink audioSink = new();
-        Fakes.FakeInputSink inputSink = new();
-        Fakes.FakeScreenshotSink screenshotSink = new();
+        ServiceCollection services = new();
+        services.AddNexaServices(new NexaConfiguration(), CommandLineOptions.Parse(["--demo"]));
+        services.AddSingleton<IInputSink, FakeInputSink>();
+        services.AddSingleton<IAudioSink, FakeAudioSink>();
+        services.AddSingleton<IScreenshotSink, FakeScreenshotSink>();
+        services.AddSingleton<IVisionPipeline>(new FakeVisionPipeline(new()));
 
-        _controllers = new NexaControllerBundle(
-            mouse: new(inputSink),
-            scroll: new(inputSink),
-            windowGrab: new(inputSink),
-            twoHand: new(inputSink, screenshotSink),
-            monitorThrow: new(inputSink),
-            volume: new(audioSink),
-            lockSeq: new(inputSink),
-            circleUndo: new(inputSink),
-            shhhMute: new(audioSink),
-            hearNoEvil: new(audioSink),
-            virtualObject: new());
+        _services = services.BuildServiceProvider();
+        _handler = _services.GetRequiredService<KeyboardCommandHandler>();
+        _controllers = _services.GetRequiredService<NexaControllerBundle>();
     }
 
-    // [R]IGHT-BICEP: Verifies that hotkey 'C' correctly toggles mouse controller enabled state.
-    [Fact]
-    public void ProcessKey_WithKeyC_TogglesMouseController()
+    public void Dispose()
     {
-        // Arrange
-        bool initialEnabled = _controllers.Mouse.Enabled;
-
-        // Act
-        bool shouldContinue = _handler.ProcessKey(
-            'c',
-            1280,
-            720,
-            _handTracker,
-            _handRenderer,
-            _faceRenderer,
-            _controllers,
-            ref _showHud);
-
-        // Assert
-        Assert.True(shouldContinue);
-        Assert.NotEqual(initialEnabled, _controllers.Mouse.Enabled);
+        _services.Dispose();
     }
 
-    // RIGHT-[B]ICEP: Validates exit keycode boundary conditions (ESC, 'q', 'Q') return false to terminate the loop.
+    // Each key must switch exactly one function, in upper and lower case.
+    [Theory]
+    [InlineData('c', "Mouse")]
+    [InlineData('w', "Scroll")]
+    [InlineData('g', "WindowGrab")]
+    [InlineData('t', "TwoHand")]
+    [InlineData('m', "MonitorThrow")]
+    [InlineData('v', "Volume")]
+    [InlineData('l', "Lock")]
+    [InlineData('u', "CircleUndo")]
+    [InlineData('x', "ShhhMute")]
+    [InlineData('e', "HearNoEvil")]
+    [InlineData('f', "FaceOverlay")]
+    [InlineData('s', "Smoothing")]
+    [InlineData('j', "Joints")]
+    [InlineData('b', "BoundingBox")]
+    [InlineData('h', "Hud")]
+    public void Key_SwitchesOnlyItsFunction(char key, string function)
+    {
+        Dictionary<string, bool> expected = GetStates();
+
+        expected[function] = !expected[function];
+        Assert.True(Press(key));
+        Assert.Equal(expected, GetStates());
+
+        expected[function] = !expected[function];
+        Assert.True(Press(char.ToUpperInvariant(key)));
+        Assert.Equal(expected, GetStates());
+    }
+
     [Theory]
     [InlineData(27)]
     [InlineData('q')]
     [InlineData('Q')]
-    public void ProcessKey_WithExitKeycodes_ReturnsFalseToTerminate(int exitKey)
+    public void ExitKeys_CloseTheApp(int key)
     {
-        // Arrange & Act
-        bool shouldContinue = _handler.ProcessKey(
-            exitKey,
-            1280,
-            720,
-            _handTracker,
-            _handRenderer,
-            _faceRenderer,
-            _controllers,
-            ref _showHud);
-
-        // Assert
-        Assert.False(shouldContinue);
+        Assert.False(Press(key));
     }
 
-    // RIGHT-B[I]CEP: Confirms that toggling a hotkey twice in succession restores the original boolean state.
-    [Fact]
-    public void ProcessKey_TogglingKeyTwice_RestoresOriginalState()
-    {
-        // Arrange
-        bool originalState = _controllers.Volume.Enabled;
-
-        // Act
-        _handler.ProcessKey('v', 1280, 720, _handTracker, _handRenderer, _faceRenderer, _controllers, ref _showHud);
-        _handler.ProcessKey('v', 1280, 720, _handTracker, _handRenderer, _faceRenderer, _controllers, ref _showHud);
-
-        // Assert
-        Assert.Equal(originalState, _controllers.Volume.Enabled);
-    }
-
-    // RIGHT-BI[C]HECK: Cross-checks uppercase and lowercase key equivalents producing identical state transformations.
-    [Fact]
-    public void ProcessKey_UpperAndLowerCase_ProduceIdenticalStateTransformations()
-    {
-        // Arrange
-        bool initialGrab = _controllers.WindowGrab.Enabled;
-
-        // Act
-        _handler.ProcessKey('g', 1280, 720, _handTracker, _handRenderer, _faceRenderer, _controllers, ref _showHud);
-        bool afterLower = _controllers.WindowGrab.Enabled;
-
-        _handler.ProcessKey('G', 1280, 720, _handTracker, _handRenderer, _faceRenderer, _controllers, ref _showHud);
-        bool afterUpper = _controllers.WindowGrab.Enabled;
-
-        // Assert
-        Assert.NotEqual(initialGrab, afterLower);
-        Assert.Equal(initialGrab, afterUpper);
-    }
-
-    // RIGHT-BIC[E]P: Verifies that unmapped or invalid keycodes do not throw exceptions and continue stream processing.
     [Theory]
     [InlineData(-1)]
     [InlineData(0)]
+    [InlineData('1')]
     [InlineData(9999)]
-    public void ProcessKey_WithUnmappedKeycodes_ContinuesWithoutAlteringState(int unmappedKey)
+    public void OtherKeys_ChangeNothing(int key)
     {
-        // Arrange
-        bool initialHud = _showHud;
+        Dictionary<string, bool> before = GetStates();
 
-        // Act
-        bool shouldContinue = _handler.ProcessKey(
-            unmappedKey,
-            1280,
-            720,
-            _handTracker,
-            _handRenderer,
-            _faceRenderer,
-            _controllers,
-            ref _showHud);
+        Assert.True(Press(key));
 
-        // Assert
-        Assert.True(shouldContinue);
-        Assert.Equal(initialHud, _showHud);
+        Assert.Equal(before, GetStates());
     }
 
-    // RIGHT-BICE[P]: Ensures 10,000 rapid keystroke evaluations complete well within strict real-time frame budgets (< 50ms).
-    [Fact]
-    public void ProcessKey_WithRapidKeyStream_ExecutesWithinFrameBudget()
+    [Theory]
+    [InlineData('r')]
+    [InlineData('R')]
+    public void R_MovesTheTestObjectBack(char key)
     {
-        // Arrange
-        Stopwatch sw = Stopwatch.StartNew();
+        TestObject target = _controllers.VirtualObject!.TargetObject;
+        (target.X, target.Y) = (10, 20);
 
-        // Act
-        for (int i = 0; i < 10000; i++)
+        Assert.True(Press(key));
+
+        // The object starts near the lower right corner of the frame
+        Assert.Equal((1280 - 250, 720 - 200), (target.X, target.Y));
+    }
+
+    private bool Press(int key)
+    {
+        return _handler.ProcessKey(key, 1280, 720);
+    }
+
+    private Dictionary<string, bool> GetStates()
+    {
+        return new Dictionary<string, bool>
         {
-            _handler.ProcessKey(
-                'w',
-                1280,
-                720,
-                _handTracker,
-                _handRenderer,
-                _faceRenderer,
-                _controllers,
-                ref _showHud);
-        }
-        sw.Stop();
-
-        // Assert
-        Assert.True(sw.ElapsedMilliseconds < 50, $"Key processing took {sw.ElapsedMilliseconds}ms for 10k iterations.");
-    }
-
-    // The key used to swap the displays instead of hiding them.
-    [Fact]
-    public void ProcessKey_F_HidesAllFaceOverlaysAndShowsThemAgain()
-    {
-        _handler.ProcessKey('f', 1280, 720, _handTracker, _handRenderer, _faceRenderer, _controllers, ref _showHud);
-        Assert.False(_faceRenderer.IsVisible);
-
-        _handler.ProcessKey('F', 1280, 720, _handTracker, _handRenderer, _faceRenderer, _controllers, ref _showHud);
-        Assert.True(_faceRenderer.IsVisible);
+            ["Mouse"] = _controllers.Mouse.Enabled,
+            ["Scroll"] = _controllers.Scroll.Enabled,
+            ["WindowGrab"] = _controllers.WindowGrab.Enabled,
+            ["TwoHand"] = _controllers.TwoHand.Enabled,
+            ["MonitorThrow"] = _controllers.MonitorThrow.Enabled,
+            ["Volume"] = _controllers.Volume.Enabled,
+            ["Lock"] = _controllers.Lock.Enabled,
+            ["CircleUndo"] = _controllers.CircleUndo.Enabled,
+            ["ShhhMute"] = _controllers.ShhhMute.Enabled,
+            ["HearNoEvil"] = _controllers.HearNoEvil.Enabled,
+            ["FaceOverlay"] = _services.GetRequiredService<FaceMeshRenderer>().IsVisible,
+            ["Smoothing"] = _services.GetRequiredService<IVisionPipeline>().SmoothingEnabled,
+            ["Joints"] = _services.GetRequiredService<HandMeshRenderer>().ShowJoints,
+            ["BoundingBox"] = _services.GetRequiredService<HandMeshRenderer>().ShowBoundingBox,
+            ["Hud"] = _services.GetRequiredService<HudRenderer>().IsVisible
+        };
     }
 }

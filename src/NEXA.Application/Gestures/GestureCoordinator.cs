@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NEXA.Domain.Abstractions;
+using NEXA.Domain.Timing;
 using Serilog;
 
 namespace NEXA.Application.Gestures;
@@ -12,6 +13,7 @@ namespace NEXA.Application.Gestures;
 /// <item>The gestures run in a fixed order.</item>
 /// <item>A gesture in progress blocks all others, except those with a higher priority.</item>
 /// <item>Blocked gestures are told to stop, so they never continue with outdated values.</item>
+/// <item>After a gap in the video, all gestures start over.</item>
 /// <item>An error in one gesture does not affect the others. After repeated errors, that gesture is switched off.</item>
 /// </list>
 /// </summary>
@@ -22,20 +24,28 @@ public sealed class GestureCoordinator
     /// </summary>
     public const int MaxFailedFrames = 3;
 
+    /// <summary>
+    /// The longest time between two frames. After a longer gap, all gestures start over.
+    /// </summary>
+    public static readonly TimeSpan MaxFrameGap = TimeSpan.FromMilliseconds(500);
+
     private static readonly ILogger Logger = Log.ForContext<GestureCoordinator>();
 
     private readonly Entry[] _entries;
     private readonly IGestureArbitrator _arbitrator;
+    private readonly GestureTimer _sinceLastFrame;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GestureCoordinator"/> class.
     /// </summary>
     /// <param name="gestures">All gestures, in the order in which they run.</param>
     /// <param name="arbitrator">Stores which gesture is in progress.</param>
-    public GestureCoordinator(IEnumerable<IGestureController> gestures, IGestureArbitrator arbitrator)
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
+    public GestureCoordinator(IEnumerable<IGestureController> gestures, IGestureArbitrator arbitrator, TimeProvider? time = null)
     {
         _entries = gestures.Select(gesture => new Entry(gesture)).ToArray();
         _arbitrator = arbitrator;
+        _sinceLastFrame = new GestureTimer(time ?? TimeProvider.System);
     }
 
     /// <summary>
@@ -44,12 +54,21 @@ public sealed class GestureCoordinator
     /// <param name="context">The hands and the face in the current frame.</param>
     public void Process(FrameContext context)
     {
+        // Holding a hand still is measured by time. Without this check, the time without frames would count too.
+        bool hasGap = _sinceLastFrame.Elapsed > MaxFrameGap;
+        _sinceLastFrame.Restart();
+
         foreach (Entry entry in _entries)
         {
             entry.StartFrame();
 
             try
             {
+                if (hasGap)
+                {
+                    Stop(entry.Gesture);
+                }
+
                 Update(entry.Gesture, context);
             }
             catch (Exception ex)

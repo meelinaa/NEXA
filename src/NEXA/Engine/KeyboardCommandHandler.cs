@@ -1,16 +1,23 @@
 using System;
-using NEXA.Infrastructure.Vision.Hand;
+using NEXA.Domain.Abstractions;
 using NEXA.Presentation.Overlays;
 
 namespace NEXA.Engine;
 
 /// <summary>
-/// Handles keyboard input hotkeys to toggle pipeline features, reset virtual test objects, and switch visual HUD telemetry layers.
-/// <para>
-/// <b>What it is:</b> Application command interpreter mapping keystrokes to domain controller properties.
-/// </para>
+/// Switches functions on and off with the keyboard.
 /// </summary>
-public class KeyboardCommandHandler
+/// <param name="vision">The recognition, for switching the smoothing on and off.</param>
+/// <param name="controllers">All gestures.</param>
+/// <param name="handRenderer">Draws the hands.</param>
+/// <param name="faceRenderer">Draws the face.</param>
+/// <param name="hudRenderer">Draws the HUD.</param>
+public class KeyboardCommandHandler(
+    IVisionPipeline vision,
+    NexaControllerBundle controllers,
+    HandMeshRenderer handRenderer,
+    FaceMeshRenderer faceRenderer,
+    HudRenderer hudRenderer)
 {
     /// <summary>
     /// Prints the console summary of all interactive keyboard hotkeys.
@@ -38,26 +45,13 @@ public class KeyboardCommandHandler
     }
 
     /// <summary>
-    /// Processes a single OpenCV ASCII keycode and applies state modifications.
+    /// Handles a pressed key.
     /// </summary>
-    /// <param name="key">The keycode returned from Cv2.WaitKey().</param>
-    /// <param name="frameWidth">Current frame width for object reset.</param>
-    /// <param name="frameHeight">Current frame height for object reset.</param>
-    /// <param name="tracker">Hand tracker instance.</param>
-    /// <param name="handRenderer">Hand skeleton visualizer.</param>
-    /// <param name="faceRenderer">Face mesh visualizer.</param>
-    /// <param name="controllers">Aggregate bundle of all gesture-domain controllers.</param>
-    /// <param name="showHud">Reference boolean for HUD visibility.</param>
-    /// <returns><c>false</c> if an exit key was pressed; otherwise, <c>true</c> to continue streaming.</returns>
-    public bool ProcessKey(
-        int key,
-        int frameWidth,
-        int frameHeight,
-        HandTracker tracker,
-        HandMeshRenderer handRenderer,
-        FaceMeshRenderer faceRenderer,
-        NexaControllerBundle controllers,
-        ref bool showHud)
+    /// <param name="key">The character code of the key.</param>
+    /// <param name="frameWidth">Width of the current frame, for resetting the test object.</param>
+    /// <param name="frameHeight">Height of the current frame, for resetting the test object.</param>
+    /// <returns><c>false</c> if the app should be closed; otherwise, <c>true</c>.</returns>
+    public bool ProcessKey(int key, int frameWidth, int frameHeight)
     {
         if (key is 27 or 'q' or 'Q') // ESC or Q
         {
@@ -110,7 +104,7 @@ public class KeyboardCommandHandler
         }
         else if (key is 's' or 'S')
         {
-            tracker.SmoothingEnabled = !tracker.SmoothingEnabled;
+            vision.SmoothingEnabled = !vision.SmoothingEnabled;
         }
         else if (key is 'j' or 'J')
         {
@@ -126,7 +120,7 @@ public class KeyboardCommandHandler
         }
         else if (key is 'h' or 'H')
         {
-            showHud = !showHud;
+            hudRenderer.IsVisible = !hudRenderer.IsVisible;
         }
 
         return true;

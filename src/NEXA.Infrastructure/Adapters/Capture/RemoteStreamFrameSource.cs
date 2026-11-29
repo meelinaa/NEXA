@@ -12,26 +12,20 @@ using Serilog;
 namespace NEXA.Infrastructure.Adapters.Capture;
 
 /// <summary>
-/// Remote stream and smartphone camera frame source supporting both direct network stream URLs (RTSP, HTTP, MJPEG, WebRTC stream feeds)
-/// and a built-in zero-install embedded smartphone camera receiver server.
+/// Receives frames from the camera of a smartphone. The phone opens a website that is provided by this class.
 /// </summary>
 public class RemoteStreamFrameSource : IFrameSource
 {
     private static readonly ILogger Logger = Log.ForContext<RemoteStreamFrameSource>();
 
-    private VideoCapture? _capture;
     private HttpListener? _httpListener;
     private CancellationTokenSource? _serverCts;
     private readonly object _frameLock = new();
     private Mat? _latestRemoteFrame;
-    private DateTime _lastFrameReceived = DateTime.MinValue;
     private bool _isReceiverRunning;
-    private int _listeningPort;
 
-    /// <summary>
-    /// Gets the current stream URL if connected to an external stream.
-    /// </summary>
-    public string? StreamUrl { get; private set; }
+    /// <inheritdoc/>
+    public string Name => "phone camera";
 
     /// <summary>
     /// Gets a value indicating whether the embedded smartphone receiver server is currently active.
@@ -44,43 +38,9 @@ public class RemoteStreamFrameSource : IFrameSource
     public string? SmartphoneConnectUrl { get; private set; }
 
     /// <inheritdoc/>
-    public bool Open(int index)
+    public bool Open()
     {
-        // When opened with an integer, start the built-in smartphone camera receiver on default port (8080 + index)
-        int port = 8080 + Math.Max(0, index);
-        return StartEmbeddedReceiver(port);
-    }
-
-    /// <summary>
-    /// Opens an external network stream URL (RTSP, HTTP, HTTPS, MJPEG, or IP Webcam stream).
-    /// </summary>
-    /// <param name="streamUrl">The network stream URI (e.g. "http://192.168.1.50:8080/video" or "rtsp://...").</param>
-    /// <returns><c>true</c> if the stream was opened successfully; otherwise, <c>false</c>.</returns>
-    public bool OpenStreamUrl(string streamUrl)
-    {
-        if (string.IsNullOrWhiteSpace(streamUrl))
-        {
-            throw new ArgumentException("Stream URL cannot be null or empty.", nameof(streamUrl));
-        }
-
-        StopReceiver();
-        _capture?.Dispose();
-
-        StreamUrl = streamUrl;
-        Logger.Information("Connecting to remote video stream URL: {StreamUrl}", streamUrl);
-
-        _capture = new VideoCapture(streamUrl, VideoCaptureAPIs.ANY);
-        bool isOpened = _capture.IsOpened();
-        if (isOpened)
-        {
-            Logger.Information("Successfully connected to remote stream: {StreamUrl}", streamUrl);
-        }
-        else
-        {
-            Logger.Warning("Failed to open remote video stream: {StreamUrl}", streamUrl);
-        }
-
-        return isOpened;
+        return StartEmbeddedReceiver();
     }
 
     /// <summary>
@@ -92,11 +52,7 @@ public class RemoteStreamFrameSource : IFrameSource
     public bool StartEmbeddedReceiver(int port = 8080)
     {
         StopReceiver();
-        _capture?.Dispose();
-        _capture = null;
-        StreamUrl = null;
 
-        _listeningPort = port;
         _serverCts = new CancellationTokenSource();
 
         try
@@ -144,50 +100,20 @@ public class RemoteStreamFrameSource : IFrameSource
     }
 
     /// <inheritdoc/>
-    public bool IsOpened()
-    {
-        if (_capture != null && _capture.IsOpened())
-        {
-            return true;
-        }
-
-        lock (_frameLock)
-        {
-            if (_latestRemoteFrame != null && !_latestRemoteFrame.Empty())
-            {
-                return true;
-            }
-        }
-
-        return _isReceiverRunning;
-    }
-
-    /// <inheritdoc/>
     public bool Read(Mat image)
     {
         lock (_frameLock)
         {
-            if (_latestRemoteFrame != null && !_latestRemoteFrame.Empty())
+            if (_latestRemoteFrame == null)
             {
-                _latestRemoteFrame.CopyTo(image);
-                return true;
+                return false;
             }
-        }
 
-        if (_capture != null && _capture.IsOpened())
-        {
-            return _capture.Read(image);
-        }
-
-        if (_isReceiverRunning)
-        {
-            // If no smartphone frame received yet, provide a neutral waiting indicator frame
-            using Mat placeholder = CreateWaitingPlaceholder();
-            placeholder.CopyTo(image);
+            _latestRemoteFrame.CopyTo(image);
+            _latestRemoteFrame.Dispose();
+            _latestRemoteFrame = null;
             return true;
         }
-
-        return false;
     }
 
     /// <summary>
@@ -212,7 +138,6 @@ public class RemoteStreamFrameSource : IFrameSource
             {
                 _latestRemoteFrame?.Dispose();
                 _latestRemoteFrame = decoded;
-                _lastFrameReceived = DateTime.UtcNow;
             }
             return true;
         }
@@ -221,12 +146,6 @@ public class RemoteStreamFrameSource : IFrameSource
             Logger.Warning(ex, "Failed to decode incoming remote frame.");
             return false;
         }
-    }
-
-    /// <inheritdoc/>
-    public bool Set(VideoCaptureProperties property, double value)
-    {
-        return _capture?.Set(property, value) ?? true;
     }
 
     private async Task ListenLoopAsync(HttpListener listener, CancellationToken ct)
@@ -317,22 +236,6 @@ public class RemoteStreamFrameSource : IFrameSource
             Logger.Warning(ex, "Error in HTTP request handling for remote stream.");
             try { response.Close(); } catch { }
         }
-    }
-
-    private Mat CreateWaitingPlaceholder()
-    {
-        Mat mat = new(720, 1280, MatType.CV_8UC3, new Scalar(25, 25, 25));
-        Cv2.PutText(mat, "NEXA SMARTPHONE CAMERA STREAM", new Point(100, 200),
-            HersheyFonts.HersheySimplex, 1.2, new Scalar(0, 220, 255), 3, LineTypes.AntiAlias);
-
-        string urlText = SmartphoneConnectUrl ?? "http://<LOCAL_IP>:8080/";
-        Cv2.PutText(mat, $"Open in mobile browser: {urlText}", new Point(100, 300),
-            HersheyFonts.HersheySimplex, 0.9, Scalar.White, 2, LineTypes.AntiAlias);
-
-        Cv2.PutText(mat, "Waiting for video connection...", new Point(100, 420),
-            HersheyFonts.HersheySimplex, 0.8, new Scalar(150, 150, 150), 2, LineTypes.AntiAlias);
-
-        return mat;
     }
 
     private static string GetLocalIpAddress()
@@ -451,8 +354,6 @@ public class RemoteStreamFrameSource : IFrameSource
     public void Dispose()
     {
         StopReceiver();
-        _capture?.Dispose();
-        _capture = null;
 
         lock (_frameLock)
         {

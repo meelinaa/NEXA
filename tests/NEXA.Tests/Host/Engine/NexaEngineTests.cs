@@ -1,23 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using NEXA.Domain.Abstractions;
+using System.Threading;
+using NEXA.Domain.Tracking.Hand;
 using NEXA.Engine;
-using NEXA.Infrastructure.Adapters.Capture;
-using NEXA.Infrastructure.Vision.Face;
-using NEXA.Infrastructure.Vision.Hand;
-using NEXA.Presentation.Gestures.CircleUndo;
-using NEXA.Presentation.Gestures.HearNoEvil;
-using NEXA.Presentation.Gestures.Lock;
-using NEXA.Presentation.Gestures.MonitorThrow;
-using NEXA.Presentation.Gestures.Mouse;
-using NEXA.Presentation.Gestures.Scroll;
-using NEXA.Presentation.Gestures.ShhhMute;
-using NEXA.Presentation.Gestures.TwoHand;
-using NEXA.Presentation.Gestures.VirtualObject;
-using NEXA.Presentation.Gestures.Volume;
-using NEXA.Presentation.Gestures.WindowGrab;
-using NEXA.Presentation.Overlays;
 using NEXA.Tests.Fakes;
 using OpenCvSharp;
 using Xunit;
@@ -25,184 +10,230 @@ using Xunit;
 namespace NEXA.Tests.Host.Engine;
 
 /// <summary>
-/// Comprehensive Right-BICEP unit tests for <see cref="NexaEngine"/> validating isolated execution loop, frame flow, error handling, and performance.
+/// Tests the real main loop together with all gestures. Only the hardware, the recognition and the clock are simulated.
 /// </summary>
-public class NexaEngineTests
+public sealed class NexaEngineTests : IDisposable
 {
-    // [R]IGHT-BICEP: Verifies that NexaEngine executes full frame processing and UI render passes before gracefully exiting on key 'q'.
-    [Fact]
-    public void Run_WithValidFramesAndExitKey_ExecutesPipelineAndExitsCleanly()
+    private readonly EngineHarness _app = new();
+
+    public void Dispose()
     {
-        // Arrange
-        FakeFrameSource frameSource = new(frameCountToSupply: 2);
-        FakeDisplaySink displaySink = new();
-        FakeKeyboardEventSource keyboardSource = new(new int[] { -1, 'q' });
-
-        NexaEngine engine = CreateEngine(frameSource, displaySink, keyboardSource);
-
-        // Act
-        engine.Run(0);
-
-        // Assert
-        Assert.True(displaySink.FramesShown >= 2, $"Expected at least 2 frames shown, but got {displaySink.FramesShown}.");
-        Assert.True(frameSource.IsOpenCalled);
+        _app.Dispose();
     }
 
-    // RIGHT-[B]ICEP: Validates boundary handling when camera device fails to open (Open returns false), immediately returning without crashing.
     [Fact]
-    public void Run_WhenCameraFailsToOpen_TerminatesImmediatelyWithoutProcessingFrames()
+    public void Run_WithAPointingHand_MovesTheCursorAndClicksOnce()
     {
-        // Arrange
-        FakeFrameSource failedFrameSource = new(frameCountToSupply: 5, shouldOpenSucceed: false);
-        FakeDisplaySink displaySink = new();
-        FakeKeyboardEventSource keyboardSource = new(new int[] { 'q' });
+        bool finishedNormally = _app.RunFrames(180, HandPoses.Create(HandPose.Pointing));
 
-        NexaEngine engine = CreateEngine(failedFrameSource, displaySink, keyboardSource);
-
-        // Act
-        engine.Run(0);
-
-        // Assert
-        Assert.Equal(0, displaySink.FramesShown);
+        Assert.True(finishedNormally);
+        Assert.True(_app.Vision.IsWarmedUp);
+        Assert.True(_app.Input.CursorMoveCount > 100, $"The cursor only moved {_app.Input.CursorMoveCount} times.");
+        Assert.Equal(1, _app.Input.ClickCount);
     }
 
-    // Without a webcam, the receiver for the smartphone camera must not start on its own.
     [Fact]
-    public void Run_WhenNoWebcamIsFound_DoesNotStartTheSmartphoneReceiver()
+    public void Run_WithTwoHands_LocksThePc()
     {
-        FakeFrameSource missingWebcam = new(shouldOpenSucceed: false);
-        using SwitchableFrameSource frameSource = new(missingWebcam);
-        NexaEngine engine = CreateEngine(frameSource, new FakeDisplaySink(), new FakeKeyboardEventSource(['q']));
+        HandPose[] sequence = [HandPose.Open, HandPose.Fist, HandPose.Open, HandPose.Fist];
+        _app.Vision.GetHands = frame => ShowBothHands(sequence[Math.Min((frame - 1) / 6, 3)]);
+        _app.Keyboard.GetKey = () => _app.Vision.ProcessedFrames >= 30 ? 'q' : -1;
 
-        bool finishedNormally = engine.Run(0);
+        _app.Run();
 
-        Assert.False(finishedNormally);
-        Assert.False(frameSource.RemoteSource.IsReceiverRunning);
-        Assert.Equal(CameraSourceMode.LocalWebcam, frameSource.CurrentMode);
+        Assert.True(_app.Input.IsWorkstationLocked);
     }
 
-    // RIGHT-B[I]CEP: Confirms that pressing exit keycode 'q' stops and terminates the infinite frame loop immediately.
     [Fact]
-    public void Run_WithImmediateExitKey_TerminatesLoopAfterFirstFrame()
+    public void Run_WhenTheSourceCannotBeOpened_ReturnsFalse()
     {
-        // Arrange
-        FakeFrameSource frameSource = new(frameCountToSupply: 100);
-        FakeDisplaySink displaySink = new();
-        FakeKeyboardEventSource keyboardSource = new(new int[] { 'q' });
+        _app.Source.CanBeOpened = false;
 
-        NexaEngine engine = CreateEngine(frameSource, displaySink, keyboardSource);
+        Assert.False(_app.Run());
 
-        // Act
-        engine.Run(0);
-
-        // Assert
-        Assert.Equal(1, displaySink.FramesShown);
+        Assert.Equal(0, _app.Vision.ProcessedFrames);
+        Assert.Equal(0, _app.Display.ShownImages);
     }
 
-    // RIGHT-BI[C]HECK: Cross-checks that all registered display sinks receive the exact number of processed and flipped frames.
     [Fact]
-    public void Run_CrossChecksDisplaySinkReceivingExactFrameCount()
+    public void Run_MirrorsTheImage()
     {
-        // Arrange
-        FakeFrameSource frameSource = new(frameCountToSupply: 5);
-        FakeDisplaySink displaySink = new();
-        FakeKeyboardEventSource keyboardSource = new(new int[] { -1, -1, -1, -1, 'q' });
-
-        NexaEngine engine = CreateEngine(frameSource, displaySink, keyboardSource);
-
-        // Act
-        engine.Run(0);
-
-        // Assert
-        Assert.Equal(5, displaySink.FramesShown);
-    }
-
-    // RIGHT-BIC[E]P: Verifies that empty frames (Read returning true but frame.Empty()) are skipped safely without unhandled exceptions.
-    [Fact]
-    public void Run_WithEmptyFrames_HandlesGracefullyAndContinuesUntilExit()
-    {
-        // Arrange
-        FakeFrameSource emptyFrameSource = new(frameCountToSupply: 3, supplyEmptyFrames: true);
-        FakeDisplaySink displaySink = new();
-        FakeKeyboardEventSource keyboardSource = new(new int[] { -1, -1, 'q' });
-
-        NexaEngine engine = CreateEngine(emptyFrameSource, displaySink, keyboardSource);
-
-        // Act
-        engine.Run(0);
-
-        // Assert
-        Assert.Equal(0, displaySink.FramesShown);
-    }
-
-    // RIGHT-BICE[P]: Ensures full pipeline loop iteration completes within expected real-time frame budget (< 100ms per synthetic frame).
-    [Fact]
-    public async Task Run_SyntheticFrameLoop_ExecutesWithinFrameBudget()
-    {
-        // Arrange
-        FakeFrameSource frameSource = new(frameCountToSupply: 10);
-        FakeDisplaySink displaySink = new();
-        List<int> keys = new();
-        for (int i = 0; i < 9; i++)
+        using (Mat left = new(_app.Source.Image, new Rect(0, 0, 640, 720)))
         {
-            keys.Add(-1);
+            left.SetTo(Scalar.All(255));
         }
-        keys.Add('q');
-        FakeKeyboardEventSource keyboardSource = new(keys.ToArray());
 
-        NexaEngine engine = CreateEngine(frameSource, displaySink, keyboardSource);
-        await engine.WarmUpAsync();
-        Stopwatch sw = Stopwatch.StartNew();
+        List<(byte Left, byte Right)> pixels = [];
+        _app.Vision.OnFrame = frame => pixels.Add((frame.At<Vec3b>(360, 10).Item0, frame.At<Vec3b>(360, 1270).Item0));
 
-        // Act
-        engine.Run(0);
-        sw.Stop();
+        _app.RunFrames(3);
 
-        // Assert: 10 synthetic pipeline frames + warm-up execute cleanly within budget
-        Assert.True(sw.ElapsedMilliseconds < 2500, $"10 synthetic pipeline frames took {sw.ElapsedMilliseconds}ms.");
+        Assert.Equal([(40, 255), (40, 255), (40, 255)], pixels);
     }
 
-    private static NexaEngine CreateEngine(
-        IFrameSource frameSource,
-        IDisplaySink displaySink,
-        IKeyboardEventSource keyboardSource)
+    [Theory]
+    [InlineData('q')]
+    [InlineData('Q')]
+    [InlineData(27)]
+    public void Run_EndsWithTheExitKeys_EvenWithoutFrames(int key)
     {
-        HandTracker handTracker = new();
-        FaceTracker faceTracker = new();
-        IInputSink inputSink = new Fakes.FakeInputSink();
-        IAudioSink audioSink = new Fakes.FakeAudioSink();
-        IScreenshotSink screenshotSink = new Fakes.FakeScreenshotSink();
-        HandMeshRenderer handRenderer = new();
-        FaceMeshRenderer faceRenderer = new();
-        HudRenderer hudRenderer = new();
-        KeyboardCommandHandler commandHandler = new();
+        _app.Source.HasFrames = false;
+        _app.Keyboard.GetKey = () => key;
 
-        NexaControllerBundle controllers = new(
-            mouse: new MouseController(inputSink),
-            scroll: new ScrollController(inputSink),
-            windowGrab: new WindowGrabController(inputSink),
-            twoHand: new TwoHandGestureController(inputSink, screenshotSink),
-            monitorThrow: new MonitorThrowController(inputSink),
-            volume: new VolumeController(audioSink),
-            lockSeq: new LockSequenceController(inputSink),
-            circleUndo: new CircleUndoController(inputSink),
-            shhhMute: new ShhhMuteController(audioSink),
-            hearNoEvil: new HearNoEvilController(audioSink),
-            virtualObject: new VirtualObjectController());
+        Assert.True(_app.Run());
+        Assert.Equal(0, _app.Vision.ProcessedFrames);
+    }
 
-        return new NexaEngine(
-            handTracker,
-            faceTracker,
-            inputSink,
-            audioSink,
-            screenshotSink,
-            handRenderer,
-            faceRenderer,
-            controllers,
-            hudRenderer,
-            commandHandler,
-            frameSource,
-            displaySink,
-            keyboardSource);
+    // The next frame used to open the window again.
+    [Fact]
+    public void Run_WhenTheWindowIsClosed_Ends()
+    {
+        _app.Keyboard.GetKey = () =>
+        {
+            _app.Display.IsClosed = _app.Vision.ProcessedFrames >= 3;
+            return -1;
+        };
+
+        Assert.True(_app.Run());
+        Assert.Equal(3, _app.Vision.ProcessedFrames);
+    }
+
+    [Fact]
+    public void Run_WhenCancelled_EndsNormally()
+    {
+        using CancellationTokenSource cancellation = new();
+        _app.Vision.OnFrame = _ => cancellation.Cancel();
+
+        Assert.True(_app.Run(cancellation.Token));
+        Assert.Equal(1, _app.Vision.ProcessedFrames);
+    }
+
+    [Fact]
+    public void Run_WithoutFrames_ShowsTheWaitingScreenOnce()
+    {
+        _app.Source.HasFrames = false;
+        int polls = 0;
+        _app.Keyboard.GetKey = () =>
+        {
+            _app.Time.Advance(TimeSpan.FromSeconds(1));
+            return ++polls >= 5 ? 'q' : -1;
+        };
+
+        _app.Run();
+
+        Assert.Equal(1, _app.Display.ShownImages);
+    }
+
+    // When the video stops, the last image must not stay visible as if everything was working.
+    [Fact]
+    public void Run_WhenTheVideoStops_ShowsTheWaitingScreen_AndContinuesAfterwards()
+    {
+        int? framesBeforeTheGap = null;
+        _app.Keyboard.GetKey = () =>
+        {
+            if (framesBeforeTheGap != null)
+            {
+                // Show a few more frames after the gap
+                return _app.Vision.ProcessedFrames >= framesBeforeTheGap + 3 ? 'q' : -1;
+            }
+
+            if (_app.Vision.ProcessedFrames >= 5)
+            {
+                _app.Source.HasFrames = false;
+                _app.Time.Advance(TimeSpan.FromMilliseconds(100));
+
+                if (IsWaitingScreen())
+                {
+                    framesBeforeTheGap = _app.Vision.ProcessedFrames;
+                    _app.Source.HasFrames = true;
+                }
+            }
+
+            return -1;
+        };
+
+        _app.Run();
+
+        Assert.NotNull(framesBeforeTheGap);
+        Assert.False(IsWaitingScreen());
+    }
+
+    [Fact]
+    public void Run_DuringAShortPause_KeepsTheLastFrame()
+    {
+        TimeSpan pause = TimeSpan.Zero;
+        _app.Keyboard.GetKey = () =>
+        {
+            if (_app.Vision.ProcessedFrames < 5)
+            {
+                return -1;
+            }
+
+            // Less than the time after which the waiting screen is shown
+            _app.Source.HasFrames = false;
+            pause += TimeSpan.FromMilliseconds(40);
+            _app.Time.Advance(TimeSpan.FromMilliseconds(40));
+            return pause >= NexaEngine.SignalTimeout - TimeSpan.FromMilliseconds(40) ? 'q' : -1;
+        };
+
+        _app.Run();
+
+        Assert.False(IsWaitingScreen());
+    }
+
+    // OpenCV windows may only be used from one thread. An earlier version used three.
+    [Fact]
+    public void Run_UsesTheWindowAndTheKeysOnTheCallingThread()
+    {
+        _app.RunFrames(20);
+
+        Assert.Equal([Environment.CurrentManagedThreadId], _app.Display.ThreadIds);
+        Assert.Equal([Environment.CurrentManagedThreadId], _app.Keyboard.ThreadIds);
+    }
+
+    // An earlier version used 188 different images for 202 frames, because skipped images were not reused.
+    [Fact]
+    public void Run_ReusesTheSameThreeImages()
+    {
+        HashSet<IntPtr> images = [];
+        _app.Vision.OnFrame = frame => images.Add(frame.Data);
+
+        _app.RunFrames(100);
+
+        Assert.Equal(3, images.Count);
+    }
+
+    [Fact]
+    public void Run_StopsReadingTheCameraBeforeItReturns()
+    {
+        _app.RunFrames(3);
+        int readCalls = _app.Source.ReadCalls;
+
+        Thread.Sleep(100); // Enough for several more calls
+
+        Assert.Equal(readCalls, _app.Source.ReadCalls);
+    }
+
+    [Fact]
+    public void Run_WithTheRealModels_FindsNoHandsInAnEmptyImage()
+    {
+        using EngineHarness app = new(useRealVision: true);
+        app.Keyboard.GetKey = () => app.Display.ShownImages >= 5 ? 'q' : -1;
+
+        Assert.True(app.Run());
+
+        Assert.Equal(0, app.Input.CursorMoveCount);
+        Assert.Equal(new Size(1280, 720), app.Display.LastImage!.Size());
+    }
+
+    // The background of the waiting screen is darker than the test image. Nothing else is drawn in this corner.
+    private bool IsWaitingScreen()
+    {
+        return _app.Display.LastImage == null || _app.Display.LastImage.At<Vec3b>(719, 1279).Item0 == 25;
+    }
+
+    private static TrackedHand[] ShowBothHands(HandPose pose)
+    {
+        return [HandPoses.Create(pose, 420), HandPoses.Create(pose, 860)];
     }
 }

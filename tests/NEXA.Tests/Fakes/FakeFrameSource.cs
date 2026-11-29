@@ -1,119 +1,69 @@
-using System;
-using System.Collections.Generic;
+using System.Threading;
 using NEXA.Domain.Abstractions;
 using OpenCvSharp;
 
 namespace NEXA.Tests.Fakes;
 
 /// <summary>
-/// In-memory test double for <see cref="IFrameSource"/> simulating video capture from webcams or video files with programmatic frame feeds.
+/// Replaces the camera. It always delivers the same image, but only as often as the test allows it.
 /// </summary>
-public class FakeFrameSource : IFrameSource
+public sealed class FakeFrameSource : IFrameSource
 {
-    private readonly Queue<Mat> _frames = new();
-    private readonly int _frameCountToSupply;
-    private readonly bool _shouldOpenSucceed;
-    private readonly bool _supplyEmptyFrames;
-    private readonly Func<int, Mat>? _frameGenerator;
-    private int _framesRead = 0;
+    private readonly SemaphoreSlim _allowedFrames = new(1);
+    private int _readCalls;
+    private volatile bool _hasFrames = true;
 
-    /// <summary>
-    /// Gets how often the Open method was called.
-    /// </summary>
-    public int OpenCallCount { get; private set; }
+    /// <summary>Gets or sets a value indicating whether the source can be opened.</summary>
+    public bool CanBeOpened { get; set; } = true;
 
-    /// <summary>
-    /// Gets a value indicating whether the Open method was invoked.
-    /// </summary>
-    public bool IsOpenCalled => OpenCallCount > 0;
-
-    /// <summary>
-    /// Gets the total number of frames successfully read from this source.
-    /// </summary>
-    public int FramesReadCount => _framesRead;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="FakeFrameSource"/> class.
-    /// </summary>
-    /// <param name="frameCountToSupply">Number of frames to supply before reporting EOF.</param>
-    /// <param name="shouldOpenSucceed">Whether Open() should return true.</param>
-    /// <param name="supplyEmptyFrames">Whether to supply empty frames.</param>
-    /// <param name="frameGenerator">Optional custom procedural frame generator function.</param>
-    public FakeFrameSource(
-        int frameCountToSupply = 1,
-        bool shouldOpenSucceed = true,
-        bool supplyEmptyFrames = false,
-        Func<int, Mat>? frameGenerator = null)
+    /// <summary>Gets or sets a value indicating whether the camera delivers frames.</summary>
+    public bool HasFrames
     {
-        _frameCountToSupply = frameCountToSupply;
-        _shouldOpenSucceed = shouldOpenSucceed;
-        _supplyEmptyFrames = supplyEmptyFrames;
-        _frameGenerator = frameGenerator;
+        get => _hasFrames;
+        set => _hasFrames = value;
     }
 
+    /// <summary>Gets the delivered image.</summary>
+    public Mat Image { get; } = new(720, 1280, MatType.CV_8UC3, Scalar.All(40));
+
+    /// <summary>Gets how often <see cref="Read"/> was called.</summary>
+    public int ReadCalls => Volatile.Read(ref _readCalls);
+
+    /// <inheritdoc/>
+    public string Name => "test camera";
+
     /// <summary>
-    /// Enqueues a pre-recorded or synthetic frame into the source buffer.
+    /// Allows one more frame. The first frame is always allowed.
     /// </summary>
-    /// <param name="frame">The frame to enqueue.</param>
-    public void EnqueueFrame(Mat frame)
+    public void AllowFrame()
     {
-        _frames.Enqueue(frame);
+        _allowedFrames.Release();
     }
 
     /// <inheritdoc/>
-    public bool Open(int index)
+    public bool Open()
     {
-        OpenCallCount++;
-        return _shouldOpenSucceed;
+        return CanBeOpened;
     }
-
-    /// <inheritdoc/>
-    public bool IsOpened() => _shouldOpenSucceed;
 
     /// <inheritdoc/>
     public bool Read(Mat image)
     {
-        if (_frames.Count > 0)
-        {
-            using Mat queued = _frames.Dequeue();
-            queued.CopyTo(image);
-            _framesRead++;
-            return true;
-        }
+        Interlocked.Increment(ref _readCalls);
 
-        if (_framesRead >= _frameCountToSupply)
+        if (!HasFrames || !_allowedFrames.Wait(millisecondsTimeout: 10))
         {
             return false;
         }
 
-        _framesRead++;
-
-        if (_supplyEmptyFrames)
-        {
-            return true;
-        }
-
-        if (_frameGenerator != null)
-        {
-            using Mat generated = _frameGenerator(_framesRead);
-            generated.CopyTo(image);
-            return true;
-        }
-
-        using Mat dummy = new(720, 1280, MatType.CV_8UC3, new Scalar(40, 40, 40));
-        dummy.CopyTo(image);
+        Image.CopyTo(image);
         return true;
     }
 
     /// <inheritdoc/>
-    public bool Set(VideoCaptureProperties property, double value) => true;
-
-    /// <inheritdoc/>
     public void Dispose()
     {
-        while (_frames.TryDequeue(out Mat? mat))
-        {
-            mat?.Dispose();
-        }
+        Image.Dispose();
+        _allowedFrames.Dispose();
     }
 }

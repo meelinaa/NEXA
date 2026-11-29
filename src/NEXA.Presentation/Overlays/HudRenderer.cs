@@ -13,6 +13,11 @@ namespace NEXA.Presentation.Overlays;
 public class HudRenderer
 {
     /// <summary>
+    /// Gets or sets a value indicating whether the HUD is drawn.
+    /// </summary>
+    public bool IsVisible { get; set; } = true;
+
+    /// <summary>
     /// Renders the complete telemetry HUD card onto the specified camera image frame.
     /// </summary>
     /// <param name="frame">The camera image frame to draw on.</param>
@@ -27,6 +32,11 @@ public class HudRenderer
         bool smoothed,
         IEnumerable<IHudStatusProvider> statusProviders)
     {
+        if (!IsVisible)
+        {
+            return;
+        }
+
         Rect hudRect = new(10, 10, 390, 256);
         using Mat overlay = frame.Clone();
         Cv2.Rectangle(overlay, hudRect, new Scalar(10, 10, 15), -1);

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Microsoft.Extensions.Time.Testing;
 using NEXA.Application.Gestures;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Arbitration;
@@ -15,6 +16,7 @@ public sealed class GestureCoordinatorTests : IDisposable
 {
     private readonly Mat _frame = new(720, 1280, MatType.CV_8UC3);
     private readonly GestureArbitrator _arbitrator = new();
+    private readonly FakeTimeProvider _time = new();
 
     public void Dispose()
     {
@@ -200,9 +202,41 @@ public sealed class GestureCoordinatorTests : IDisposable
         Assert.Equal(1, working.ProcessCount);
     }
 
+    [Fact]
+    public void AfterAGapInTheVideo_AllGesturesStartOver()
+    {
+        StubGesture active = new("Active") { IsEngaged = true };
+        StubGesture other = new("Other");
+        GestureCoordinator coordinator = Create(active, other);
+        RunFrame(coordinator);
+
+        _time.Advance(GestureCoordinator.MaxFrameGap + TimeSpan.FromMilliseconds(1));
+        active.IsEngaged = false;
+        RunFrame(coordinator);
+
+        Assert.Equal((2, 1), (active.ProcessCount, active.SuspendCount));
+        Assert.Equal((1, 2), (other.ProcessCount, other.SuspendCount)); // Also suspended once by the active gesture
+        Assert.Null(_arbitrator.ActiveGesture);
+    }
+
+    [Fact]
+    public void SlowFrames_DoNotInterruptTheGestures()
+    {
+        StubGesture gesture = new("Gesture") { IsEngaged = true };
+        GestureCoordinator coordinator = Create(gesture);
+
+        for (int i = 0; i < 3; i++)
+        {
+            _time.Advance(GestureCoordinator.MaxFrameGap);
+            RunFrame(coordinator);
+        }
+
+        Assert.Equal((3, 0), (gesture.ProcessCount, gesture.SuspendCount));
+    }
+
     private GestureCoordinator Create(params StubGesture[] gestures)
     {
-        return new GestureCoordinator(gestures.Cast<IGestureController>(), _arbitrator);
+        return new GestureCoordinator(gestures.Cast<IGestureController>(), _arbitrator, _time);
     }
 
     private void RunFrame(GestureCoordinator coordinator)

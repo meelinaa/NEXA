@@ -558,6 +558,59 @@ public sealed class GestureChainTests : IDisposable
         Assert.Equal(new Rect(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Bounds);
     }
 
+    // ----------------------------------------------------- Gaps in the video
+
+    // Holding a hand still is measured by time. The time without frames must not count.
+    [Fact]
+    public void AfterAVideoGap_HoldTimesStartOver()
+    {
+        _simulator.Input.WindowAtEveryPosition = Window;
+        TrackedHand[][] poses =
+        [
+            [HandPoses.Create(HandPose.Pointing)],
+            [HandPoses.Create(HandPose.Fist)],
+            [HandPoses.Create(HandPose.L, 560), HandPoses.Create(HandPose.L, 600)]
+        ];
+
+        foreach (TrackedHand[] hands in poses)
+        {
+            _simulator.ShowFor(0.5, hands);
+            _simulator.Time.Advance(TimeSpan.FromSeconds(10));
+            _simulator.ShowFor(0.5, hands);
+            _simulator.Time.Advance(TimeSpan.FromSeconds(10));
+        }
+
+        Assert.Equal(0, _simulator.Input.ClickCount);
+        Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
+        Assert.Equal(0, _simulator.Screenshots.CaptureCount);
+    }
+
+    [Fact]
+    public void AfterAVideoGap_ATurnedHandDoesNotChangeTheVolume()
+    {
+        _simulator.Audio.SetMasterVolume(0.3f);
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.L));
+        Assert.Equal("Volume", _simulator.ActiveGesture);
+
+        _simulator.Time.Advance(TimeSpan.FromSeconds(1));
+        _simulator.ShowFor(2, HandPoses.Create(HandPose.L, rotation: 40));
+
+        Assert.Equal(0.3f, _simulator.Audio.GetMasterVolume(), 3);
+    }
+
+    [Fact]
+    public void AfterAVideoGap_AHeldWindowIsReleased()
+    {
+        GrabWindow();
+        Rect before = _simulator.Input.Windows[Window].Bounds;
+
+        _simulator.Time.Advance(TimeSpan.FromSeconds(1));
+        _simulator.ShowFrame(HandPoses.Create(HandPose.Fist, 300));
+
+        Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
+        Assert.Equal(before, _simulator.Input.Windows[Window].Bounds);
+    }
+
     // --------------------------------------------------------------- Helpers
 
     private void FocusWindow()

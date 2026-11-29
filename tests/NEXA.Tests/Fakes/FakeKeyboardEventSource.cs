@@ -5,38 +5,22 @@ using NEXA.Domain.Abstractions;
 namespace NEXA.Tests.Fakes;
 
 /// <summary>
-/// In-memory test double for <see cref="IKeyboardEventSource"/> injecting deterministic keyboard sequences.
+/// Replaces the keys of the NEXA window.
 /// </summary>
-public class FakeKeyboardEventSource : IKeyboardEventSource
+public sealed class FakeKeyboardEventSource : IKeyboardEventSource
 {
-    private readonly Queue<int> _keyQueue;
-
     /// <summary>
-    /// Initializes a new instance of the <see cref="FakeKeyboardEventSource"/> class with a predefined key sequence.
+    /// Gets or sets the function that returns the next key, or -1 if no key was pressed.
     /// </summary>
-    /// <param name="keySequence">Array of keys to return sequentially upon calls to <see cref="WaitKey(int)"/>.</param>
-    public FakeKeyboardEventSource(IEnumerable<int> keySequence)
-    {
-        _keyQueue = new Queue<int>(keySequence ?? Array.Empty<int>());
-    }
+    public Func<int> GetKey { get; set; } = () => -1;
 
-    /// <summary>
-    /// Enqueues an additional key event into the sequence.
-    /// </summary>
-    /// <param name="key">The keycode to enqueue.</param>
-    public void EnqueueKey(int key)
-    {
-        _keyQueue.Enqueue(key);
-    }
+    /// <summary>Gets the IDs of all threads that asked for keys.</summary>
+    public HashSet<int> ThreadIds { get; } = [];
 
     /// <inheritdoc/>
-    public int WaitKey(int delay = 1)
+    public int PollKey()
     {
-        if (_keyQueue.TryDequeue(out int key))
-        {
-            return key;
-        }
-
-        return -1; // No key pressed
+        ThreadIds.Add(Environment.CurrentManagedThreadId);
+        return GetKey();
     }
 }

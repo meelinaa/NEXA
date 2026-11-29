@@ -16,4 +16,9 @@ public interface IDisplaySink : IDisposable
     /// </summary>
     /// <param name="image">The image frame to display.</param>
     void ShowImage(Mat image);
+
+    /// <summary>
+    /// Gets a value indicating whether the user has closed the window. Minimizing it does not count as closing.
+    /// </summary>
+    bool IsClosed { get; }
 }

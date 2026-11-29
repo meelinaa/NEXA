@@ -4,38 +4,25 @@ using OpenCvSharp;
 namespace NEXA.Domain.Abstractions;
 
 /// <summary>
-/// Abstraction contract for camera video stream frame acquisition.
-/// <para>
-/// <b>What it is:</b> Interface decoupling video capture hardware from processing pipelines for testability.
-/// </para>
+/// A source of video frames, such as a webcam or a network stream.
 /// </summary>
 public interface IFrameSource : IDisposable
 {
     /// <summary>
-    /// Opens the camera stream device at the given webcam index.
+    /// Gets the name that is shown to the user, such as "webcam 0".
     /// </summary>
-    /// <param name="index">The zero-based hardware camera index.</param>
-    /// <returns><c>true</c> if the camera was successfully opened; otherwise, <c>false</c>.</returns>
-    bool Open(int index);
+    string Name { get; }
 
     /// <summary>
-    /// Checks whether the camera device is currently opened and ready to stream.
+    /// Opens the source. This must be called once before the first frame is read.
     /// </summary>
-    /// <returns><c>true</c> if opened; otherwise, <c>false</c>.</returns>
-    bool IsOpened();
+    /// <returns><c>true</c> if the source is ready, or <c>false</c> if it is not available.</returns>
+    bool Open();
 
     /// <summary>
-    /// Reads the next video frame from the capture stream.
+    /// Waits for the next frame. If no frame arrives, the method returns after a short time.
     /// </summary>
-    /// <param name="image">The output OpenCV image frame.</param>
-    /// <returns><c>true</c> if a valid frame was read; otherwise, <c>false</c>.</returns>
+    /// <param name="image">Receives the frame. Its memory is reused if the size stays the same.</param>
+    /// <returns><c>true</c> if there was a new frame. The same frame is never returned twice.</returns>
     bool Read(Mat image);
-
-    /// <summary>
-    /// Sets a video capture hardware property.
-    /// </summary>
-    /// <param name="property">The property identifier.</param>
-    /// <param name="value">The target property value.</param>
-    /// <returns><c>true</c> if accepted; otherwise, <c>false</c>.</returns>
-    bool Set(VideoCaptureProperties property, double value);
 }

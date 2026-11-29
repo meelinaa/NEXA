@@ -1,404 +1,180 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.Threading;
-using System.Threading.Channels;
-using System.Threading.Tasks;
-using NEXA.Application.Configuration;
 using NEXA.Application.Gestures;
 using NEXA.Application.Pipeline;
 using NEXA.Domain.Abstractions;
-using NEXA.Domain.Gestures.Arbitration;
-using NEXA.Domain.Tracking.Face;
-using NEXA.Domain.Tracking.Hand;
-using NEXA.Infrastructure.Adapters.Capture;
-using NEXA.Infrastructure.Adapters.Display;
-using NEXA.Infrastructure.Vision;
-using NEXA.Infrastructure.Vision.Face;
-using NEXA.Infrastructure.Vision.Hand;
+using NEXA.Domain.Timing;
 using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Engine;
 
 /// <summary>
-/// Main application execution engine managing the real-time camera capture loop, multi-modal pipeline updates, and UI rendering passes.
+/// The main loop of the app. It takes the newest frame, recognizes the hands and the face, runs the gestures and
+/// shows the result.
 /// <para>
-/// <b>What it is:</b> The core application coordinator driving the real-time OpenCV AR loop via multi-threaded Producer-Consumer architecture.
+/// The loop runs on a single thread, because the window and its keys must always be used from the same thread.
+/// Only reading the camera and the recognition also use other threads.
 /// </para>
 /// </summary>
-public class NexaEngine
+public sealed class NexaEngine
 {
-    private readonly HandTracker _tracker;
-    private readonly FaceTracker _faceTracker;
-    private readonly IInputSink _inputSink;
-    private readonly IAudioSink _audioSink;
-    private readonly IScreenshotSink _screenshotSink;
+    /// <summary>
+    /// If no frame arrives for this long, the waiting screen is shown.
+    /// </summary>
+    public static readonly TimeSpan SignalTimeout = TimeSpan.FromMilliseconds(500);
+
+    private static readonly TimeSpan FrameTimeout = TimeSpan.FromMilliseconds(10);
+
+    private readonly IFrameSource _frameSource;
+    private readonly IVisionPipeline _vision;
+    private readonly GestureCoordinator _gestures;
+    private readonly NexaControllerBundle _controllers;
     private readonly HandMeshRenderer _handRenderer;
     private readonly FaceMeshRenderer _faceRenderer;
-    private readonly NexaControllerBundle _controllers;
     private readonly HudRenderer _hudRenderer;
+    private readonly WaitingScreenRenderer _waitingScreen;
     private readonly KeyboardCommandHandler _commandHandler;
-    private readonly IFrameSource _frameSource;
-    private readonly IDisplaySink _displaySink;
-    private readonly IKeyboardEventSource _keyboardSource;
-    private readonly IVisionPipeline _visionPipeline;
-    private readonly GestureCoordinator _gestures;
-    private readonly CameraOptions _cameraOptions;
+    private readonly IDisplaySink _display;
+    private readonly IKeyboardEventSource _keyboard;
+    private readonly GestureTimer _sinceLastFrame;
+    private readonly FrameRateCounter _frameRate;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NexaEngine"/> class.
     /// </summary>
-    /// <param name="tracker">Hand tracking pipeline (palm detection + landmark estimation).</param>
-    /// <param name="faceTracker">Face detection and landmark pipeline.</param>
-    /// <param name="inputSink">Win32 mouse/keyboard/window interop adapter.</param>
-    /// <param name="audioSink">CoreAudio volume and mute adapter.</param>
-    /// <param name="screenshotSink">GDI screen capture adapter.</param>
-    /// <param name="handRenderer">Hand skeleton AR overlay renderer.</param>
-    /// <param name="faceRenderer">Face mesh AR overlay renderer.</param>
-    /// <param name="controllers">Aggregate bundle of all gesture-domain controllers.</param>
-    /// <param name="hudRenderer">Telemetry HUD overlay renderer.</param>
-    /// <param name="commandHandler">Keyboard hotkey dispatcher.</param>
-    /// <param name="frameSource">Optional camera frame source (defaults to OpenCV webcam).</param>
-    /// <param name="displaySink">Optional display output (defaults to OpenCV window).</param>
-    /// <param name="keyboardSource">Optional keyboard event source (defaults to OpenCV WaitKey).</param>
-    /// <param name="visionPipeline">Optional asynchronous multi-model vision pipeline.</param>
-    /// <param name="gestureArbitrator">Optional gesture arbitrator enforcing mutual exclusion.</param>
-    /// <param name="cameraOptions">Optional camera resolution and frame rate.</param>
+    /// <param name="frameSource">Delivers the camera frames.</param>
+    /// <param name="vision">Recognizes the hands and the face.</param>
+    /// <param name="gestures">Runs the gestures.</param>
+    /// <param name="controllers">All gestures, for their status lines in the HUD.</param>
+    /// <param name="handRenderer">Draws the hands.</param>
+    /// <param name="faceRenderer">Draws the face.</param>
+    /// <param name="hudRenderer">Draws the HUD.</param>
+    /// <param name="waitingScreen">Draws the image that is shown while there are no frames.</param>
+    /// <param name="commandHandler">Handles the keys.</param>
+    /// <param name="display">Shows the images.</param>
+    /// <param name="keyboard">Reads the keys.</param>
+    /// <param name="time">The source of the time.</param>
     public NexaEngine(
-        HandTracker tracker,
-        FaceTracker faceTracker,
-        IInputSink inputSink,
-        IAudioSink audioSink,
-        IScreenshotSink screenshotSink,
+        IFrameSource frameSource,
+        IVisionPipeline vision,
+        GestureCoordinator gestures,
+        NexaControllerBundle controllers,
         HandMeshRenderer handRenderer,
         FaceMeshRenderer faceRenderer,
-        NexaControllerBundle controllers,
         HudRenderer hudRenderer,
+        WaitingScreenRenderer waitingScreen,
         KeyboardCommandHandler commandHandler,
-        IFrameSource? frameSource = null,
-        IDisplaySink? displaySink = null,
-        IKeyboardEventSource? keyboardSource = null,
-        IVisionPipeline? visionPipeline = null,
-        IGestureArbitrator? gestureArbitrator = null,
-        CameraOptions? cameraOptions = null)
+        IDisplaySink display,
+        IKeyboardEventSource keyboard,
+        TimeProvider time)
     {
-        _tracker = tracker;
-        _faceTracker = faceTracker;
-        _inputSink = inputSink;
-        _audioSink = audioSink;
-        _screenshotSink = screenshotSink;
+        _frameSource = frameSource;
+        _vision = vision;
+        _gestures = gestures;
+        _controllers = controllers;
         _handRenderer = handRenderer;
         _faceRenderer = faceRenderer;
-        _controllers = controllers;
         _hudRenderer = hudRenderer;
+        _waitingScreen = waitingScreen;
         _commandHandler = commandHandler;
-        _frameSource = frameSource ?? new OpenCvFrameSource();
-        _displaySink = displaySink ?? new OpenCvDisplaySink();
-        _keyboardSource = keyboardSource ?? new OpenCvKeyboardEventSource();
-        _visionPipeline = visionPipeline ?? new AsyncVisionPipeline(tracker, faceTracker);
-        _gestures = new GestureCoordinator(controllers.Gestures, gestureArbitrator ?? new GestureArbitrator());
-        _cameraOptions = cameraOptions ?? new CameraOptions();
+        _display = display;
+        _keyboard = keyboard;
+        _sinceLastFrame = new GestureTimer(time);
+        _frameRate = new FrameRateCounter(time);
     }
 
     /// <summary>
-    /// Opens the camera stream and runs the interactive frame processing loop synchronously.
+    /// Opens the video source and runs the main loop until the user exits.
     /// </summary>
-    /// <param name="webcamIndex">Index of the camera device.</param>
+    /// <param name="cancellationToken">Ends the main loop.</param>
     /// <returns><c>true</c> after a normal exit, or <c>false</c> if the video source could not be opened.</returns>
-    public bool Run(int webcamIndex = 0)
+    public bool Run(CancellationToken cancellationToken = default)
     {
-        Console.WriteLine($"Opening Camera (Index {webcamIndex})...");
+        Console.WriteLine($"Opening the {_frameSource.Name}...");
 
-        if (!_frameSource.Open(webcamIndex))
+        if (!_frameSource.Open())
         {
-            PrintVideoSourceError(webcamIndex);
+            PrintVideoSourceError();
             return false;
         }
 
-        ConfigureCamera();
-
-        // Run every model once, so that the first real frame is not slowed down
-        _visionPipeline.WarmUpAsync().GetAwaiter().GetResult();
-
-        using Mat frame = new();
-
+        _vision.WarmUp();
         _commandHandler.PrintControls();
 
-        int frameCount = 0;
-        double currentFps = 0.0;
-        Stopwatch fpsStopwatch = Stopwatch.StartNew();
-        bool showHud = true;
-
-        while (true)
+        using (FrameGrabber grabber = new(_frameSource))
         {
-            if (!_frameSource.Read(frame) || frame.Empty())
-            {
-                int idleKey = _keyboardSource.WaitKey(10);
-                if (idleKey != -1)
-                {
-                    bool continueRunning = _commandHandler.ProcessKey(
-                        idleKey,
-                        _cameraOptions.FrameWidth,
-                        _cameraOptions.FrameHeight,
-                        _tracker,
-                        _handRenderer,
-                        _faceRenderer,
-                        _controllers,
-                        ref showHud);
-
-                    if (!continueRunning)
-                    {
-                        break;
-                    }
-                }
-                continue;
-            }
-
-            // Mirror camera frame horizontally for natural selfie-view AR interaction
-            Cv2.Flip(frame, frame, FlipMode.Y);
-
-            // 1. Vision Inference (Hands & Face)
-            List<TrackedHand> trackedHands = _tracker.ProcessFrame(frame);
-            TrackedFace? primaryFace = _faceTracker.ProcessFrame(frame);
-            FrameContext context = new(frame, trackedHands, primaryFace);
-
-            // 2. Update all gestures
-            _gestures.Process(context);
-
-            // 3. Visual Render Passes
-            _faceRenderer.Render(frame, primaryFace);
-            _handRenderer.Render(frame, trackedHands);
-            _gestures.Render(context);
-
-            // 4. Performance & Telemetry HUD
-            frameCount++;
-            if (fpsStopwatch.ElapsedMilliseconds >= 500)
-            {
-                currentFps = frameCount * 1000.0 / fpsStopwatch.ElapsedMilliseconds;
-                frameCount = 0;
-                fpsStopwatch.Restart();
-            }
-
-            if (showHud)
-            {
-                _hudRenderer.Render(frame, currentFps, trackedHands.Count, _tracker.SmoothingEnabled, _controllers);
-            }
-
-            _displaySink.ShowImage(frame);
-
-            // 5. Keyboard Handling
-            int key = _keyboardSource.WaitKey(1);
-            if (key != -1)
-            {
-                bool continueRunning = _commandHandler.ProcessKey(
-                    key,
-                    frame.Width,
-                    frame.Height,
-                    _tracker,
-                    _handRenderer,
-                    _faceRenderer,
-                    _controllers,
-                    ref showHud);
-
-                if (!continueRunning)
-                {
-                    break;
-                }
-            }
+            ProcessFrames(grabber, cancellationToken);
         }
 
-        Console.WriteLine("Shutting down NEXA Hand Tracking...");
+        Console.WriteLine("NEXA has been closed.");
         return true;
     }
 
-    /// <summary>
-    /// Executes the multi-threaded asynchronous Producer-Consumer engine loop decoupling camera ingestion from ONNX vision inference via <see cref="Channel{T}"/> and zero-allocation <see cref="MatRingBuffer"/>.
-    /// </summary>
-    /// <param name="webcamIndex">Index of the camera device.</param>
-    /// <param name="cancellationToken">Cancellation token for graceful termination.</param>
-    public async Task RunAsync(int webcamIndex = 0, CancellationToken cancellationToken = default)
+    private void ProcessFrames(FrameGrabber grabber, CancellationToken cancellationToken)
     {
-        Console.WriteLine($"Opening Camera Async (Index {webcamIndex})...");
-
-        if (!_frameSource.Open(webcamIndex))
-        {
-            PrintVideoSourceError(webcamIndex);
-            return;
-        }
-
-        ConfigureCamera();
-
-        _commandHandler.PrintControls();
-
-        using CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-
-        // Run every model once, so that the first real frame is not slowed down
-        await _visionPipeline.WarmUpAsync(cts.Token).ConfigureAwait(false);
-
-        // Zero-allocation reusable native Mat ring buffer
-        using MatRingBuffer ringBuffer = new(capacity: 4);
-
-        // Bounded Channel with Capacity 1 and DropOldest guarantees Zero-Latency:
-        // The capture thread constantly pushes fresh frames, discarding stale unconsumed ones.
-        Channel<Mat> frameChannel = Channel.CreateBounded<Mat>(new BoundedChannelOptions(1)
-        {
-            FullMode = BoundedChannelFullMode.DropOldest,
-            SingleReader = true,
-            SingleWriter = true
-        });
-
-        // 1. Producer Task: Camera Capture Thread running at max frame rate (e.g. 60 fps)
-        Task producerTask = Task.Run(() =>
-        {
-            try
-            {
-                while (!cts.Token.IsCancellationRequested)
-                {
-                    Mat rawFrame = ringBuffer.Rent();
-                    if (!_frameSource.Read(rawFrame) || rawFrame.Empty())
-                    {
-                        ringBuffer.Return(rawFrame);
-                        Thread.Sleep(5);
-                        continue;
-                    }
-
-                    // Horizontal flip for mirror view in-place
-                    Cv2.Flip(rawFrame, rawFrame, FlipMode.Y);
-
-                    if (!frameChannel.Writer.TryWrite(rawFrame))
-                    {
-                        // Channel dropped unconsumed/full item; recycle frame back to pool
-                        ringBuffer.Return(rawFrame);
-                    }
-                }
-            }
-            catch (OperationCanceledException) { }
-            finally
-            {
-                frameChannel.Writer.Complete();
-            }
-        }, cts.Token);
-
-        // 2. Consumer Task: AI Inferenz & UI Rendering Pipeline
-        int frameCount = 0;
-        double currentFps = 0.0;
-        Stopwatch fpsStopwatch = Stopwatch.StartNew();
-        bool showHud = true;
+        Mat frame = new();
+        bool isWaiting = false;
 
         try
         {
-            ChannelReader<Mat> reader = frameChannel.Reader;
-
-            while (await reader.WaitToReadAsync(cts.Token).ConfigureAwait(false))
+            while (!cancellationToken.IsCancellationRequested)
             {
-                while (reader.TryRead(out Mat? frame))
+                if (grabber.TryGetNewest(ref frame, FrameTimeout))
                 {
-                    if (frame == null || frame.Empty())
-                    {
-                        ringBuffer.Return(frame);
-                        continue;
-                    }
+                    _sinceLastFrame.Restart();
+                    isWaiting = false;
+                    ProcessFrame(frame);
+                }
+                else if (!isWaiting && !_sinceLastFrame.IsWithin(SignalTimeout))
+                {
+                    // The window keeps showing this image until new frames arrive
+                    isWaiting = true;
+                    using Mat waitingScreen = _waitingScreen.Create(_frameSource.Name);
+                    _display.ShowImage(waitingScreen);
+                }
 
-                    try
-                    {
-                        // 1. Parallel Asynchronous Vision Inference (Hands + Face)
-                        (List<TrackedHand> trackedHands, TrackedFace? primaryFace) =
-                            await _visionPipeline.ProcessAsync(frame, cts.Token).ConfigureAwait(false);
+                int key = _keyboard.PollKey();
+                if (key != -1 && !_commandHandler.ProcessKey(key, frame.Width, frame.Height))
+                {
+                    return;
+                }
 
-                        FrameContext context = new(frame, trackedHands, primaryFace);
-
-                        // 2. Update all gestures
-                        _gestures.Process(context);
-
-                        // 3. Visual Render Passes
-                        _faceRenderer.Render(frame, primaryFace);
-                        _handRenderer.Render(frame, trackedHands);
-                        _gestures.Render(context);
-
-                        // 4. Performance & Telemetry HUD
-                        frameCount++;
-                        if (fpsStopwatch.ElapsedMilliseconds >= 500)
-                        {
-                            currentFps = frameCount * 1000.0 / fpsStopwatch.ElapsedMilliseconds;
-                            frameCount = 0;
-                            fpsStopwatch.Restart();
-                        }
-
-                        if (showHud)
-                        {
-                            _hudRenderer.Render(frame, currentFps, trackedHands.Count, _tracker.SmoothingEnabled, _controllers);
-                        }
-
-                        _displaySink.ShowImage(frame);
-
-                        // 5. Keyboard Handling
-                        int key = _keyboardSource.WaitKey(1);
-                        if (key != -1)
-                        {
-                            bool continueRunning = _commandHandler.ProcessKey(
-                                key,
-                                frame.Width,
-                                frame.Height,
-                                _tracker,
-                                _handRenderer,
-                                _faceRenderer,
-                                _controllers,
-                                ref showHud);
-
-                            if (!continueRunning)
-                            {
-                                cts.Cancel();
-                                break;
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        // Return processed frame back to ring buffer for zero-alloc recycling
-                        ringBuffer.Return(frame);
-                    }
+                // Without this check, the next frame would open the window again
+                if (_display.IsClosed)
+                {
+                    return;
                 }
             }
         }
-        catch (OperationCanceledException) { }
         finally
         {
-            cts.Cancel();
-
-            // Recycle any remaining frames in channel
-            while (frameChannel.Reader.TryRead(out Mat? leftover))
-            {
-                ringBuffer.Return(leftover);
-            }
-
-            await producerTask.ConfigureAwait(false);
+            frame.Dispose();
         }
-
-        Console.WriteLine("Shutting down NEXA Hand Tracking (Async)...");
     }
 
-    /// <summary>
-    /// Runs every model once, so that the first real frame is not slowed down.
-    /// </summary>
-    /// <param name="cancellationToken">Optional cancellation token.</param>
-    public Task WarmUpAsync(CancellationToken cancellationToken = default)
+    private void ProcessFrame(Mat frame)
     {
-        return _visionPipeline.WarmUpAsync(cancellationToken);
+        Cv2.Flip(frame, frame, FlipMode.Y); // Show the image like a mirror
+
+        VisionResult result = _vision.Process(frame);
+        FrameContext context = new(frame, result.Hands, result.Face);
+
+        _gestures.Process(context);
+
+        _faceRenderer.Render(frame, result.Face);
+        _handRenderer.Render(frame, result.Hands);
+        _gestures.Render(context);
+        _hudRenderer.Render(frame, _frameRate.Update(), result.Hands.Count, _vision.SmoothingEnabled, _controllers);
+
+        _display.ShowImage(frame);
     }
 
-    private void ConfigureCamera()
-    {
-        _frameSource.Set(VideoCaptureProperties.FrameWidth, _cameraOptions.FrameWidth);
-        _frameSource.Set(VideoCaptureProperties.FrameHeight, _cameraOptions.FrameHeight);
-        _frameSource.Set(VideoCaptureProperties.Fps, _cameraOptions.TargetFps);
-    }
-
-    private static void PrintVideoSourceError(int webcamIndex)
+    private void PrintVideoSourceError()
     {
         Console.ForegroundColor = ConsoleColor.Red;
-        Console.WriteLine($"[ERROR] Could not open the video source (webcam index {webcamIndex}).");
-        Console.WriteLine("[ERROR] Check the connection or choose another webcam with --cam <index>.");
+        Console.WriteLine($"[ERROR] Could not open the {_frameSource.Name}.");
+        Console.WriteLine("[ERROR] Check the connection, or choose another source with --cam <index> or --url <address>.");
         Console.ResetColor();
     }
 }

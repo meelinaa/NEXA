@@ -17,6 +17,7 @@ using NEXA.Presentation.Gestures.VirtualObject;
 using NEXA.Presentation.Gestures.Volume;
 using NEXA.Presentation.Gestures.WindowGrab;
 using NEXA.Presentation.Overlays;
+using NEXA.Startup;
 using NEXA.Tests.Fakes;
 using Xunit;
 
@@ -90,12 +91,7 @@ public class DependencyInjectionTests
         Assert.Null(provider.GetRequiredService<NexaControllerBundle>().VirtualObject);
 
         // 4. Verify Frame Sources & Engine
-        SwitchableFrameSource switchableSource = provider.GetRequiredService<SwitchableFrameSource>();
-        Assert.NotNull(switchableSource);
-
-        IFrameSource frameSource = provider.GetRequiredService<IFrameSource>();
-        Assert.NotNull(frameSource);
-        Assert.Same(switchableSource, frameSource);
+        Assert.Equal("webcam 0", provider.GetRequiredService<IFrameSource>().Name);
 
         NexaEngine engine = provider.GetRequiredService<NexaEngine>();
         Assert.NotNull(engine);
@@ -119,10 +115,26 @@ public class DependencyInjectionTests
         });
     }
 
+    // Nothing is opened here. Opening the source is the job of the main loop.
+    [Theory]
+    [InlineData("webcam 3")]
+    [InlineData("webcam 1", "--cam", "1")]
+    [InlineData("stream http://camera.local", "--url", "http://camera.local/video")]
+    [InlineData("phone camera", "--phone")]
+    public void StartOptions_SelectTheVideoSource(string expectedName, params string[] args)
+    {
+        NexaConfiguration configuration = new();
+        configuration.Camera.DeviceIndex = 3;
+
+        using ServiceProvider provider = BuildProviderWithFakes(configuration, args);
+
+        Assert.Equal(expectedName, provider.GetRequiredService<IFrameSource>().Name);
+    }
+
     [Fact]
     public void WithDemoOption_TheTestObjectIsShown()
     {
-        using ServiceProvider provider = BuildProviderWithFakes(showDemoObject: true);
+        using ServiceProvider provider = BuildProviderWithFakes(args: "--demo");
 
         Assert.NotNull(provider.GetRequiredService<NexaControllerBundle>().VirtualObject);
     }
@@ -131,7 +143,7 @@ public class DependencyInjectionTests
     [Fact]
     public void WindowAndTestObject_HaveSeparateResizeDetectors()
     {
-        using ServiceProvider provider = BuildProviderWithFakes(showDemoObject: true);
+        using ServiceProvider provider = BuildProviderWithFakes(args: "--demo");
         NexaControllerBundle bundle = provider.GetRequiredService<NexaControllerBundle>();
 
         Assert.NotSame(bundle.WindowGrab.ResizeDetector, bundle.VirtualObject!.ResizeDetector);
@@ -162,10 +174,10 @@ public class DependencyInjectionTests
     }
 
     // The fakes replace the adapters that would access the sound devices, the mouse and the screen.
-    private static ServiceProvider BuildProviderWithFakes(NexaConfiguration? configuration = null, bool showDemoObject = false)
+    private static ServiceProvider BuildProviderWithFakes(NexaConfiguration? configuration = null, params string[] args)
     {
         ServiceCollection services = new();
-        services.AddNexaServices(configuration ?? new NexaConfiguration(), showDemoObject);
+        services.AddNexaServices(configuration ?? new NexaConfiguration(), CommandLineOptions.Parse(args));
         services.AddSingleton<IInputSink, FakeInputSink>();
         services.AddSingleton<IAudioSink, FakeAudioSink>();
         services.AddSingleton<IScreenshotSink, FakeScreenshotSink>();
