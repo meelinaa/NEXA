@@ -73,13 +73,12 @@ function watchCamera(stream) {
 
 // Sends one image after another. If the connection is slow, older images are skipped.
 async function sendImages(stream) {
-    while (true) {
+    // If the camera is started again, this call ends, and a new one sends the new images. This must be checked after
+    // every wait. Otherwise, the old call could replace onNewImage, and the new one would wait forever.
+    while (video.srcObject === stream) {
         if (!hasNewImage) {
             await new Promise(resolve => onNewImage = resolve);
-        }
-
-        if (video.srcObject !== stream) {
-            return;
+            continue;
         }
 
         hasNewImage = false;
