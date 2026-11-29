@@ -16,8 +16,6 @@ public class TwoHandActionExecutor
 {
     private readonly IInputSink _inputSink;
     private readonly IScreenshotSink _screenshotSink;
-    private readonly int _screenWidth;
-    private readonly int _screenHeight;
 
     /// <summary>
     /// Gets or sets the target output directory for saving screenshot PNG files.
@@ -38,10 +36,6 @@ public class TwoHandActionExecutor
     {
         _inputSink = inputSink ?? new Win32InputSink();
         _screenshotSink = screenshotSink ?? new Win32ScreenshotSink();
-
-        (int w, int h) = _inputSink.GetScreenResolution();
-        _screenWidth = w > 0 ? w : 1920;
-        _screenHeight = h > 0 ? h : 1080;
     }
 
     /// <summary>
@@ -61,8 +55,7 @@ public class TwoHandActionExecutor
         }
         else if (decision.Action == TwoHandAction.Screenshot)
         {
-            _screenshotSink.CaptureScreenRegion(0, 0, _screenWidth, _screenHeight, OutputDirectory, out string savedFilePath);
-            state.LastSavedFilePath = savedFilePath;
+            state.LastScreenshot = _screenshotSink.CapturePrimaryScreen(OutputDirectory);
         }
         else if (decision.Action == TwoHandAction.PlayPause)
         {

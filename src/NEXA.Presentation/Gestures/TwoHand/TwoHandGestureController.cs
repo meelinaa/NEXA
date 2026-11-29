@@ -141,7 +141,7 @@ public class TwoHandGestureController : IHudStatusProvider, IFrameProcessor
         else if (State.IsCameraFrameActive)
             twoHandStatus = "Kamera-Rahmen (2s Zusammenhalten)";
         else if ((DateTime.Now - State.LastScreenshotTime).TotalMilliseconds < 1500)
-            twoHandStatus = "Screenshot gespeichert & kopiert!";
+            twoHandStatus = GetScreenshotText(State.LastScreenshot);
         else if (State.InCooldown)
             twoHandStatus = $"Cooldown ({State.LastAction})";
         else if (State.IsWindowActive)
@@ -158,10 +158,18 @@ public class TwoHandGestureController : IHudStatusProvider, IFrameProcessor
         if (!Enabled) return new Scalar(160, 160, 160);
         if ((DateTime.Now - State.LastMediaPlayPauseTime).TotalMilliseconds < 1500) return new Scalar(0, 220, 255);
         if (State.IsCameraFrameActive) return new Scalar(0, 255, 120);
-        if ((DateTime.Now - State.LastScreenshotTime).TotalMilliseconds < 1500) return new Scalar(255, 255, 255);
+        if ((DateTime.Now - State.LastScreenshotTime).TotalMilliseconds < 1500)
+            return State.LastScreenshot.IsSaved ? new Scalar(255, 255, 255) : new Scalar(0, 0, 255);
         if (State.InCooldown) return new Scalar(0, 180, 255);
         if (State.IsWindowActive) return new Scalar(0, 255, 120);
         return new Scalar(120, 120, 120);
     }
-}
 
+    private static string GetScreenshotText(ScreenshotResult result) => result switch
+    {
+        { IsSaved: true, CopiedToClipboard: true } => "Screenshot gespeichert & kopiert!",
+        { IsSaved: true } => "Screenshot gespeichert, aber nicht kopiert",
+        { CopiedToClipboard: true } => "Screenshot nur kopiert, Speichern fehlgeschlagen",
+        _ => "Screenshot fehlgeschlagen!"
+    };
+}

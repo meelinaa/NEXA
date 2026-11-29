@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using NEXA.Domain.Abstractions;
 using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.TwoHand;
@@ -139,9 +140,9 @@ public class TwoHandGestureState
     public Rect2f LastCapturedFrameRect { get; internal set; }
 
     /// <summary>
-    /// Absolute file system path of the most recently saved screenshot file.
+    /// The result of the most recent screenshot.
     /// </summary>
-    public string LastSavedFilePath { get; internal set; } = string.Empty;
+    public ScreenshotResult LastScreenshot { get; internal set; } = ScreenshotResult.Failed;
 
     // --- Maximize Touch Tracking ---
 

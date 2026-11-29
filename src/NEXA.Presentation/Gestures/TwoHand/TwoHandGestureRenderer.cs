@@ -109,7 +109,8 @@ public class TwoHandGestureRenderer
             }
 
             Cv2.Rectangle(frame, flashBox, new Scalar(255, 255, 255), 2, LineTypes.AntiAlias);
-            Cv2.PutText(frame, "* SCREENSHOT SAVED & COPIED *", new Point(flashBox.Left + 10, flashBox.Top + flashBox.Height / 2),
+            string flashText = state.LastScreenshot.IsSaved ? "* SCREENSHOT SAVED *" : "* SCREENSHOT FAILED *";
+            Cv2.PutText(frame, flashText, new Point(flashBox.Left + 10, flashBox.Top + flashBox.Height / 2),
                 HersheyFonts.HersheySimplex, 0.52, new Scalar(0, 255, 255), 2, LineTypes.AntiAlias);
         }
 
