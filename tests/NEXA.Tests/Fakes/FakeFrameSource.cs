@@ -18,9 +18,14 @@ public class FakeFrameSource : IFrameSource
     private int _framesRead = 0;
 
     /// <summary>
+    /// Gets how often the Open method was called.
+    /// </summary>
+    public int OpenCallCount { get; private set; }
+
+    /// <summary>
     /// Gets a value indicating whether the Open method was invoked.
     /// </summary>
-    public bool IsOpenCalled { get; private set; }
+    public bool IsOpenCalled => OpenCallCount > 0;
 
     /// <summary>
     /// Gets the total number of frames successfully read from this source.
@@ -58,7 +63,7 @@ public class FakeFrameSource : IFrameSource
     /// <inheritdoc/>
     public bool Open(int index)
     {
-        IsOpenCalled = true;
+        OpenCallCount++;
         return _shouldOpenSucceed;
     }
 

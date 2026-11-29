@@ -1,20 +1,22 @@
 using System;
 using NEXA.Infrastructure.Adapters.Capture;
+using NEXA.Tests.Fakes;
 using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Tests.Infrastructure.Adapters.Capture;
 
 /// <summary>
-/// Right-BICEP unit tests for <see cref="SwitchableFrameSource"/> validating dynamic mode switching between local USB webcam and remote smartphone stream.
+/// Unit tests for <see cref="SwitchableFrameSource"/>. A fake replaces the webcam, so no real camera is opened.
 /// </summary>
-public class SwitchableFrameSourceTests : IDisposable
+public sealed class SwitchableFrameSourceTests : IDisposable
 {
+    private readonly FakeFrameSource _webcam = new();
     private readonly SwitchableFrameSource _switchableSource;
 
     public SwitchableFrameSourceTests()
     {
-        _switchableSource = new SwitchableFrameSource(initialMode: CameraSourceMode.LocalWebcam);
+        _switchableSource = new SwitchableFrameSource(_webcam);
     }
 
     public void Dispose()
@@ -27,8 +29,9 @@ public class SwitchableFrameSourceTests : IDisposable
     public void Constructor_DefaultMode_IsLocalWebcam()
     {
         Assert.Equal(CameraSourceMode.LocalWebcam, _switchableSource.CurrentMode);
-        Assert.NotNull(_switchableSource.WebcamSource);
+        Assert.Same(_webcam, _switchableSource.WebcamSource);
         Assert.NotNull(_switchableSource.RemoteSource);
+        Assert.False(_webcam.IsOpenCalled);
     }
 
     // RIGHT-B[I]CEP: Inverting mode to SmartphoneStream switches active provider and receiver state.
@@ -42,6 +45,7 @@ public class SwitchableFrameSourceTests : IDisposable
         Assert.True(switched);
         Assert.Equal(CameraSourceMode.SmartphoneStream, _switchableSource.CurrentMode);
         Assert.True(_switchableSource.RemoteSource.IsReceiverRunning);
+        Assert.False(_webcam.IsOpenCalled);
     }
 
     // RIGHT-BI[C]EP: Ingesting frame into remote source reads out through SwitchableFrameSource when in SmartphoneStream mode.
@@ -65,12 +69,15 @@ public class SwitchableFrameSourceTests : IDisposable
         Assert.Equal(640, dest.Cols);
     }
 
-    // RIGHT-[B]OUNDARY: Switching to same mode returns true immediately without re-initializing.
+    // RIGHT-[B]OUNDARY: Switching to the same mode does not open the webcam again.
     [Fact]
-    public void SwitchMode_SameMode_ReturnsTrue()
+    public void SwitchMode_SameMode_DoesNotReopenTheWebcam()
     {
         _switchableSource.Open(0);
+
         bool result = _switchableSource.SwitchMode(CameraSourceMode.LocalWebcam);
+
         Assert.True(result);
+        Assert.Equal(1, _webcam.OpenCallCount);
     }
 }

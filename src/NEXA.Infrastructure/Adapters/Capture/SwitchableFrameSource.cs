@@ -29,7 +29,7 @@ public class SwitchableFrameSource : IFrameSource
 {
     private static readonly ILogger Logger = Log.ForContext<SwitchableFrameSource>();
 
-    private readonly OpenCvFrameSource _webcamSource;
+    private readonly IFrameSource _webcamSource;
     private readonly RemoteStreamFrameSource _remoteSource;
     private CameraSourceMode _currentMode = CameraSourceMode.LocalWebcam;
     private int _currentWebcamIndex = 0;
@@ -43,7 +43,7 @@ public class SwitchableFrameSource : IFrameSource
     /// <summary>
     /// Gets the inner local USB webcam frame source.
     /// </summary>
-    public OpenCvFrameSource WebcamSource => _webcamSource;
+    public IFrameSource WebcamSource => _webcamSource;
 
     /// <summary>
     /// Gets the inner remote / smartphone frame source.
@@ -57,7 +57,7 @@ public class SwitchableFrameSource : IFrameSource
     /// <param name="remoteSource">Optional custom remote stream source.</param>
     /// <param name="initialMode">The initial camera mode to activate (default: LocalWebcam).</param>
     public SwitchableFrameSource(
-        OpenCvFrameSource? webcamSource = null,
+        IFrameSource? webcamSource = null,
         RemoteStreamFrameSource? remoteSource = null,
         CameraSourceMode initialMode = CameraSourceMode.LocalWebcam)
     {

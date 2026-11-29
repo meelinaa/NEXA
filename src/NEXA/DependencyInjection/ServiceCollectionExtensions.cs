@@ -67,7 +67,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IScreenshotSink, Win32ScreenshotSink>();
         services.AddSingleton<OpenCvFrameSource>();
         services.AddSingleton<RemoteStreamFrameSource>();
-        services.AddSingleton<SwitchableFrameSource>();
+        services.AddSingleton(sp => new SwitchableFrameSource(
+            sp.GetRequiredService<OpenCvFrameSource>(),
+            sp.GetRequiredService<RemoteStreamFrameSource>()));
         services.AddSingleton<IFrameSource>(sp => sp.GetRequiredService<SwitchableFrameSource>());
         services.AddSingleton<IDisplaySink, OpenCvDisplaySink>();
         services.AddSingleton<IKeyboardEventSource, OpenCvKeyboardEventSource>();

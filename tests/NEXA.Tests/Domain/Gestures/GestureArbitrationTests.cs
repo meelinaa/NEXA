@@ -7,6 +7,7 @@ using NEXA.Domain.Gestures.TwoHand;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Presentation.Gestures.Volume;
+using NEXA.Tests.Fakes;
 using OpenCvSharp;
 using Xunit;
 
@@ -145,7 +146,7 @@ public class GestureArbitrationTests
     public void TwoHandsPresent_BlocksVolumeAdjustment()
     {
         GestureArbitrator arbitrator = new();
-        VolumeController volumeController = new();
+        VolumeController volumeController = new(new FakeAudioSink());
 
         TrackedHand hand1 = new() { Gesture = "L" };
         hand1.SmoothedLandmarks2D[0] = new Point2f(400, 500);

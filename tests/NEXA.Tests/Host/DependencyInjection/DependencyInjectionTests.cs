@@ -16,6 +16,7 @@ using NEXA.Presentation.Gestures.VirtualObject;
 using NEXA.Presentation.Gestures.Volume;
 using NEXA.Presentation.Gestures.WindowGrab;
 using NEXA.Presentation.Overlays;
+using NEXA.Tests.Fakes;
 using Xunit;
 
 namespace NEXA.Tests.Host.DependencyInjection;
@@ -28,10 +29,7 @@ public class DependencyInjectionTests
     [Fact]
     public void ServiceCollection_RegistersAndResolvesAllNexaComponents()
     {
-        ServiceCollection services = new();
-        services.AddNexaServices("dummy_palm.onnx", "dummy_landmark.onnx");
-
-        using ServiceProvider provider = services.BuildServiceProvider();
+        using ServiceProvider provider = BuildProviderWithFakes();
 
         // 1. Verify Sinks & Adapters
         IInputSink inputSink = provider.GetRequiredService<IInputSink>();
@@ -104,5 +102,17 @@ public class DependencyInjectionTests
         // 5. Verify Command Handler
         KeyboardCommandHandler commandHandler = provider.GetRequiredService<KeyboardCommandHandler>();
         Assert.NotNull(commandHandler);
+    }
+
+    // The fakes replace the adapters that would access the sound devices, the mouse and the screen.
+    private static ServiceProvider BuildProviderWithFakes()
+    {
+        ServiceCollection services = new();
+        services.AddNexaServices("dummy_palm.onnx", "dummy_landmark.onnx");
+        services.AddSingleton<IInputSink, FakeInputSink>();
+        services.AddSingleton<IAudioSink, FakeAudioSink>();
+        services.AddSingleton<IScreenshotSink, FakeScreenshotSink>();
+
+        return services.BuildServiceProvider();
     }
 }
