@@ -88,6 +88,48 @@ public sealed class VideoCaptureFrameSourceTests : IDisposable
         Assert.True(_source.Read(_frame));
     }
 
+    // Opening a slow stream can take longer than the wait. An earlier version then opened it again right away.
+    [Fact]
+    public void TimeToOpenTheSource_DoesNotCountAsTimeWithoutFrames()
+    {
+        int openings = 0;
+        using VideoCaptureFrameSource slow = new("slow stream", () =>
+        {
+            openings++;
+            _time.Advance(VideoCaptureFrameSource.ReconnectDelay * 2);
+            return new VideoCapture();
+        }, _time);
+
+        Assert.False(slow.Open());
+        Assert.False(slow.Read(_frame));
+        Assert.Equal(1, openings);
+
+        _time.Advance(VideoCaptureFrameSource.ReconnectDelay);
+        Assert.False(slow.Read(_frame));
+        Assert.Equal(2, openings);
+    }
+
+    // Without the wait, the source would be opened again for every frame.
+    [Fact]
+    public void AfterAnErrorWhileOpening_TheNextAttemptAlsoWaits()
+    {
+        int attempts = 0;
+        using VideoCaptureFrameSource broken = new("broken stream", () =>
+        {
+            attempts++;
+            throw new InvalidOperationException("Test");
+        }, _time);
+
+        Assert.Throws<InvalidOperationException>(() => broken.Open());
+        Assert.False(broken.Read(_frame));
+        Assert.Equal(1, attempts);
+
+        _time.Advance(VideoCaptureFrameSource.ReconnectDelay);
+        Assert.Throws<InvalidOperationException>(() => broken.Read(_frame));
+        Assert.False(broken.Read(_frame));
+        Assert.Equal(2, attempts);
+    }
+
     [Fact]
     public void AfterDispose_TheStreamIsNotOpenedAgain()
     {

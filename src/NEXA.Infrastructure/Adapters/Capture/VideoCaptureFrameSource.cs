@@ -34,7 +34,13 @@ public sealed class VideoCaptureFrameSource : IFrameSource
     private readonly Lock _lock = new();
     private VideoCapture? _capture;
 
-    private VideoCaptureFrameSource(string name, Func<VideoCapture> createCapture, TimeProvider? time)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="VideoCaptureFrameSource"/> class.
+    /// </summary>
+    /// <param name="name">The name that is shown to the user.</param>
+    /// <param name="createCapture">Opens the webcam or the stream. It is called again when the connection is lost.</param>
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
+    internal VideoCaptureFrameSource(string name, Func<VideoCapture> createCapture, TimeProvider? time)
     {
         Name = name;
         _createCapture = createCapture;
@@ -84,14 +90,22 @@ public sealed class VideoCaptureFrameSource : IFrameSource
     {
         lock (_lock)
         {
-            _sinceLastFrame.Restart();
-            _capture?.Dispose();
-            _capture = null; // Stays empty if creating the new one fails
-            _capture = _createCapture();
+            try
+            {
+                _capture?.Dispose();
+                _capture = null; // Stays empty if creating the new one fails
+                _capture = _createCapture();
 
-            bool isOpened = _capture.IsOpened();
-            Logger.Information("Opening the {Source}: {Result}", Name, isOpened ? "successful" : "failed");
-            return isOpened;
+                bool isOpened = _capture.IsOpened();
+                Logger.Information("Opening the {Source}: {Result}", Name, isOpened ? "successful" : "failed");
+                return isOpened;
+            }
+            finally
+            {
+                // Opening can take several seconds, which must not count as time without frames.
+                // After an error, the next attempt also has to wait.
+                _sinceLastFrame.Restart();
+            }
         }
     }
 
