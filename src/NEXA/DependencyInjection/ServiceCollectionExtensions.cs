@@ -20,6 +20,7 @@ using NEXA.Engine;
 using NEXA.Infrastructure.Adapters.Capture;
 using NEXA.Infrastructure.Adapters.Capture.Phone;
 using NEXA.Infrastructure.Adapters.Display;
+using NEXA.Infrastructure.Adapters.Input;
 using NEXA.Infrastructure.Adapters.Output;
 using NEXA.Infrastructure.Vision;
 using NEXA.Infrastructure.Vision.Face;
@@ -75,6 +76,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(sp => CreateFrameSource(startOptions, configuration.Camera, sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IDisplaySink, OpenCvDisplaySink>();
         services.AddSingleton<IKeyboardEventSource, Win32KeyboardEventSource>();
+        services.AddSingleton<IGlobalHotkey, Win32GlobalHotkey>();
 
         // 2. Vision Models & Trackers
         services.AddSingleton(sp => new HandTracker(configuration.Tracking, configuration.Filtering, sp.GetRequiredService<TimeProvider>()));
@@ -86,6 +88,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<FaceMeshRenderer>();
         services.AddSingleton<HudRenderer>();
         services.AddSingleton<WaitingScreenRenderer>();
+        services.AddSingleton<EmergencyStopRenderer>();
         services.AddSingleton<VirtualObjectRenderer>();
         services.AddSingleton<MouseFeedbackRenderer>();
         services.AddSingleton<ScrollFeedbackRenderer>();
@@ -151,12 +154,15 @@ public static class ServiceCollectionExtensions
         }
 
         // 6. Application Loop, Hotkey Dispatcher & Controller Bundle
+        services.AddSingleton<EmergencyStop>();
         services.AddSingleton<KeyboardCommandHandler>();
         services.AddSingleton<NexaControllerBundle>();
         services.AddSingleton(sp => new GestureCoordinator(
             sp.GetRequiredService<NexaControllerBundle>().Gestures,
             sp.GetRequiredService<IGestureArbitrator>(),
+            sp.GetRequiredService<EmergencyStop>(),
             sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<OverlayRenderer>();
         services.AddSingleton<NexaEngine>();
 
         return services;

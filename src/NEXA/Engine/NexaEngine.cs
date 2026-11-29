@@ -29,16 +29,14 @@ public sealed class NexaEngine
     private readonly IFrameSource _frameSource;
     private readonly IVisionPipeline _vision;
     private readonly GestureCoordinator _gestures;
-    private readonly NexaControllerBundle _controllers;
-    private readonly HandMeshRenderer _handRenderer;
-    private readonly FaceMeshRenderer _faceRenderer;
-    private readonly HudRenderer _hudRenderer;
+    private readonly OverlayRenderer _overlays;
     private readonly WaitingScreenRenderer _waitingScreen;
-    private readonly KeyboardCommandHandler _commandHandler;
     private readonly IDisplaySink _display;
     private readonly IKeyboardEventSource _keyboard;
+    private readonly KeyboardCommandHandler _commandHandler;
+    private readonly IGlobalHotkey _hotkey;
+    private readonly EmergencyStop _emergencyStop;
     private readonly GestureTimer _sinceLastFrame;
-    private readonly FrameRateCounter _frameRate;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NexaEngine"/> class.
@@ -46,42 +44,38 @@ public sealed class NexaEngine
     /// <param name="frameSource">Delivers the camera frames.</param>
     /// <param name="vision">Recognizes the hands and the face.</param>
     /// <param name="gestures">Runs the gestures.</param>
-    /// <param name="controllers">All gestures, for their status lines in the HUD.</param>
-    /// <param name="handRenderer">Draws the hands.</param>
-    /// <param name="faceRenderer">Draws the face.</param>
-    /// <param name="hudRenderer">Draws the HUD.</param>
+    /// <param name="overlays">Draws onto the frames.</param>
     /// <param name="waitingScreen">Draws the image that is shown while there are no frames.</param>
-    /// <param name="commandHandler">Handles the keys.</param>
     /// <param name="display">Shows the images.</param>
-    /// <param name="keyboard">Reads the keys.</param>
+    /// <param name="keyboard">Reads the keys that are pressed in the window.</param>
+    /// <param name="commandHandler">Handles these keys.</param>
+    /// <param name="hotkey">Activates the emergency stop from every program.</param>
+    /// <param name="emergencyStop">Stops all gestures.</param>
     /// <param name="time">The source of the time.</param>
     public NexaEngine(
         IFrameSource frameSource,
         IVisionPipeline vision,
         GestureCoordinator gestures,
-        NexaControllerBundle controllers,
-        HandMeshRenderer handRenderer,
-        FaceMeshRenderer faceRenderer,
-        HudRenderer hudRenderer,
+        OverlayRenderer overlays,
         WaitingScreenRenderer waitingScreen,
-        KeyboardCommandHandler commandHandler,
         IDisplaySink display,
         IKeyboardEventSource keyboard,
+        KeyboardCommandHandler commandHandler,
+        IGlobalHotkey hotkey,
+        EmergencyStop emergencyStop,
         TimeProvider time)
     {
         _frameSource = frameSource;
         _vision = vision;
         _gestures = gestures;
-        _controllers = controllers;
-        _handRenderer = handRenderer;
-        _faceRenderer = faceRenderer;
-        _hudRenderer = hudRenderer;
+        _overlays = overlays;
         _waitingScreen = waitingScreen;
-        _commandHandler = commandHandler;
         _display = display;
         _keyboard = keyboard;
+        _commandHandler = commandHandler;
+        _hotkey = hotkey;
+        _emergencyStop = emergencyStop;
         _sinceLastFrame = new GestureTimer(time);
-        _frameRate = new FrameRateCounter(time);
     }
 
     /// <summary>
@@ -108,6 +102,7 @@ public sealed class NexaEngine
         _vision.WarmUp();
         _commandHandler.PrintControls();
 
+        using (RegisterEmergencyStop())
         using (FrameGrabber grabber = new(_frameSource))
         {
             ProcessFrames(grabber, cancellationToken);
@@ -167,13 +162,26 @@ public sealed class NexaEngine
         FrameContext context = new(frame, result.Hands, result.Face);
 
         _gestures.Process(context);
-
-        _faceRenderer.Render(frame, result.Face);
-        _handRenderer.Render(frame, result.Hands);
-        _gestures.Render(context);
-        _hudRenderer.Render(frame, _frameRate.Update(), result.Hands.Count, _vision.SmoothingEnabled, _controllers);
-
+        _overlays.Render(context);
         _display.ShowImage(frame);
+    }
+
+    private IDisposable? RegisterEmergencyStop()
+    {
+        IDisposable? registration = _hotkey.TryRegister(_emergencyStop.Activate);
+
+        if (registration != null)
+        {
+            Console.WriteLine($"Emergency stop: {_hotkey.Keys} stops all gestures in every program.");
+        }
+        else
+        {
+            Console.ForegroundColor = ConsoleColor.Yellow;
+            Console.WriteLine($"[WARNING] Another program uses {_hotkey.Keys}. The emergency stop only works with P in the NEXA window.");
+            Console.ResetColor();
+        }
+
+        return registration;
     }
 
     private void PrintVideoSourceError()

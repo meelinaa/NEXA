@@ -46,6 +46,81 @@ public sealed class NexaEngineTests : IDisposable
     }
 
     [Fact]
+    public void EmergencyStop_StopsTheGesturesUntilPIsPressed()
+    {
+        int movesWhenStopped = -1;
+        int movesBeforeContinuing = -1;
+        _app.Vision.GetHands = _ => [HandPoses.Create(HandPose.Pointing)];
+        _app.Keyboard.GetKey = () =>
+        {
+            switch (_app.Vision.ProcessedFrames)
+            {
+                case 20:
+                    _app.Hotkey.Press();
+                    movesWhenStopped = _app.Input.CursorMoveCount;
+                    break;
+
+                case 30:
+                    _app.Hotkey.Press(); // Pressing it again must not switch the gestures on
+                    break;
+
+                case 90 when movesBeforeContinuing < 0:
+                    movesBeforeContinuing = _app.Input.CursorMoveCount;
+                    return 'p';
+            }
+
+            return _app.Vision.ProcessedFrames >= 110 ? 'q' : -1;
+        };
+
+        _app.Run();
+
+        Assert.True(movesWhenStopped > 0);
+        Assert.Equal(movesWhenStopped, movesBeforeContinuing);
+        Assert.True(_app.Input.CursorMoveCount > movesBeforeContinuing);
+        Assert.Equal(0, _app.Input.ClickCount); // The pointing hand was visible long enough, but mostly during the stop
+    }
+
+    [Fact]
+    public void EmergencyStop_ShowsABanner()
+    {
+        List<bool> banners = [];
+        _app.Vision.OnFrame = _ =>
+        {
+            if (_app.Display.LastImage != null && !IsWaitingScreen())
+            {
+                Vec3b corner = _app.Display.LastImage.At<Vec3b>(715, 5);
+                banners.Add(corner is { Item0: 0, Item1: 0, Item2: 170 });
+            }
+
+            if (_app.Vision.ProcessedFrames == 5)
+            {
+                _app.Hotkey.Press();
+            }
+        };
+
+        _app.RunFrames(8);
+
+        Assert.Equal([false, false, false, false], banners[..4]);
+        Assert.All(banners[4..], Assert.True);
+    }
+
+    // For example, when another program already uses the same keys.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Hotkey_IsOptional_AndReleasedAtTheEnd(bool isAvailable)
+    {
+        bool wasRegistered = false;
+        _app.Hotkey.IsAvailable = isAvailable;
+        _app.Vision.OnFrame = _ => wasRegistered = _app.Hotkey.IsRegistered;
+
+        Assert.True(_app.RunFrames(3));
+
+        Assert.Equal(isAvailable, wasRegistered);
+        Assert.False(_app.Hotkey.IsRegistered);
+    }
+
+    [Fact]
     public void Run_WhenTheSourceCannotBeOpened_ReturnsFalse()
     {
         _app.Source.CanBeOpened = false;

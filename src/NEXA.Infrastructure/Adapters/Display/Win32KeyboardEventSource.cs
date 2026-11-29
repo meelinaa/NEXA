@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using NEXA.Domain.Abstractions;
+using NEXA.Infrastructure.Adapters.Input;
 
 namespace NEXA.Infrastructure.Adapters.Display;
 
@@ -44,20 +45,4 @@ public sealed partial class Win32KeyboardEventSource : IKeyboardEventSource
 
     [LibraryImport("user32.dll", EntryPoint = "DispatchMessageW")]
     private static partial IntPtr DispatchMessage(in WindowMessage message);
-
-    /// <summary>
-    /// The native MSG structure. The unused fields are only needed for the correct size.
-    /// </summary>
-    [StructLayout(LayoutKind.Sequential)]
-    private struct WindowMessage
-    {
-        public IntPtr Window;
-        public uint Id;
-        public IntPtr WParam;
-        public IntPtr LParam;
-        public uint Time;
-        public int CursorX;
-        public int CursorY;
-        public uint Reserved;
-    }
 }

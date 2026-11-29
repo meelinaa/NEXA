@@ -16,6 +16,7 @@ public sealed class GestureCoordinatorTests : IDisposable
 {
     private readonly Mat _frame = new(720, 1280, MatType.CV_8UC3);
     private readonly GestureArbitrator _arbitrator = new();
+    private readonly EmergencyStop _emergencyStop = new();
     private readonly FakeTimeProvider _time = new();
 
     public void Dispose()
@@ -234,9 +235,47 @@ public sealed class GestureCoordinatorTests : IDisposable
         Assert.Equal((3, 0), (gesture.ProcessCount, gesture.SuspendCount));
     }
 
+    [Fact]
+    public void EmergencyStop_StopsAllGesturesUntilItIsReset()
+    {
+        StubGesture active = new("Active") { IsEngaged = true };
+        StubGesture other = new("Other");
+        GestureCoordinator coordinator = Create(active, other);
+        RunFrame(coordinator);
+        Assert.Equal("Active", _arbitrator.ActiveGesture);
+
+        _emergencyStop.Activate();
+        RunFrame(coordinator);
+        RunFrame(coordinator);
+
+        Assert.Null(_arbitrator.ActiveGesture);
+        Assert.Equal((1, 2), (active.ProcessCount, active.SuspendCount));
+        Assert.Equal((0, 3), (other.ProcessCount, other.SuspendCount)); // Also suspended once by the active gesture
+        Assert.True(active.Enabled && other.Enabled);
+
+        _emergencyStop.Reset();
+        RunFrame(coordinator);
+
+        Assert.Equal(2, active.ProcessCount);
+    }
+
+    // The stop comes from another thread, so it can happen at any time.
+    [Fact]
+    public void EmergencyStop_AlsoWorksWithinAFrame()
+    {
+        StubGesture first = new("First") { OnProcess = _emergencyStop.Activate };
+        StubGesture second = new("Second");
+        GestureCoordinator coordinator = Create(first, second);
+
+        RunFrame(coordinator);
+
+        Assert.Equal(1, first.ProcessCount);
+        Assert.Equal((0, 1), (second.ProcessCount, second.SuspendCount));
+    }
+
     private GestureCoordinator Create(params StubGesture[] gestures)
     {
-        return new GestureCoordinator(gestures.Cast<IGestureController>(), _arbitrator, _time);
+        return new GestureCoordinator(gestures.Cast<IGestureController>(), _arbitrator, _emergencyStop, _time);
     }
 
     private void RunFrame(GestureCoordinator coordinator)
@@ -256,6 +295,8 @@ public sealed class GestureCoordinatorTests : IDisposable
 
         public bool IsEngaged { get; set; }
 
+        public Action? OnProcess { get; set; }
+
         public Exception? ProcessError { get; set; }
 
         public Exception? RenderError { get; set; }
@@ -271,6 +312,7 @@ public sealed class GestureCoordinatorTests : IDisposable
         public void Process(FrameContext context)
         {
             ProcessCount++;
+            OnProcess?.Invoke();
             ThrowIfSet(ProcessError);
         }
 

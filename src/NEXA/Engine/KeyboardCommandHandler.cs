@@ -1,4 +1,5 @@
 using System;
+using NEXA.Application.Gestures;
 using NEXA.Domain.Abstractions;
 using NEXA.Presentation.Overlays;
 
@@ -9,12 +10,14 @@ namespace NEXA.Engine;
 /// </summary>
 /// <param name="vision">The recognition, for switching the smoothing on and off.</param>
 /// <param name="controllers">All gestures.</param>
+/// <param name="emergencyStop">Stops all gestures.</param>
 /// <param name="handRenderer">Draws the hands.</param>
 /// <param name="faceRenderer">Draws the face.</param>
 /// <param name="hudRenderer">Draws the HUD.</param>
 public class KeyboardCommandHandler(
     IVisionPipeline vision,
     NexaControllerBundle controllers,
+    EmergencyStop emergencyStop,
     HandMeshRenderer handRenderer,
     FaceMeshRenderer faceRenderer,
     HudRenderer hudRenderer)
@@ -26,6 +29,7 @@ public class KeyboardCommandHandler(
     {
         Console.WriteLine("\nControls:");
         Console.WriteLine("  [ESC] / [Q] : Exit application");
+        Console.WriteLine("  [P]         : Stop all gestures or continue");
         Console.WriteLine("  [C]         : Toggle Mouse Navigation & Dwell-Click");
         Console.WriteLine("  [W]         : Toggle Swipe Scrolling");
         Console.WriteLine("  [G]         : Toggle Real Window Grabbing & Pinch-Resizing");
@@ -58,7 +62,18 @@ public class KeyboardCommandHandler(
             return false;
         }
 
-        if (key is 'c' or 'C')
+        if (key is 'p' or 'P')
+        {
+            if (emergencyStop.IsActive)
+            {
+                emergencyStop.Reset();
+            }
+            else
+            {
+                emergencyStop.Activate();
+            }
+        }
+        else if (key is 'c' or 'C')
         {
             controllers.Mouse.Enabled = !controllers.Mouse.Enabled;
         }

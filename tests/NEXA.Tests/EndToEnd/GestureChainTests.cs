@@ -558,6 +558,39 @@ public sealed class GestureChainTests : IDisposable
         Assert.Equal(new Rect(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Bounds);
     }
 
+    // -------------------------------------------------------- Emergency stop
+
+    [Fact]
+    public void EmergencyStop_ReleasesAHeldWindow()
+    {
+        GrabWindow();
+        Rect before = _simulator.Input.Windows[Window].Bounds;
+
+        _simulator.EmergencyStop.Activate();
+        _simulator.ShowFor(3, HandPoses.Create(HandPose.Fist, 300));
+
+        Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
+        Assert.Equal(before, _simulator.Input.Windows[Window].Bounds);
+        Assert.Null(_simulator.ActiveGesture);
+    }
+
+    [Fact]
+    public void DuringTheEmergencyStop_NoGestureActs()
+    {
+        FocusWindow();
+        _simulator.EmergencyStop.Activate();
+
+        _simulator.ShowFor(2, HandPoses.Create(HandPose.Pointing));
+        Swipe(-1);
+        _simulator.ShowFor(2.3, HandPoses.Create(HandPose.L, 560), HandPoses.Create(HandPose.L, 600));
+        ShowLockSequence();
+
+        Assert.Equal((0, 0), (_simulator.Input.CursorMoveCount, _simulator.Input.ClickCount));
+        Assert.Equal(0, _simulator.Input.TotalScrollDelta);
+        Assert.Equal(0, _simulator.Screenshots.CaptureCount);
+        Assert.False(_simulator.Input.IsWorkstationLocked);
+    }
+
     // ----------------------------------------------------- Gaps in the video
 
     // Holding a hand still is measured by time. The time without frames must not count.

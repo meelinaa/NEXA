@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Extensions.DependencyInjection;
 using NEXA.Application.Configuration;
+using NEXA.Application.Gestures;
 using NEXA.DependencyInjection;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.VirtualObject;
@@ -58,6 +59,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     [InlineData('j', "Joints")]
     [InlineData('b', "BoundingBox")]
     [InlineData('h', "Hud")]
+    [InlineData('p', "EmergencyStop")]
     public void Key_SwitchesOnlyItsFunction(char key, string function)
     {
         Dictionary<string, bool> expected = GetStates();
@@ -131,7 +133,8 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
             ["Smoothing"] = _services.GetRequiredService<IVisionPipeline>().SmoothingEnabled,
             ["Joints"] = _services.GetRequiredService<HandMeshRenderer>().ShowJoints,
             ["BoundingBox"] = _services.GetRequiredService<HandMeshRenderer>().ShowBoundingBox,
-            ["Hud"] = _services.GetRequiredService<HudRenderer>().IsVisible
+            ["Hud"] = _services.GetRequiredService<HudRenderer>().IsVisible,
+            ["EmergencyStop"] = _services.GetRequiredService<EmergencyStop>().IsActive
         };
     }
 }

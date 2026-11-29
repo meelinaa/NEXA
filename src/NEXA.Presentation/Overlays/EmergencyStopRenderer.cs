@@ -1,0 +1,32 @@
+using NEXA.Application.Common;
+using OpenCvSharp;
+
+namespace NEXA.Presentation.Overlays;
+
+/// <summary>
+/// Shows that all gestures are stopped and how to continue.
+/// </summary>
+public sealed class EmergencyStopRenderer
+{
+    private const int Height = 90;
+
+    /// <summary>
+    /// Draws a red banner at the bottom of the frame, so that it does not cover the HUD.
+    /// </summary>
+    /// <param name="frame">The frame to draw on.</param>
+    public void Render(Mat frame)
+    {
+        int top = frame.Height - Height;
+        Cv2.Rectangle(frame, new Rect(0, top, frame.Width, Height), new Scalar(0, 0, 170), -1);
+        DrawCentered(frame, "ALL GESTURES STOPPED", top + 40, 1.1);
+        DrawCentered(frame, "Press P in this window to continue", top + 74, 0.7);
+    }
+
+    private static void DrawCentered(Mat frame, string text, int y, double scale)
+    {
+        string safeText = TextSanitizer.ToSafeAscii(text);
+        Size size = Cv2.GetTextSize(safeText, HersheyFonts.HersheySimplex, scale, 2, out _);
+        Cv2.PutText(frame, safeText, new Point((frame.Width - size.Width) / 2, y),
+            HersheyFonts.HersheySimplex, scale, Scalar.White, 2, LineTypes.AntiAlias);
+    }
+}

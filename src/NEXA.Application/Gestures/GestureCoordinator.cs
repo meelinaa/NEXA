@@ -14,6 +14,7 @@ namespace NEXA.Application.Gestures;
 /// <item>A gesture in progress blocks all others, except those with a higher priority.</item>
 /// <item>Blocked gestures are told to stop, so they never continue with outdated values.</item>
 /// <item>After a gap in the video, all gestures start over.</item>
+/// <item>During an emergency stop, no gesture acts.</item>
 /// <item>An error in one gesture does not affect the others. After repeated errors, that gesture is switched off.</item>
 /// </list>
 /// </summary>
@@ -33,6 +34,7 @@ public sealed class GestureCoordinator
 
     private readonly Entry[] _entries;
     private readonly IGestureArbitrator _arbitrator;
+    private readonly EmergencyStop _emergencyStop;
     private readonly GestureTimer _sinceLastFrame;
 
     /// <summary>
@@ -40,12 +42,18 @@ public sealed class GestureCoordinator
     /// </summary>
     /// <param name="gestures">All gestures, in the order in which they run.</param>
     /// <param name="arbitrator">Stores which gesture is in progress.</param>
-    /// <param name="time">Optional source of the time. The system time is used by default.</param>
-    public GestureCoordinator(IEnumerable<IGestureController> gestures, IGestureArbitrator arbitrator, TimeProvider? time = null)
+    /// <param name="emergencyStop">Stops all gestures.</param>
+    /// <param name="time">The source of the time.</param>
+    public GestureCoordinator(
+        IEnumerable<IGestureController> gestures,
+        IGestureArbitrator arbitrator,
+        EmergencyStop emergencyStop,
+        TimeProvider time)
     {
         _entries = gestures.Select(gesture => new Entry(gesture)).ToArray();
         _arbitrator = arbitrator;
-        _sinceLastFrame = new GestureTimer(time ?? TimeProvider.System);
+        _emergencyStop = emergencyStop;
+        _sinceLastFrame = new GestureTimer(time);
     }
 
     /// <summary>
@@ -99,7 +107,8 @@ public sealed class GestureCoordinator
 
     private void Update(IGestureController gesture, FrameContext context)
     {
-        if (!gesture.Enabled)
+        // The stop can be activated at any time, so it is checked again before every gesture
+        if (!gesture.Enabled || _emergencyStop.IsActive)
         {
             Stop(gesture);
             return;

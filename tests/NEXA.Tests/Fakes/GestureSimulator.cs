@@ -52,6 +52,7 @@ public sealed class GestureSimulator : IDisposable
         _services = services.BuildServiceProvider();
 
         Controllers = _services.GetRequiredService<NexaControllerBundle>();
+        EmergencyStop = _services.GetRequiredService<EmergencyStop>();
         _arbitrator = _services.GetRequiredService<IGestureArbitrator>();
         _coordinator = _services.GetRequiredService<GestureCoordinator>();
 
@@ -72,6 +73,9 @@ public sealed class GestureSimulator : IDisposable
 
     /// <summary>Gets all gestures.</summary>
     public NexaControllerBundle Controllers { get; }
+
+    /// <summary>Gets the emergency stop.</summary>
+    public EmergencyStop EmergencyStop { get; }
 
     /// <summary>Gets or sets the visible face.</summary>
     public TrackedFace? Face { get; set; }
