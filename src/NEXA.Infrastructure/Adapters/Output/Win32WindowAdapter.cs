@@ -1,18 +1,26 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Text;
 using NEXA.Application.Common;
 using NEXA.Infrastructure.Adapters.Output.Native;
+using Serilog;
 
 namespace NEXA.Infrastructure.Adapters.Output;
 
 /// <summary>
-/// Specialized adapter responsible for Windows desktop application window spatial relocation, resizing, state transitions, and hit-testing.
+/// Finds, moves, resizes and shows the windows of other programs.
 /// <para>
-/// <b>What it is:</b> Dedicated window manager executing Win32 <c>SetWindowPos</c>, <c>ShowWindow</c>, <c>WindowFromPoint</c>, and metrics extraction.
+/// <b>Why it never waits:</b> Functions such as <c>ShowWindow</c> and <c>BringWindowToTop</c> wait until the other
+/// program has made the change. If that program hangs, NEXA would hang too. The functions used here only pass the
+/// change on, and the program makes it as soon as it responds again.
 /// </para>
 /// </summary>
 public class Win32WindowAdapter
 {
+    private static readonly ILogger Logger = Log.ForContext<Win32WindowAdapter>();
+
+    private IntPtr _lastFailedWindow;
+
     /// <summary>
     /// Relocates a native OS window to the specified desktop coordinates without altering its size or Z-order.
     /// </summary>
@@ -21,9 +29,7 @@ public class Win32WindowAdapter
     /// <param name="y">Target vertical desktop coordinate.</param>
     public void MoveWindow(IntPtr hwnd, int x, int y)
     {
-        if (hwnd == IntPtr.Zero)
-            return;
-        Win32NativeInterop.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0,
+        SetPosition(hwnd, x, y, 0, 0,
             Win32NativeInterop.SWP_NOSIZE | Win32NativeInterop.SWP_NOZORDER | Win32NativeInterop.SWP_NOACTIVATE);
     }
 
@@ -35,9 +41,7 @@ public class Win32WindowAdapter
     /// <param name="height">Target window height in pixels.</param>
     public void ResizeWindow(IntPtr hwnd, int width, int height)
     {
-        if (hwnd == IntPtr.Zero)
-            return;
-        Win32NativeInterop.SetWindowPos(hwnd, IntPtr.Zero, 0, 0, width, height,
+        SetPosition(hwnd, 0, 0, width, height,
             Win32NativeInterop.SWP_NOMOVE | Win32NativeInterop.SWP_NOZORDER | Win32NativeInterop.SWP_NOACTIVATE);
     }
 
@@ -51,9 +55,7 @@ public class Win32WindowAdapter
     /// <param name="height">Target window height in pixels.</param>
     public void SetWindowRect(IntPtr hwnd, int x, int y, int width, int height)
     {
-        if (hwnd == IntPtr.Zero)
-            return;
-        Win32NativeInterop.SetWindowPos(hwnd, IntPtr.Zero, x, y, width, height,
+        SetPosition(hwnd, x, y, width, height,
             Win32NativeInterop.SWP_NOZORDER | Win32NativeInterop.SWP_NOACTIVATE);
     }
 
@@ -64,8 +66,11 @@ public class Win32WindowAdapter
     public void BringWindowToForeground(IntPtr hwnd)
     {
         if (hwnd == IntPtr.Zero)
+        {
             return;
-        Win32NativeInterop.BringWindowToTop(hwnd);
+        }
+
+        SetPosition(hwnd, 0, 0, 0, 0, Win32NativeInterop.SWP_NOMOVE | Win32NativeInterop.SWP_NOSIZE);
         Win32NativeInterop.SetForegroundWindow(hwnd);
     }
 
@@ -75,9 +80,7 @@ public class Win32WindowAdapter
     /// <param name="hwnd">Native Win32 window handle pointer (HWND).</param>
     public void MaximizeWindow(IntPtr hwnd)
     {
-        if (hwnd == IntPtr.Zero)
-            return;
-        Win32NativeInterop.ShowWindow(hwnd, Win32NativeInterop.SW_MAXIMIZE);
+        Show(hwnd, Win32NativeInterop.SW_MAXIMIZE);
     }
 
     /// <summary>
@@ -86,9 +89,7 @@ public class Win32WindowAdapter
     /// <param name="hwnd">Native Win32 window handle pointer (HWND).</param>
     public void MinimizeWindow(IntPtr hwnd)
     {
-        if (hwnd == IntPtr.Zero)
-            return;
-        Win32NativeInterop.ShowWindow(hwnd, Win32NativeInterop.SW_MINIMIZE);
+        Show(hwnd, Win32NativeInterop.SW_MINIMIZE);
     }
 
     /// <summary>
@@ -97,9 +98,7 @@ public class Win32WindowAdapter
     /// <param name="hwnd">Native Win32 window handle pointer (HWND).</param>
     public void RestoreWindow(IntPtr hwnd)
     {
-        if (hwnd == IntPtr.Zero)
-            return;
-        Win32NativeInterop.ShowWindow(hwnd, Win32NativeInterop.SW_RESTORE);
+        Show(hwnd, Win32NativeInterop.SW_RESTORE);
     }
 
     /// <summary>
@@ -186,5 +185,36 @@ public class Win32WindowAdapter
         title = TextSanitizer.ToSafeAscii(sb.ToString());
 
         return true;
+    }
+
+    // Without SWP_NOZORDER, the window also moves to the top, because the second parameter is HWND_TOP (0)
+    private void SetPosition(IntPtr hwnd, int x, int y, int width, int height, uint options)
+    {
+        if (hwnd != IntPtr.Zero)
+        {
+            options |= Win32NativeInterop.SWP_ASYNCWINDOWPOS;
+            CheckResult(hwnd, Win32NativeInterop.SetWindowPos(hwnd, IntPtr.Zero, x, y, width, height, options));
+        }
+    }
+
+    private void Show(IntPtr hwnd, int command)
+    {
+        if (hwnd != IntPtr.Zero)
+        {
+            CheckResult(hwnd, Win32NativeInterop.ShowWindowAsync(hwnd, command));
+        }
+    }
+
+    // A held window is moved with every frame, so every window is only logged once in a row
+    private void CheckResult(IntPtr hwnd, bool wasSuccessful)
+    {
+        if (!wasSuccessful && hwnd != _lastFailedWindow)
+        {
+            int error = Marshal.GetLastPInvokeError();
+            _lastFailedWindow = hwnd;
+            Logger.Warning(
+                "A window could not be changed (Windows error {Error}). Error 5 can mean that its program runs as administrator.",
+                error);
+        }
     }
 }
