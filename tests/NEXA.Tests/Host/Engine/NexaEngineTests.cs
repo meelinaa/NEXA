@@ -133,6 +133,28 @@ public sealed class NexaEngineTests : IDisposable
         Assert.Equal(0, _app.Display.ShownImages);
     }
 
+    // An error used to end NEXA.
+    [Fact]
+    public void Run_WhenTheRecognitionFails_ContinuesWithoutHands()
+    {
+        Dictionary<int, int> movesAfterFrame = [];
+        _app.Vision.GetHands = frame => frame is > 20 and <= 60
+            ? throw new InvalidOperationException("Test")
+            : [HandPoses.Create(HandPose.Pointing)];
+        _app.Keyboard.GetKey = () =>
+        {
+            movesAfterFrame[_app.Vision.ProcessedFrames] = _app.Input.CursorMoveCount;
+            return _app.Vision.ProcessedFrames >= 90 ? 'q' : -1;
+        };
+
+        Assert.True(_app.Run());
+
+        Assert.True(movesAfterFrame[20] > 0);
+        Assert.Equal(movesAfterFrame[20], movesAfterFrame[60]);
+        Assert.True(movesAfterFrame[90] > movesAfterFrame[60]);
+        Assert.True(_app.Display.ShownImages >= 90); // The camera image stays visible during the errors
+    }
+
     [Fact]
     public void Run_MirrorsTheImage()
     {

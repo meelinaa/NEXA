@@ -61,8 +61,8 @@ public class PalmDetector : IDisposable
 
         // 1. Calculate uniform scale ratio to preserve aspect ratio without distortion
         float ratio = Math.Min((float)InputWidth / origW, (float)InputHeight / origH);
-        int targetW = (int)Math.Round(origW * ratio);
-        int targetH = (int)Math.Round(origH * ratio);
+        int targetW = Math.Max(1, (int)Math.Round(origW * ratio)); // Can be 0 if the image is extremely narrow
+        int targetH = Math.Max(1, (int)Math.Round(origH * ratio));
 
         // 2. Compute symmetric black border padding (Letterbox)
         int padW = InputWidth - targetW;

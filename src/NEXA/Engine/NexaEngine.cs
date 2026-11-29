@@ -6,6 +6,7 @@ using NEXA.Domain.Abstractions;
 using NEXA.Domain.Timing;
 using NEXA.Presentation.Overlays;
 using OpenCvSharp;
+using Serilog;
 
 namespace NEXA.Engine;
 
@@ -25,6 +26,7 @@ public sealed class NexaEngine
     public static readonly TimeSpan SignalTimeout = TimeSpan.FromMilliseconds(500);
 
     private static readonly TimeSpan FrameTimeout = TimeSpan.FromMilliseconds(10);
+    private static readonly ILogger Logger = Log.ForContext<NexaEngine>();
 
     private readonly IFrameSource _frameSource;
     private readonly IVisionPipeline _vision;
@@ -37,6 +39,7 @@ public sealed class NexaEngine
     private readonly IGlobalHotkey _hotkey;
     private readonly EmergencyStop _emergencyStop;
     private readonly GestureTimer _sinceLastFrame;
+    private bool _hasLoggedVisionError;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NexaEngine"/> class.
@@ -158,12 +161,33 @@ public sealed class NexaEngine
     {
         Cv2.Flip(frame, frame, FlipMode.Y); // Show the image like a mirror
 
-        VisionResult result = _vision.Process(frame);
+        VisionResult result = Recognize(frame);
         FrameContext context = new(frame, result.Hands, result.Face);
 
         _gestures.Process(context);
         _overlays.Render(context);
         _display.ShowImage(frame);
+    }
+
+    private VisionResult Recognize(Mat frame)
+    {
+        try
+        {
+            VisionResult result = _vision.Process(frame);
+            _hasLoggedVisionError = false;
+            return result;
+        }
+        catch (Exception ex)
+        {
+            // Repeated errors are only logged once
+            if (!_hasLoggedVisionError)
+            {
+                _hasLoggedVisionError = true;
+                Logger.Error(ex, "The hands and the face could not be recognized");
+            }
+
+            return new VisionResult([], null); // Without hands, the gestures end
+        }
     }
 
     private IDisposable? RegisterEmergencyStop()

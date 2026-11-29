@@ -101,8 +101,8 @@ public class BlazeFaceDetector : IDisposable
 
         // 1. Calculate aspect-preserving letterbox scale
         float ratio = Math.Min((float)InputWidth / origW, (float)InputHeight / origH);
-        int targetW = (int)Math.Round(origW * ratio);
-        int targetH = (int)Math.Round(origH * ratio);
+        int targetW = Math.Max(1, (int)Math.Round(origW * ratio)); // Can be 0 if the image is extremely narrow
+        int targetH = Math.Max(1, (int)Math.Round(origH * ratio));
 
         int padW = InputWidth - targetW;
         int padH = InputHeight - targetH;

@@ -49,6 +49,24 @@ public class ParallelVisionPipelineTests
         Assert.InRange(face.LeftEar.X, DrawnFace.Ears.Right - 25, DrawnFace.Ears.Right + 25);
     }
 
+    // Scaled down, one side of these images used to be 0 pixels long. The error ended NEXA.
+    [Theory]
+    [InlineData(1920, 4)]
+    [InlineData(4, 1920)]
+    [InlineData(1, 1)]
+    public void ExtremelySmallAndNarrowImages_CauseNoError(int width, int height)
+    {
+        using HandTracker hands = new(new TrackingOptions());
+        using FaceTracker face = new();
+        using Mat frame = new(height, width, MatType.CV_8UC3, Scalar.All(90));
+        ParallelVisionPipeline pipeline = new(hands, face);
+
+        VisionResult result = pipeline.Process(frame);
+
+        Assert.Empty(result.Hands);
+        Assert.Null(result.Face);
+    }
+
     [Fact]
     public void Smoothing_IsPassedOnToTheHands()
     {
