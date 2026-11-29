@@ -22,7 +22,7 @@ public class MonitorThrowDetectorTests
         FakeInputSink inputSink = new();
         inputSink.LastFocusedHwnd = new IntPtr(12345);
 
-        TrackedHand bladeHand = new() { Gesture = "Open Palm" };
+        TrackedHand bladeHand = new() { Gesture = HandGesture.OpenPalm };
         bladeHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
         bladeHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
         bladeHand.SmoothedLandmarks2D[5] = new Point2f(515, 410);
@@ -46,7 +46,7 @@ public class MonitorThrowDetectorTests
     {
         MonitorThrowDetector detector = new(new FakeTimeProvider());
         FakeInputSink inputSink = new() { LastFocusedHwnd = new IntPtr(12345) };
-        TrackedHand bladeHand = new() { Gesture = "Open Palm" };
+        TrackedHand bladeHand = new() { Gesture = HandGesture.OpenPalm };
         bladeHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
         bladeHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
         bladeHand.SmoothedLandmarks2D[5] = new Point2f(515, 410);

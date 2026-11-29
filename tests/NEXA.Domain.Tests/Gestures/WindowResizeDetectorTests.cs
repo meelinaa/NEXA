@@ -16,7 +16,7 @@ public class WindowResizeDetectorTests
     {
         // Arrange
         WindowResizeDetector resizeDetector = new();
-        TrackedHand zoomHand = new() { Gesture = "L" };
+        TrackedHand zoomHand = new() { Gesture = HandGesture.L };
         zoomHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
         zoomHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
         zoomHand.SmoothedLandmarks2D[4] = new Point2f(470, 400);
@@ -40,7 +40,7 @@ public class WindowResizeDetectorTests
     {
         // Arrange
         WindowResizeDetector resizeDetector = new();
-        TrackedHand zoomHand = new() { Gesture = "L" };
+        TrackedHand zoomHand = new() { Gesture = HandGesture.L };
         zoomHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
         zoomHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
         zoomHand.SmoothedLandmarks2D[4] = new Point2f(480, 400);
@@ -63,7 +63,7 @@ public class WindowResizeDetectorTests
     {
         // Arrange
         WindowResizeDetector resizeDetector = new();
-        TrackedHand zoomHand = new() { Gesture = "L" };
+        TrackedHand zoomHand = new() { Gesture = HandGesture.L };
         zoomHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
         zoomHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
         zoomHand.SmoothedLandmarks2D[4] = new Point2f(470, 400);
@@ -71,7 +71,7 @@ public class WindowResizeDetectorTests
         resizeDetector.Update(zoomHand, 800, 600, 1920, 1080);
 
         // Act
-        zoomHand.Gesture = "Open Palm";
+        zoomHand.Gesture = HandGesture.OpenPalm;
         (bool shouldResize, _, _) = resizeDetector.Update(zoomHand, 800, 600, 1920, 1080);
 
         // Assert
@@ -85,7 +85,7 @@ public class WindowResizeDetectorTests
     {
         // Arrange
         WindowResizeDetector resizeDetector = new();
-        TrackedHand zoomHand = new() { Gesture = "L" };
+        TrackedHand zoomHand = new() { Gesture = HandGesture.L };
         zoomHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
         zoomHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
         zoomHand.SmoothedLandmarks2D[4] = new Point2f(490, 400);
@@ -110,7 +110,7 @@ public class WindowResizeDetectorTests
     {
         // Arrange
         WindowResizeDetector resizeDetector = new();
-        TrackedHand zoomHand = new() { Gesture = "L" };
+        TrackedHand zoomHand = new() { Gesture = HandGesture.L };
 
         // Act & Assert
         (bool shouldResize, int w, int h) = resizeDetector.Update(zoomHand, invalidW, invalidH, 1920, 1080);

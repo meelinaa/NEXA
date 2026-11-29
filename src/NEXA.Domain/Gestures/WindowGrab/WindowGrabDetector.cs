@@ -96,8 +96,7 @@ public class WindowGrabDetector
             return (false, IntPtr.Zero, 0, 0);
         }
 
-        string currentGesture = hand?.Gesture ?? string.Empty;
-        bool isFist = currentGesture == "Fist";
+        bool isFist = hand?.Gesture == HandGesture.Fist;
         double timestamp = _clock.Elapsed.TotalSeconds;
 
         if (!isFist)

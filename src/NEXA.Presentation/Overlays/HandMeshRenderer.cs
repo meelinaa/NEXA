@@ -140,7 +140,7 @@ public class HandMeshRenderer
         CornerBrackets.Draw(frame, x, y, w, h, cornerLen, boxColor);
 
         // Render metadata tag badge: "[Handedness] ([Confidence]%)  [Gesture]"
-        string tagText = $"{hand.Handedness} ({hand.Confidence * 100:0}%)  {hand.Gesture}";
+        string tagText = $"{hand.Handedness} ({hand.Confidence * 100:0}%)  {GetName(hand.Gesture)}";
         Size textSize = Cv2.GetTextSize(tagText, HersheyFonts.HersheySimplex, 0.55, 1, out _);
 
         int tagY = Math.Max(textSize.Height + 10, y - 8);
@@ -153,4 +153,14 @@ public class HandMeshRenderer
             Cv2.PutText(frame, tagText, new Point(x + 6, tagY - 2), HersheyFonts.HersheySimplex, 0.55, new Scalar(255, 255, 255), 1, LineTypes.AntiAlias);
         }
     }
+
+    private static string GetName(HandGesture gesture) => gesture switch
+    {
+        HandGesture.HandUp => "Hand Up",
+        HandGesture.HandDown => "Hand Down",
+        HandGesture.OpenPalm => "Open Palm",
+        HandGesture.PinchClosed => "Pinch Closed",
+        HandGesture.ThumbsUp => "Thumbs Up",
+        _ => gesture.ToString()
+    };
 }

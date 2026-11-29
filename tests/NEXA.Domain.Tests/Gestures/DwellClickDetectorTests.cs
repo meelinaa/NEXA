@@ -26,53 +26,53 @@ public class DwellClickDetectorTests
     [Fact]
     public void RestingHand_ClicksAfterTheDwellTime()
     {
-        Assert.Equal(0, CountClicks(TimeSpan.FromSeconds(0.8), CreateHand("Pointing")));
-        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(0.3), CreateHand("Pointing")));
+        Assert.Equal(0, CountClicks(TimeSpan.FromSeconds(0.8), CreateHand(HandGesture.Pointing)));
+        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(0.3), CreateHand(HandGesture.Pointing)));
     }
 
     [Fact]
     public void RestingHand_ClicksOnlyOnce()
     {
-        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(6), CreateHand("Pointing")));
+        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(6), CreateHand(HandGesture.Pointing)));
     }
 
     [Fact]
     public void AfterMovingAway_TheHandCanClickAgain()
     {
-        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(2), CreateHand("Pointing", x: 500)));
-        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(2), CreateHand("Pointing", x: 700)));
+        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(2), CreateHand(HandGesture.Pointing, x: 500)));
+        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(2), CreateHand(HandGesture.Pointing, x: 700)));
     }
 
     [Fact]
     public void AfterPointingAgain_TheSamePositionCanBeClickedAgain()
     {
-        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(2), CreateHand("Pointing")));
-        Assert.Equal(0, CountClicks(TimeSpan.FromSeconds(1), CreateHand("Open Palm")));
-        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(2), CreateHand("Pointing")));
+        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(2), CreateHand(HandGesture.Pointing)));
+        Assert.Equal(0, CountClicks(TimeSpan.FromSeconds(1), CreateHand(HandGesture.OpenPalm)));
+        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(2), CreateHand(HandGesture.Pointing)));
     }
 
     // Another gesture can take over for a moment. This must not cause a second click at the same position.
     [Fact]
     public void AfterSuspend_ARestingHandDoesNotClickAgain()
     {
-        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(2), CreateHand("Pointing")));
+        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(2), CreateHand(HandGesture.Pointing)));
 
         _detector.Suspend();
 
         Assert.False(_detector.IsPointing);
-        Assert.Equal(0, CountClicks(TimeSpan.FromSeconds(2), CreateHand("Pointing")));
+        Assert.Equal(0, CountClicks(TimeSpan.FromSeconds(2), CreateHand(HandGesture.Pointing)));
     }
 
     [Theory]
-    [InlineData("Pointing", true)]
-    [InlineData("Pinch", true)]
-    [InlineData("Pinch Closed", true)]
-    [InlineData("Peace", false)]
-    [InlineData("Hand Up", false)]
-    [InlineData("Open Palm", false)]
-    [InlineData("L", false)]
-    [InlineData("Fist", false)]
-    public void OnlyPointingAndPinching_ControlThePointer(string gesture, bool expected)
+    [InlineData(HandGesture.Pointing, true)]
+    [InlineData(HandGesture.Pinch, true)]
+    [InlineData(HandGesture.PinchClosed, true)]
+    [InlineData(HandGesture.Peace, false)]
+    [InlineData(HandGesture.HandUp, false)]
+    [InlineData(HandGesture.OpenPalm, false)]
+    [InlineData(HandGesture.L, false)]
+    [InlineData(HandGesture.Fist, false)]
+    public void OnlyPointingAndPinching_ControlThePointer(HandGesture gesture, bool expected)
     {
         TrackedHand hand = CreateHand(gesture);
 
@@ -86,8 +86,8 @@ public class DwellClickDetectorTests
     [Fact]
     public void ASinglePointingFrame_DoesNotStartThePointer()
     {
-        _detector.Update(CreateHand("Peace"), 1280, 720);
-        (int? x, _, _) = _detector.Update(CreateHand("Pointing"), 1280, 720);
+        _detector.Update(CreateHand(HandGesture.Peace), 1280, 720);
+        (int? x, _, _) = _detector.Update(CreateHand(HandGesture.Pointing), 1280, 720);
 
         Assert.Null(x);
         Assert.False(_detector.IsPointing);
@@ -96,7 +96,7 @@ public class DwellClickDetectorTests
     [Fact]
     public void AShortInterruption_KeepsThePointerAndTheClickProgress()
     {
-        CountClicks(TimeSpan.FromSeconds(0.5), CreateHand("Pointing"));
+        CountClicks(TimeSpan.FromSeconds(0.5), CreateHand(HandGesture.Pointing));
         double progress = _detector.DwellState.HoverProgress;
 
         _time.Advance(FrameTime);
@@ -106,13 +106,13 @@ public class DwellClickDetectorTests
         Assert.False(clicked);
         Assert.True(_detector.IsPointing);
         Assert.Equal(progress, _detector.DwellState.HoverProgress);
-        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(0.5), CreateHand("Pointing")));
+        Assert.Equal(1, CountClicks(TimeSpan.FromSeconds(0.5), CreateHand(HandGesture.Pointing)));
     }
 
     [Fact]
     public void ALongInterruption_StopsThePointer()
     {
-        CountClicks(TimeSpan.FromSeconds(0.5), CreateHand("Pointing"));
+        CountClicks(TimeSpan.FromSeconds(0.5), CreateHand(HandGesture.Pointing));
 
         _time.Advance(TimeSpan.FromMilliseconds(150));
         _detector.Update(null, 1280, 720);
@@ -124,10 +124,10 @@ public class DwellClickDetectorTests
     [Fact]
     public void WhenDisabled_ThePointerStops()
     {
-        CountClicks(TimeSpan.FromSeconds(0.5), CreateHand("Pointing"));
+        CountClicks(TimeSpan.FromSeconds(0.5), CreateHand(HandGesture.Pointing));
 
         _detector.Enabled = false;
-        (int? x, _, _) = _detector.Update(CreateHand("Pointing"), 1280, 720);
+        (int? x, _, _) = _detector.Update(CreateHand(HandGesture.Pointing), 1280, 720);
 
         Assert.Null(x);
         Assert.False(_detector.IsPointing);
@@ -148,7 +148,7 @@ public class DwellClickDetectorTests
         return clicks;
     }
 
-    private static TrackedHand CreateHand(string gesture, float x = 640)
+    private static TrackedHand CreateHand(HandGesture gesture, float x = 640)
     {
         TrackedHand hand = new() { Gesture = gesture };
         hand.SmoothedLandmarks2D[8] = new Point2f(x, 360);

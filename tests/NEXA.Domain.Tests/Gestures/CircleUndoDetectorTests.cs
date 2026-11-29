@@ -17,7 +17,7 @@ public class CircleUndoDetectorTests
         FakeTimeProvider time = new();
         CircleUndoDetector testUndoDetector = new(time);
 
-        TrackedHand peaceHand = new() { Gesture = "Peace" };
+        TrackedHand peaceHand = new() { Gesture = HandGesture.Peace };
         peaceHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
         peaceHand.SmoothedLandmarks2D[4] = new Point2f(470, 430);
         peaceHand.SmoothedLandmarks2D[5] = new Point2f(480, 420);

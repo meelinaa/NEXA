@@ -39,7 +39,7 @@ public sealed class PointerActivation(TimeProvider time)
     /// <returns><c>true</c> for a pointing or pinching hand.</returns>
     public static bool IsPointingPose(TrackedHand hand)
     {
-        return hand.Gesture is "Pointing" or "Pinch" or "Pinch Closed";
+        return hand.Gesture is HandGesture.Pointing or HandGesture.Pinch or HandGesture.PinchClosed;
     }
 
     /// <summary>

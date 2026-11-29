@@ -116,7 +116,7 @@ public class LockSequenceDetectorTests
 
     private static TrackedHand CreateOpenHand(float posX)
     {
-        TrackedHand hand = new() { Gesture = "Open Palm" };
+        TrackedHand hand = new() { Gesture = HandGesture.OpenPalm };
         hand.SmoothedLandmarks2D[0] = new Point2f(posX, 500);
         hand.SmoothedLandmarks2D[9] = new Point2f(posX, 400);
         hand.SmoothedLandmarks2D[4] = new Point2f(posX - 30, 430);
@@ -129,7 +129,7 @@ public class LockSequenceDetectorTests
 
     private static TrackedHand CreateFistHand(float posX)
     {
-        TrackedHand hand = new() { Gesture = "Fist" };
+        TrackedHand hand = new() { Gesture = HandGesture.Fist };
         hand.SmoothedLandmarks2D[0] = new Point2f(posX, 500);
         hand.SmoothedLandmarks2D[9] = new Point2f(posX, 400);
         hand.SmoothedLandmarks2D[4] = new Point2f(posX - 10, 430);

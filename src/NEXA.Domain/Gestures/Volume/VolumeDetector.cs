@@ -100,7 +100,7 @@ public class VolumeDetector
         bool isRingCurled = distRing0 < distRing13 * 1.25;
         bool isPinkyCurled = distPinky0 < distPinky17 * 1.25;
 
-        bool isLPosture = (hand.Gesture == "L" || (isAngleL && isThumbExtended && isIndexExtended)) &&
+        bool isLPosture = (hand.Gesture == HandGesture.L || (isAngleL && isThumbExtended && isIndexExtended)) &&
                           isMiddleCurled && isRingCurled && isPinkyCurled;
 
         if (!isLPosture)

@@ -57,7 +57,7 @@ public class TwoHandGestureDetectorTests
         TwoHandGestureDetector testScreenDetector = new(time: time);
         FakeInputSink inputSink = new();
 
-        TrackedHand lHand1 = new() { Gesture = "L" };
+        TrackedHand lHand1 = new() { Gesture = HandGesture.L };
         lHand1.SmoothedLandmarks2D[0] = new Point2f(400, 500);
         lHand1.SmoothedLandmarks2D[2] = new Point2f(360, 470);
         lHand1.SmoothedLandmarks2D[4] = new Point2f(320, 470);
@@ -70,7 +70,7 @@ public class TwoHandGestureDetectorTests
         lHand1.SmoothedLandmarks2D[17] = new Point2f(440, 450);
         lHand1.SmoothedLandmarks2D[20] = new Point2f(440, 490);
 
-        TrackedHand lHand2 = new() { Gesture = "L" };
+        TrackedHand lHand2 = new() { Gesture = HandGesture.L };
         lHand2.SmoothedLandmarks2D[0] = new Point2f(600, 500);
         lHand2.SmoothedLandmarks2D[2] = new Point2f(560, 470);
         lHand2.SmoothedLandmarks2D[4] = new Point2f(330, 470);
@@ -102,7 +102,7 @@ public class TwoHandGestureDetectorTests
         TwoHandGestureDetector testPlayPauseDetector = new();
         FakeInputSink inputSink = new();
 
-        TrackedHand palmHand1 = new() { Gesture = "Open Palm" };
+        TrackedHand palmHand1 = new() { Gesture = HandGesture.OpenPalm };
         palmHand1.SmoothedLandmarks2D[0] = new Point2f(500, 500);
         palmHand1.SmoothedLandmarks2D[9] = new Point2f(500, 400);
         palmHand1.SmoothedLandmarks2D[4] = new Point2f(470, 430);
@@ -111,7 +111,7 @@ public class TwoHandGestureDetectorTests
         palmHand1.SmoothedLandmarks2D[16] = new Point2f(530, 325);
         palmHand1.SmoothedLandmarks2D[20] = new Point2f(545, 345);
 
-        TrackedHand palmHand2 = new() { Gesture = "Open Palm" };
+        TrackedHand palmHand2 = new() { Gesture = HandGesture.OpenPalm };
         palmHand2.SmoothedLandmarks2D[0] = new Point2f(515, 500);
         palmHand2.SmoothedLandmarks2D[9] = new Point2f(515, 400);
         palmHand2.SmoothedLandmarks2D[4] = new Point2f(545, 430);
@@ -208,7 +208,7 @@ public class TwoHandGestureDetectorTests
 
     private static TrackedHand CreatePointingHand(float wristX, float fingertipX)
     {
-        TrackedHand hand = new() { Gesture = "Pointing" };
+        TrackedHand hand = new() { Gesture = HandGesture.Pointing };
         hand.SmoothedLandmarks2D[0] = new Point2f(wristX, 500);
         hand.SmoothedLandmarks2D[9] = new Point2f(wristX, 400);
         hand.SmoothedLandmarks2D[8] = new Point2f(fingertipX, 300);

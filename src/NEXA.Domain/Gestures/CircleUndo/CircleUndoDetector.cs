@@ -127,7 +127,7 @@ public class CircleUndoDetector
     /// </summary>
     public static bool IsPeacePosture(TrackedHand hand)
     {
-        if (hand.Gesture == "Peace")
+        if (hand.Gesture == HandGesture.Peace)
             return true;
 
         double distIndex0 = hand.Distance(8, 0);

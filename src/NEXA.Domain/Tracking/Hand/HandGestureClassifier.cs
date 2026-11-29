@@ -6,7 +6,7 @@ namespace NEXA.Domain.Tracking.Hand;
 /// <summary>
 /// Anatomical heuristic classifier evaluating skeletal joint extensions, thumb abduction angles, and inter-finger separation gaps.
 /// <para>
-/// <b>What it is:</b> Static domain classifier converting 21 3D hand skeleton landmarks into discrete gesture labels.
+/// <b>What it is:</b> Static domain classifier converting 21 3D hand skeleton landmarks into one of the poses in <see cref="HandGesture"/>.
 /// </para>
 /// <para>
 /// <b>What it does:</b>
@@ -20,17 +20,17 @@ namespace NEXA.Domain.Tracking.Hand;
 public static class HandGestureClassifier
 {
     /// <summary>
-    /// Classifies the anatomical posture of a tracked hand into a recognized gesture label.
+    /// Recognizes the pose of a tracked hand.
     /// </summary>
     /// <param name="hand">The tracked hand instance containing smoothed 2D/3D landmarks.</param>
-    /// <returns>A string identifying the classified gesture.</returns>
-    public static string Classify(TrackedHand hand)
+    /// <returns>The recognized pose.</returns>
+    public static HandGesture Classify(TrackedHand hand)
     {
         Point2f[] lm = hand.SmoothedLandmarks2D;
         double palmSize = hand.Distance(0, 9); // Distance from wrist (0) to middle finger MCP knuckle (9)
         if (palmSize <= 1.0)
         {
-            return "Hand";
+            return HandGesture.Unknown;
         }
 
         // 1. Finger Extension Checks: Fingertip must be significantly farther from wrist and knuckle than the intermediate PIP joint
@@ -58,7 +58,7 @@ public static class HandGestureClassifier
         // A. Spock (Vulcan Salute)
         if (thumbStretchedOut && indexExt && middleExt && ringExt && pinkyExt && spockSplit)
         {
-            return "Spock";
+            return HandGesture.Spock;
         }
 
         // B. Open Hand: Hand Up vs Hand Down
@@ -70,15 +70,15 @@ public static class HandGestureClassifier
 
             if (fingersPointingUp)
             {
-                return "Hand Up";
+                return HandGesture.HandUp;
             }
 
             if (fingersPointingDown)
             {
-                return "Hand Down";
+                return HandGesture.HandDown;
             }
 
-            return "Open Palm";
+            return HandGesture.OpenPalm;
         }
 
         // C. 4 Fingers Folded (Index, Middle, Ring, Pinky curled into palm)
@@ -89,23 +89,23 @@ public static class HandGestureClassifier
 
             if (thumbStretchedOut && thumbToIndexTip > palmSize * 0.50 && thumbPointsUp)
             {
-                return "Thumbs Up";
+                return HandGesture.ThumbsUp;
             }
 
             // Otherwise, clenched fist
-            return "Fist";
+            return HandGesture.Fist;
         }
 
         // D. Peace / Victory (Index and Middle extended)
         if (indexExt && middleExt && !ringExt && !pinkyExt)
         {
-            return "Peace";
+            return HandGesture.Peace;
         }
 
         // E. Rock / Spider-Man (Index and Pinky extended)
         if (indexExt && pinkyExt && !middleExt && !ringExt)
         {
-            return "Rock";
+            return HandGesture.Rock;
         }
 
         // F. Pinch Detection (Thumb tip and Index fingertip in contact)
@@ -114,10 +114,10 @@ public static class HandGestureClassifier
         {
             if (!middleExt && !ringExt && !pinkyExt)
             {
-                return "Pinch Closed";
+                return HandGesture.PinchClosed;
             }
 
-            return "Pinch";
+            return HandGesture.Pinch;
         }
 
         // G. Single Pointer Finger Active (Middle, Ring, Pinky folded)
@@ -125,12 +125,12 @@ public static class HandGestureClassifier
         {
             if (thumbWideL)
             {
-                return "L";
+                return HandGesture.L;
             }
 
-            return "Pointing";
+            return HandGesture.Pointing;
         }
 
-        return "Tracking";
+        return HandGesture.Other;
     }
 }

@@ -70,7 +70,7 @@ public class ClapPlayPauseDetector
     /// </summary>
     public static bool IsOpenPalmPosture(TrackedHand hand)
     {
-        if (hand.Gesture == "Open Palm")
+        if (hand.Gesture == HandGesture.OpenPalm)
             return true;
 
         double distThumb0 = hand.Distance(4, 0);

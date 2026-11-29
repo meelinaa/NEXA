@@ -30,7 +30,7 @@ public class WindowSnapEngineTests
         detector.State.InitialHandScreenX = 500;
         detector.State.InitialHandScreenY = 400;
 
-        TrackedHand cornerHand = new() { Gesture = "Fist" };
+        TrackedHand cornerHand = new() { Gesture = HandGesture.Fist };
         cornerHand.SmoothedLandmarks2D[9] = new Point2f(1280 * 0.15f, 720 * 0.15f);
 
         // Act
@@ -74,7 +74,7 @@ public class WindowSnapEngineTests
         detector.State.InitialHandScreenX = 500;
         detector.State.InitialHandScreenY = 400;
 
-        TrackedHand hand = new() { Gesture = "Fist" };
+        TrackedHand hand = new() { Gesture = HandGesture.Fist };
         hand.SmoothedLandmarks2D[9] = new Point2f(1280 * 0.15f, 720 * 0.15f);
         detector.Update(hand, 1280, 720, inputSink);
 

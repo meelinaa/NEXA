@@ -110,7 +110,7 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
             }
             else
             {
-                primaryHand = hands.FirstOrDefault(h => h.Gesture == "Fist") ?? hands[0];
+                primaryHand = hands.FirstOrDefault(h => h.Gesture == HandGesture.Fist) ?? hands[0];
                 secondaryHand = hands.FirstOrDefault(h => h != primaryHand);
             }
         }

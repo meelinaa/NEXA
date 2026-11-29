@@ -11,7 +11,7 @@ namespace NEXA.Domain.Tracking.Hand;
 /// <b>What it does:</b>
 /// <list type="bullet">
 /// <item><description>Holds both raw model landmark estimations and OneEuroFilter-smoothed 2D/3D coordinates.</description></item>
-/// <item><description>Stores the classified hand gesture name (e.g., "Pointing", "Hand Up", "Fist").</description></item>
+/// <item><description>Stores the recognized pose of the hand.</description></item>
 /// <item><description>Provides geometric helper functions for Euclidean distance calculations between joints.</description></item>
 /// </list>
 /// </para>
@@ -40,9 +40,9 @@ public class TrackedHand
     public Point3f[] SmoothedLandmarks3D { get; set; } = new Point3f[21];
 
     /// <summary>
-    /// The recognized hand gesture classification (e.g., "Pointing", "Hand Up", "Hand Down", "Fist", "Spock", "Pinch", "L", "Peace").
+    /// The recognized pose of the hand.
     /// </summary>
-    public string Gesture { get; set; } = "Unknown";
+    public HandGesture Gesture { get; set; }
 
     /// <summary>
     /// The number of this hand. It stays the same as long as the hand is visible.

@@ -1,4 +1,5 @@
 using System;
+using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 
 namespace NEXA.Domain.Gestures.VirtualObject;
@@ -30,17 +31,17 @@ public class VirtualObjectGrabEngine
     /// </summary>
     /// <param name="target">The virtual target object being translated.</param>
     /// <param name="palmCenter">Current geometric palm center in camera coordinates.</param>
-    /// <param name="gesture">The classified gesture string.</param>
+    /// <param name="gesture">The recognized pose of the hand.</param>
     /// <param name="frameWidth">Camera frame width in pixels.</param>
     /// <param name="frameHeight">Camera frame height in pixels.</param>
     public void UpdateGrab(
         TestObject target,
         Point2f palmCenter,
-        string gesture,
+        HandGesture gesture,
         int frameWidth,
         int frameHeight)
     {
-        bool isFist = gesture == "Fist";
+        bool isFist = gesture == HandGesture.Fist;
 
         if (isFist)
         {

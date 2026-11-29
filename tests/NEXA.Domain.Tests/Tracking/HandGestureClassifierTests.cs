@@ -19,15 +19,15 @@ public class HandGestureClassifierTests
     private static readonly int[] Pinky = [17, 18, 19, 20];
 
     [Theory]
-    [InlineData(HandPose.Pointing, "Pointing")]
-    [InlineData(HandPose.Fist, "Fist")]
-    [InlineData(HandPose.Open, "Hand Up")]
-    [InlineData(HandPose.OpenSideways, "Hand Down")]
-    [InlineData(HandPose.Peace, "Peace")]
-    [InlineData(HandPose.ThumbsUp, "Thumbs Up")]
-    [InlineData(HandPose.L, "L")]
-    [InlineData(HandPose.FourFingers, "Hand Up")]
-    public void Poses_AreRecognized(HandPose pose, string expected)
+    [InlineData(HandPose.Pointing, HandGesture.Pointing)]
+    [InlineData(HandPose.Fist, HandGesture.Fist)]
+    [InlineData(HandPose.Open, HandGesture.HandUp)]
+    [InlineData(HandPose.OpenSideways, HandGesture.HandDown)]
+    [InlineData(HandPose.Peace, HandGesture.Peace)]
+    [InlineData(HandPose.ThumbsUp, HandGesture.ThumbsUp)]
+    [InlineData(HandPose.L, HandGesture.L)]
+    [InlineData(HandPose.FourFingers, HandGesture.HandUp)]
+    public void Poses_AreRecognized(HandPose pose, HandGesture expected)
     {
         Assert.Equal(expected, HandPoses.Create(pose).Gesture);
     }
@@ -42,7 +42,7 @@ public class HandGestureClassifierTests
     [InlineData(HandPose.L)]
     public void Size_DoesNotChangeTheGesture(HandPose pose)
     {
-        string expected = HandPoses.Create(pose).Gesture;
+        HandGesture expected = HandPoses.Create(pose).Gesture;
 
         foreach (float size in new[] { 15f, 40f, 200f, 400f })
         {
@@ -61,7 +61,7 @@ public class HandGestureClassifierTests
     public void LeftAndRightHands_GiveTheSameGesture(HandPose pose)
     {
         TrackedHand hand = HandPoses.Create(pose);
-        string expected = hand.Gesture;
+        HandGesture expected = hand.Gesture;
 
         for (int i = 0; i < hand.SmoothedLandmarks2D.Length; i++)
         {
@@ -80,7 +80,7 @@ public class HandGestureClassifierTests
     [InlineData(HandPose.L)]
     public void Rotation_DoesNotChangeTheGesture(HandPose pose)
     {
-        string expected = HandPoses.Create(pose).Gesture;
+        HandGesture expected = HandPoses.Create(pose).Gesture;
 
         for (int rotation = -180; rotation <= 180; rotation += 45)
         {
@@ -91,18 +91,18 @@ public class HandGestureClassifierTests
     [Fact]
     public void OpenHand_DependsOnItsDirection()
     {
-        Assert.Equal("Hand Up", HandPoses.Create(HandPose.Open, rotation: 0).Gesture);
-        Assert.Equal("Hand Down", HandPoses.Create(HandPose.Open, rotation: 180).Gesture);
+        Assert.Equal(HandGesture.HandUp, HandPoses.Create(HandPose.Open, rotation: 0).Gesture);
+        Assert.Equal(HandGesture.HandDown, HandPoses.Create(HandPose.Open, rotation: 180).Gesture);
 
         // There is only a small range between up and down
-        string[] gestures = Enumerable.Range(0, 181).Select(r => HandPoses.Create(HandPose.Open, rotation: r).Gesture).Distinct().ToArray();
-        Assert.Equal(["Hand Up", "Open Palm", "Hand Down"], gestures);
+        HandGesture[] gestures = Enumerable.Range(0, 181).Select(r => HandPoses.Create(HandPose.Open, rotation: r).Gesture).Distinct().ToArray();
+        Assert.Equal([HandGesture.HandUp, HandGesture.OpenPalm, HandGesture.HandDown], gestures);
     }
 
     [Fact]
     public void ThumbsUp_IsOnlyRecognizedIfTheThumbPointsUp()
     {
-        Assert.Equal("Fist", HandPoses.Create(HandPose.ThumbsUp, rotation: 180).Gesture);
+        Assert.Equal(HandGesture.Fist, HandPoses.Create(HandPose.ThumbsUp, rotation: 180).Gesture);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class HandGestureClassifierTests
         TrackedHand hand = HandPoses.Create(HandPose.Open);
         Fold(hand, Middle, Ring);
 
-        Assert.Equal("Rock", HandGestureClassifier.Classify(hand));
+        Assert.Equal(HandGesture.Rock, HandGestureClassifier.Classify(hand));
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class HandGestureClassifierTests
         Rotate(hand, Ring, 6);
         Rotate(hand, Pinky, -6);
 
-        Assert.Equal("Spock", HandGestureClassifier.Classify(hand));
+        Assert.Equal(HandGesture.Spock, HandGestureClassifier.Classify(hand));
     }
 
     // Like the OK sign: thumb and index finger touch, and the other fingers are extended.
@@ -135,7 +135,7 @@ public class HandGestureClassifierTests
         hand.SmoothedLandmarks2D[7] = new Point2f(-68, -25);
         hand.SmoothedLandmarks2D[8] = new Point2f(-85, -8);
 
-        Assert.Equal("Pinch", HandGestureClassifier.Classify(hand));
+        Assert.Equal(HandGesture.Pinch, HandGestureClassifier.Classify(hand));
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class HandGestureClassifierTests
         Point2f indexTip = hand.SmoothedLandmarks2D[8];
         hand.SmoothedLandmarks2D[4] = new Point2f(indexTip.X - 10, indexTip.Y + 12);
 
-        Assert.Equal("Pinch Closed", HandGestureClassifier.Classify(hand));
+        Assert.Equal(HandGesture.PinchClosed, HandGestureClassifier.Classify(hand));
     }
 
     [Fact]
@@ -154,14 +154,14 @@ public class HandGestureClassifierTests
         TrackedHand hand = HandPoses.Create(HandPose.Open);
         Fold(hand, Middle, Pinky);
 
-        Assert.Equal("Tracking", HandGestureClassifier.Classify(hand));
+        Assert.Equal(HandGesture.Other, HandGestureClassifier.Classify(hand));
     }
 
     // This can happen if a detection fails.
     [Fact]
     public void AHandWithoutASize_IsNotClassified()
     {
-        Assert.Equal("Hand", HandGestureClassifier.Classify(new TrackedHand()));
+        Assert.Equal(HandGesture.Unknown, HandGestureClassifier.Classify(new TrackedHand()));
     }
 
     /// <summary>

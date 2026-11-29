@@ -62,9 +62,8 @@ public class WindowResizeDetector
         State.ThumbTip = zoomHand.SmoothedLandmarks2D[4];
         State.IndexTip = zoomHand.SmoothedLandmarks2D[8];
 
-        string gesture = zoomHand.Gesture;
-        bool isZoomGesture = gesture == "Pinch" || gesture == "Pinch Closed" || gesture == "L" ||
-                             gesture == "Pointing" || gesture == "Tracking";
+        bool isZoomGesture = zoomHand.Gesture is HandGesture.Pinch or HandGesture.PinchClosed or HandGesture.L
+            or HandGesture.Pointing or HandGesture.Other;
 
         if (!isZoomGesture)
         {

@@ -105,7 +105,7 @@ public class LockSequenceDetector
     /// </summary>
     private static bool IsOpenPalm(TrackedHand hand)
     {
-        if (hand.Gesture == "Open Palm")
+        if (hand.Gesture == HandGesture.OpenPalm)
         {
             return true;
         }
@@ -133,7 +133,7 @@ public class LockSequenceDetector
     /// </summary>
     private static bool IsFist(TrackedHand hand)
     {
-        if (hand.Gesture == "Fist")
+        if (hand.Gesture == HandGesture.Fist)
         {
             return true;
         }

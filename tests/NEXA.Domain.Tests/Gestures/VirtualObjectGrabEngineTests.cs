@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.VirtualObject;
+using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 using Xunit;
 
@@ -24,17 +25,17 @@ public class VirtualObjectGrabEngineTests
     [Fact]
     public void AFistHeldForTwoSeconds_MovesTheObject()
     {
-        Update(650, 420, "Fist");
+        Update(650, 420, HandGesture.Fist);
         _time.Advance(TimeSpan.FromSeconds(1.99));
-        Update(650, 420, "Fist");
+        Update(650, 420, HandGesture.Fist);
         Assert.False(_engine.State.Active);
 
         _time.Advance(TimeSpan.FromSeconds(0.01));
-        Update(650, 420, "Fist");
+        Update(650, 420, HandGesture.Fist);
         Assert.True(_engine.State.Active);
         Assert.Equal((600, 400), (_target.X, _target.Y));
 
-        Update(700, 380, "Fist");
+        Update(700, 380, HandGesture.Fist);
         Assert.Equal((650, 360), (_target.X, _target.Y));
     }
 
@@ -45,7 +46,7 @@ public class VirtualObjectGrabEngineTests
     {
         Grab();
 
-        Update(x, y, "Fist");
+        Update(x, y, HandGesture.Fist);
 
         Assert.Equal((expectedX, expectedY), (_target.X, _target.Y));
     }
@@ -55,8 +56,8 @@ public class VirtualObjectGrabEngineTests
     {
         Grab();
 
-        Update(700, 420, "Open Palm");
-        Update(800, 420, "Fist"); // The fist has to be held again
+        Update(700, 420, HandGesture.OpenPalm);
+        Update(800, 420, HandGesture.Fist); // The fist has to be held again
 
         Assert.False(_engine.State.Active);
         Assert.Equal((600, 400), (_target.X, _target.Y));
@@ -85,13 +86,13 @@ public class VirtualObjectGrabEngineTests
 
     private void Grab()
     {
-        Update(650, 420, "Fist");
+        Update(650, 420, HandGesture.Fist);
         _time.Advance(TimeSpan.FromSeconds(2));
-        Update(650, 420, "Fist");
+        Update(650, 420, HandGesture.Fist);
         Assert.True(_engine.State.Active);
     }
 
-    private void Update(float x, float y, string gesture)
+    private void Update(float x, float y, HandGesture gesture)
     {
         _engine.UpdateGrab(_target, new Point2f(x, y), gesture, 1280, 720);
     }

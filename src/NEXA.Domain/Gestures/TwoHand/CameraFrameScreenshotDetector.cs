@@ -103,7 +103,7 @@ public class CameraFrameScreenshotDetector
     /// </summary>
     public static bool IsLPosture(TrackedHand hand)
     {
-        if (hand.Gesture == "L") return true;
+        if (hand.Gesture == HandGesture.L) return true;
 
         Point2f p2 = hand.SmoothedLandmarks2D[2];
         Point2f p4 = hand.SmoothedLandmarks2D[4];

@@ -82,7 +82,7 @@ public class MonitorThrowDetector
         double knuckleRatio = knuckleDist / Math.Max(1.0, palmSize);
 
         // Verify edge-on posture: Knuckles compressed in 2D projection and hand is not a fist
-        bool isNotFist = hand.Gesture != "Fist" && hand.Gesture != "Pinch Closed";
+        bool isNotFist = hand.Gesture is not (HandGesture.Fist or HandGesture.PinchClosed);
         bool isEdgeOn = isNotFist && knuckleRatio <= EdgeOnThreshold;
         State.IsEdgeOnPosture = isEdgeOn;
 

@@ -212,11 +212,8 @@ public class ScrollDetector
             return null;
         }
 
-        string currentGesture = hand.Gesture;
-        bool isValidGesture = currentGesture == "Hand Up" || currentGesture == "Hand Down" || currentGesture == "Open Palm" || currentGesture == "Tracking";
-
         // Gesture dropout debounce protection
-        if (!isValidGesture)
+        if (hand.Gesture is not (HandGesture.HandUp or HandGesture.HandDown or HandGesture.OpenPalm or HandGesture.Other))
         {
             CountInvalidFrame();
             return null;

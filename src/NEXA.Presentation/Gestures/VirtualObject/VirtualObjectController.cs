@@ -86,10 +86,9 @@ public class VirtualObjectController : IHudStatusProvider, IGestureController
 
         Point2f[] lm = hand.SmoothedLandmarks2D;
         Point2f palmCenter = lm[9];
-        string currentGesture = hand.Gesture;
 
         // 1. Evaluate Grab interaction (clenched fist with required hold duration)
-        _grabEngine.UpdateGrab(TargetObject, palmCenter, currentGesture, frameWidth, frameHeight);
+        _grabEngine.UpdateGrab(TargetObject, palmCenter, hand.Gesture, frameWidth, frameHeight);
 
         // 2. Evaluate Zoom interaction via shared WindowResizeDetector
         if (!_grabEngine.State.Active)

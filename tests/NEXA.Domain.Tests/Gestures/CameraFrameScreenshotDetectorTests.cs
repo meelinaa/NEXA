@@ -76,7 +76,7 @@ public class CameraFrameScreenshotDetectorTests
     public void AnL_IsAlsoRecognizedByItsShape()
     {
         TrackedHand hand = HandPoses.Create(HandPose.L);
-        hand.Gesture = "Tracking";
+        hand.Gesture = HandGesture.Other;
 
         Assert.True(CameraFrameScreenshotDetector.IsLPosture(hand));
     }
