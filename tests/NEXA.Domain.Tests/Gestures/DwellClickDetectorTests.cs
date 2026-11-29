@@ -20,7 +20,7 @@ public class DwellClickDetectorTests
 
     public DwellClickDetectorTests()
     {
-        _detector = new DwellClickDetector(new ScreenCoordinateMapper(1920, 1080), _time);
+        _detector = new DwellClickDetector(new ScreenCoordinateMapper(ScreenLayout.CreateSingle(1920, 1080)), _time);
     }
 
     [Fact]

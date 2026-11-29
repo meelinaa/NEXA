@@ -1,6 +1,5 @@
 using System;
 using System.Drawing;
-using NEXA.Domain.Abstractions;
 using NEXA.Domain.Tracking.Hand;
 
 namespace NEXA.Domain.Gestures.WindowGrab;
@@ -13,58 +12,28 @@ namespace NEXA.Domain.Gestures.WindowGrab;
 /// </summary>
 public class WindowResizeCoordinator
 {
-    private readonly WindowResizeDetector _resizeDetector;
-    private readonly int _screenWidth;
-    private readonly int _screenHeight;
+    private readonly ScreenLayout _screens;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WindowResizeCoordinator"/> class.
+    /// </summary>
+    /// <param name="screens">The monitors that can be used.</param>
+    /// <param name="resizeDetector">Optional custom resize detector.</param>
+    public WindowResizeCoordinator(ScreenLayout screens, WindowResizeDetector? resizeDetector = null)
+    {
+        _screens = screens;
+        Detector = resizeDetector ?? new WindowResizeDetector();
+    }
 
     /// <summary>
     /// Gets the internal window resize detector.
     /// </summary>
-    public WindowResizeDetector Detector => _resizeDetector;
+    public WindowResizeDetector Detector { get; }
 
     /// <summary>
     /// Gets the internal window resize state machine.
     /// </summary>
-    public WindowResizeState State => _resizeDetector.State;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="WindowResizeCoordinator"/> class using display resolution from an input sink.
-    /// </summary>
-    /// <param name="inputSink">Optional input sink to query screen resolution.</param>
-    /// <param name="resizeDetector">Optional custom resize detector.</param>
-    public WindowResizeCoordinator(
-        IInputSink? inputSink = null,
-        WindowResizeDetector? resizeDetector = null)
-    {
-        if (inputSink != null)
-        {
-            (int width, int height) = inputSink.GetScreenResolution();
-            _screenWidth = width > 0 ? width : 1920;
-            _screenHeight = height > 0 ? height : 1080;
-        }
-        else
-        {
-            _screenWidth = 1920;
-            _screenHeight = 1080;
-        }
-        _resizeDetector = resizeDetector ?? new WindowResizeDetector();
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="WindowResizeCoordinator"/> class with explicit monitor dimensions.
-    /// </summary>
-    /// <param name="screenWidth">Monitor display width in pixels.</param>
-    /// <param name="screenHeight">Monitor display height in pixels.</param>
-    /// <param name="resizeDetector">Optional custom resize detector.</param>
-    public WindowResizeCoordinator(
-        int screenWidth,
-        int screenHeight,
-        WindowResizeDetector? resizeDetector = null)
-    {
-        _screenWidth = screenWidth > 0 ? screenWidth : 1920;
-        _screenHeight = screenHeight > 0 ? screenHeight : 1080;
-        _resizeDetector = resizeDetector ?? new WindowResizeDetector();
-    }
+    public WindowResizeState State => Detector.State;
 
     /// <summary>
     /// Updates the size of a held window with the second hand and calculates its position on the desktop.
@@ -78,13 +47,13 @@ public class WindowResizeCoordinator
     {
         if (grabState.IsSnapped)
         {
-            _resizeDetector.Reset();
+            Detector.Reset();
             return grabState.SnapBounds;
         }
 
         if (secondaryHand == null)
         {
-            _resizeDetector.Reset();
+            Detector.Reset();
         }
         else
         {
@@ -97,9 +66,10 @@ public class WindowResizeCoordinator
         int x = targetX + (grabState.InitialWindowBounds.Width - size.Width) / 2;
         int y = targetY + (grabState.InitialWindowBounds.Height - size.Height) / 2;
 
+        Rectangle area = _screens.Area;
         return new Rectangle(
-            Math.Clamp(x, 0, Math.Max(0, _screenWidth - size.Width)),
-            Math.Clamp(y, 0, Math.Max(0, _screenHeight - size.Height)),
+            Math.Clamp(x, area.Left, Math.Max(area.Left, area.Right - size.Width)),
+            Math.Clamp(y, area.Top, Math.Max(area.Top, area.Bottom - size.Height)),
             size.Width,
             size.Height);
     }
@@ -109,17 +79,18 @@ public class WindowResizeCoordinator
     /// </summary>
     public void Reset()
     {
-        _resizeDetector.Reset();
+        Detector.Reset();
     }
 
     private void UpdateSize(WindowGrabState grabState, TrackedHand secondaryHand)
     {
-        (bool shouldResize, int newWidth, int newHeight) = _resizeDetector.Update(
+        Rectangle monitor = _screens.GetMonitorAt(new Point(grabState.CurrentTargetX, grabState.CurrentTargetY));
+        (bool shouldResize, int newWidth, int newHeight) = Detector.Update(
             secondaryHand,
             grabState.WindowSize.Width,
             grabState.WindowSize.Height,
-            _screenWidth,
-            _screenHeight);
+            monitor.Width,
+            monitor.Height);
 
         if (shouldResize && newWidth > 0 && newHeight > 0)
         {

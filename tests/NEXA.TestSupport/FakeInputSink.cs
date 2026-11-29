@@ -30,9 +30,6 @@ public class FakeInputSink : IInputSink
     public WindowId? LastFocusedWindow { get; set; } = new WindowId(0x1000);
     public string LastFocusedTitle { get; set; } = "Test Window";
 
-    public int ScreenWidth { get; set; } = 1920;
-    public int ScreenHeight { get; set; } = 1080;
-
     public List<Rectangle> Monitors { get; set; } = new()
     {
         new Rectangle(0, 0, 1920, 1080),
@@ -94,7 +91,7 @@ public class FakeInputSink : IInputSink
 
     public void MaximizeWindow(WindowId window)
     {
-        SetWindowArea(window, new Rectangle(0, 0, ScreenWidth, ScreenHeight));
+        SetWindowArea(window, Monitors[0]);
     }
 
     public void MinimizeWindow(WindowId window)
@@ -115,11 +112,6 @@ public class FakeInputSink : IInputSink
     public string? GetWindowTitle(WindowId window)
     {
         return Windows.TryGetValue(window, out (Rectangle Bounds, string Title) existing) ? existing.Title : null;
-    }
-
-    public (int width, int height) GetScreenResolution()
-    {
-        return (ScreenWidth, ScreenHeight);
     }
 
     public IReadOnlyList<Rectangle> GetMonitors()

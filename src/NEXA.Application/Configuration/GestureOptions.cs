@@ -32,6 +32,12 @@ public class GestureOptions
     public float ScreenComfortMarginPercent { get; set; } = 0.15f;
 
     /// <summary>
+    /// Whether the pointer and held windows can use all monitors. By default, they only use the primary one, because
+    /// the pointer becomes less precise the larger the desktop is.
+    /// </summary>
+    public bool UseAllMonitors { get; set; }
+
+    /// <summary>
     /// Wrist tilt angle in degrees required to trigger Undo / Redo actions. Default is 42.0 degrees.
     /// </summary>
     [Range(5.0, 170.0)]

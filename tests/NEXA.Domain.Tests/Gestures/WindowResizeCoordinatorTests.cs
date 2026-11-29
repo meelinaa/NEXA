@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
-using NEXA.Domain.Abstractions;
+using System.Numerics;
+using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
@@ -13,7 +14,7 @@ namespace NEXA.Domain.Tests.Gestures;
 /// </summary>
 public class WindowResizeCoordinatorTests
 {
-    private readonly WindowResizeCoordinator _coordinator = new(1920, 1080);
+    private readonly WindowResizeCoordinator _coordinator = new(ScreenLayout.CreateSingle(1920, 1080));
     private readonly WindowGrabState _state = new(TimeProvider.System)
     {
         InitialWindowBounds = new Rectangle(400, 300, 800, 600),
@@ -77,20 +78,37 @@ public class WindowResizeCoordinatorTests
         Assert.False(_coordinator.State.IsActive);
     }
 
-    // If the screen size is unknown, Full HD is used.
-    [Fact]
-    public void TheScreenSize_ComesFromWindowsOrTheDefault()
+    [Theory]
+    [InlineData(-5000, -1920)]
+    [InlineData(-1000, -1000)]
+    [InlineData(5000, 1120)]
+    public void WithTwoMonitors_TheWindowCanReachBoth(int targetX, int expectedX)
     {
-        WindowResizeCoordinator[] coordinators =
-        [
-            new(new FakeInputSink()), // 1920 x 1080
-            new((IInputSink?)null),
-            new(0, 0)
-        ];
+        Rectangle[] monitors = [new(0, 0, 1920, 1080), new(-1920, 0, 1920, 1080)];
+        WindowResizeCoordinator coordinator = new(new ScreenLayout(() => monitors, useAllMonitors: true));
 
-        foreach (WindowResizeCoordinator coordinator in coordinators)
+        Assert.Equal(expectedX, coordinator.Update(_state, null, targetX, 300).X);
+    }
+
+    // The window must not become larger than the monitor it is on.
+    [Theory]
+    [InlineData(100, 1920, 1080)]
+    [InlineData(-900, 1000, 600)]
+    public void TheLargestSize_DependsOnTheMonitor(int x, int maxWidth, int maxHeight)
+    {
+        Rectangle[] monitors = [new(0, 0, 1920, 1080), new(-1000, 0, 1000, 600)];
+        WindowResizeCoordinator coordinator = new(new ScreenLayout(() => monitors, useAllMonitors: true));
+        TrackedHand hand = HandPoses.Create(HandPose.L);
+        _state.CurrentTargetX = x;
+        coordinator.Update(_state, hand, x, 0);
+
+        hand.SmoothedLandmarks2D[4] = new Vector2(-5000, 0);
+        for (int i = 0; i < 60; i++)
         {
-            Assert.Equal(new Rectangle(1120, 480, 800, 600), coordinator.Update(_state, null, 9999, 9999));
+            coordinator.Update(_state, hand, x, 0);
         }
+
+        Assert.InRange(_state.WindowSize.Width, maxWidth - 5, maxWidth);
+        Assert.InRange(_state.WindowSize.Height, maxHeight - 5, maxHeight);
     }
 }

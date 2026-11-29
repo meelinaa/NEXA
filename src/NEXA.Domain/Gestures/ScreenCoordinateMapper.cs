@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 
 namespace NEXA.Domain.Gestures;
 
@@ -15,29 +16,18 @@ public class ScreenCoordinateMapper
     /// </summary>
     public const float DefaultMargin = 0.15f;
 
+    private readonly ScreenLayout _screens;
     private readonly float _margin;
-
-    /// <summary>
-    /// Desktop primary monitor horizontal resolution in pixels.
-    /// </summary>
-    public int ScreenWidth { get; }
-
-    /// <summary>
-    /// Desktop primary monitor vertical resolution in pixels.
-    /// </summary>
-    public int ScreenHeight { get; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ScreenCoordinateMapper"/> class.
     /// </summary>
-    /// <param name="screenWidth">Monitor display width in pixels.</param>
-    /// <param name="screenHeight">Monitor display height in pixels.</param>
+    /// <param name="screens">The monitors that can be reached.</param>
     /// <param name="margin">Share of the camera image that is ignored on each side (0.15 = 15%).</param>
-    public ScreenCoordinateMapper(int screenWidth, int screenHeight, float margin = DefaultMargin)
+    public ScreenCoordinateMapper(ScreenLayout screens, float margin = DefaultMargin)
     {
+        _screens = screens;
         _margin = margin;
-        ScreenWidth = screenWidth > 0 ? screenWidth : 1920;
-        ScreenHeight = screenHeight > 0 ? screenHeight : 1080;
     }
 
     /// <summary>
@@ -47,7 +37,7 @@ public class ScreenCoordinateMapper
     /// <param name="y">Vertical camera coordinate in pixels.</param>
     /// <param name="frameWidth">Camera frame width in pixels.</param>
     /// <param name="frameHeight">Camera frame height in pixels.</param>
-    /// <returns>A tuple with (screenX, screenY). The largest values are the last pixel column and row of the screen.</returns>
+    /// <returns>A tuple with (screenX, screenY). The largest values are the last pixel column and row of the desktop area.</returns>
     public (double screenX, double screenY) MapToScreen(float x, float y, int frameWidth, int frameHeight)
     {
         float marginX = frameWidth * _margin;
@@ -56,8 +46,9 @@ public class ScreenCoordinateMapper
         float normX = Math.Clamp((x - marginX) / (frameWidth - 2 * marginX), 0.0f, 1.0f);
         float normY = Math.Clamp((y - marginY) / (frameHeight - 2 * marginY), 0.0f, 1.0f);
 
-        double screenX = normX * (ScreenWidth - 1);
-        double screenY = normY * (ScreenHeight - 1);
+        Rectangle area = _screens.Area;
+        double screenX = area.X + normX * (area.Width - 1);
+        double screenY = area.Y + normY * (area.Height - 1);
 
         return (screenX, screenY);
     }
@@ -72,8 +63,9 @@ public class ScreenCoordinateMapper
     /// <returns>A tuple with (camX, camY) in camera frame pixel coordinates.</returns>
     public (float camX, float camY) MapFromScreen(int screenX, int screenY, int frameWidth, int frameHeight)
     {
-        float normX = (float)screenX / (ScreenWidth - 1);
-        float normY = (float)screenY / (ScreenHeight - 1);
+        Rectangle area = _screens.Area;
+        float normX = (float)(screenX - area.X) / (area.Width - 1);
+        float normY = (float)(screenY - area.Y) / (area.Height - 1);
 
         float marginX = frameWidth * _margin;
         float marginY = frameHeight * _margin;

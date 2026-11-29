@@ -54,19 +54,18 @@ public class MouseController : IHudStatusProvider, IGestureController
     public event Action? PointerActive;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="MouseController"/> class, querying monitor resolution from the input sink.
+    /// Initializes a new instance of the <see cref="MouseController"/> class.
     /// </summary>
     /// <param name="inputSink">The output adapter for OS inputs.</param>
-    /// <param name="detector">Optional custom dwell click detector.</param>
+    /// <param name="detector">Calculates the pointer position and detects clicks.</param>
     /// <param name="renderer">Optional custom renderer.</param>
     public MouseController(
         IInputSink inputSink,
-        DwellClickDetector? detector = null,
+        DwellClickDetector detector,
         MouseFeedbackRenderer? renderer = null)
     {
         _inputSink = inputSink;
-        (int width, int height) = _inputSink.GetScreenResolution();
-        Detector = detector ?? new DwellClickDetector(new ScreenCoordinateMapper(width, height));
+        Detector = detector;
         _renderer = renderer ?? new MouseFeedbackRenderer();
     }
 

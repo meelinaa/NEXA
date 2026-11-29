@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using Microsoft.Extensions.Time.Testing;
+using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
@@ -21,7 +22,7 @@ public class WindowGrabDetectorTests
 
     public WindowGrabDetectorTests()
     {
-        _detector = new WindowGrabDetector(1920, 1080, time: _time);
+        _detector = new WindowGrabDetector(ScreenLayout.CreateSingle(1920, 1080), time: _time);
     }
 
     [Fact]
@@ -81,6 +82,21 @@ public class WindowGrabDetectorTests
         Assert.False(_detector.State.IsGrabbed);
         Assert.Equal(0.0, _detector.State.HoldDurationSeconds);
         Assert.Null(_detector.State.TargetWindow);
+    }
+
+    // The window used to jump towards its position before docking for one frame.
+    [Fact]
+    public void AfterUndocking_TheWindowStartsBelowTheHand()
+    {
+        Update(TimeSpan.FromSeconds(2.2), HandPose.Fist, 640);
+        Update(TimeSpan.FromMilliseconds(400), HandPose.Fist, 0);
+        Assert.Equal(WindowSnapType.LeftHalf, _detector.State.ActiveSnap);
+
+        Update(FrameTime, HandPose.Fist, 900);
+
+        Assert.False(_detector.State.IsSnapped);
+        Assert.Equal(_detector.State.InitialWindowBounds.X, _detector.State.CurrentTargetX);
+        Assert.Equal(_detector.State.InitialWindowBounds.Y, _detector.State.CurrentTargetY);
     }
 
     // During fast movements, a fist can look half-closed for a longer time. Relaxed hands are often half-closed,

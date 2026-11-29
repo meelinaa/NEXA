@@ -21,8 +21,8 @@ public class CoordinateMappingBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        _mapperFhd = new ScreenCoordinateMapper(1920, 1080);
-        _mapper4K = new ScreenCoordinateMapper(3840, 2160);
+        _mapperFhd = new ScreenCoordinateMapper(ScreenLayout.CreateSingle(1920, 1080));
+        _mapper4K = new ScreenCoordinateMapper(ScreenLayout.CreateSingle(3840, 2160));
     }
 
     [Benchmark(Baseline = true)]

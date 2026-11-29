@@ -20,8 +20,6 @@ namespace NEXA.Presentation.Gestures.WindowGrab;
 public class WindowGrabController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
-    private readonly int _screenWidth;
-    private readonly int _screenHeight;
     private readonly WindowResizeCoordinator _resizeCoordinator;
     private readonly WindowGrabRenderer _renderer;
 
@@ -75,19 +73,18 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
     /// Initializes a new instance of the <see cref="WindowGrabController"/> class.
     /// </summary>
     /// <param name="inputSink">The output adapter for OS inputs.</param>
-    /// <param name="detector">Optional custom detector instance.</param>
-    /// <param name="resizeCoordinator">Optional custom resize coordinator.</param>
+    /// <param name="detector">Detects when a window is grabbed and moved.</param>
+    /// <param name="resizeCoordinator">Changes the size of a held window.</param>
     /// <param name="renderer">Optional custom renderer instance.</param>
     public WindowGrabController(
         IInputSink inputSink,
-        WindowGrabDetector? detector = null,
-        WindowResizeCoordinator? resizeCoordinator = null,
+        WindowGrabDetector detector,
+        WindowResizeCoordinator resizeCoordinator,
         WindowGrabRenderer? renderer = null)
     {
         _inputSink = inputSink;
-        (_screenWidth, _screenHeight) = _inputSink.GetScreenResolution();
-        Detector = detector ?? new WindowGrabDetector(_screenWidth, _screenHeight);
-        _resizeCoordinator = resizeCoordinator ?? new WindowResizeCoordinator(_screenWidth, _screenHeight);
+        Detector = detector;
+        _resizeCoordinator = resizeCoordinator;
         _renderer = renderer ?? new WindowGrabRenderer();
     }
 

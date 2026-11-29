@@ -224,7 +224,7 @@ NEXA/
 The QR code contains a random 128-bit access code that changes at every start. Do not show it to others. As soon as a phone has sent a valid image, NEXA rejects all other devices and no longer shows the QR code. If the connection is lost, the website on the phone keeps trying to reconnect. To use another phone, restart NEXA.
 
 ### Settings
-You can change the camera resolution, model paths, CPU threads per model, gesture thresholds and filter values in [`appsettings.json`](src/NEXA/appsettings.json). NEXA does not start with invalid values and names the affected setting. Log files are stored in `%LOCALAPPDATA%\NEXA\logs`.
+You can change the camera resolution, model paths, CPU threads per model, gesture thresholds, usable monitors and filter values in [`appsettings.json`](src/NEXA/appsettings.json). NEXA does not start with invalid values and names the affected setting. Log files are stored in `%LOCALAPPDATA%\NEXA\logs`.
 
 ---
 
@@ -333,7 +333,7 @@ Only the hand landmarks, which MediaPipe had detected in the photos, and the ima
 
 - **Windows Only:** Window control and audio use the Win32 and Core Audio APIs. Linux or macOS would need separate adapters. Only the logic tests in `NEXA.Domain.Tests` also run on Linux.
 - **Phone Camera:** The website and the receiver were tested together in desktop Chrome with a simulated camera, but not yet with a real phone or Safari. If you confirm the certificate warning without comparing the fingerprint, an attacker in the same network could intercept the connection and send their own images. NEXA recognizes the phone by its IP address, so it has to be restarted if this address changes. A device that keeps opening new connections can keep the phone from connecting. After a crash, signing out or shutting down, the private key of the certificate can stay in the Windows user profile. The certificate expires after 7 days.
-- **Primary Monitor:** The pointer and the window drag only cover the primary monitor. Only the monitor throw moves windows to other monitors.
+- **Multiple Monitors:** By default, the pointer and held windows only use the primary monitor. With `UseAllMonitors` in `appsettings.json`, they use all of them. The same hand movement then covers a larger area, so the pointer becomes less precise. This setting was only tested with simulated monitors.
 - **Display Scaling:** Screenshots always use the full resolution. Mouse and window positions use the scaled coordinates that Windows provides.
 - **Fixed Pixel Values:** Some gestures still use fixed pixel distances. They can react differently depending on how far the hand is from the camera.
 - **Occlusion:** If one hand covers the other, the models can briefly lose a hand or confuse both hands.

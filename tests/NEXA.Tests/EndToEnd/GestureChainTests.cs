@@ -169,6 +169,42 @@ public sealed class GestureChainTests : IDisposable
         Assert.Equal((0, 0), (_simulator.Input.UndoCount, _simulator.Input.RedoCount));
     }
 
+    // ------------------------------------------------------------- Monitors
+
+    // The second monitor is to the left of the primary one.
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, -1920)]
+    public void ThePointer_OnlyReachesTheOtherMonitorsIfTheyAreSwitchedOn(bool useAllMonitors, int expectedX)
+    {
+        using GestureSimulator simulator = new(useAllMonitors: useAllMonitors);
+        simulator.Input.Monitors = [new Rectangle(0, 0, 1920, 1080), new Rectangle(-1920, 0, 1920, 1080)];
+
+        simulator.ShowFor(2, HandPoses.CreateAtFingertip(HandPose.Pointing, 100, 360));
+
+        Assert.Equal(expectedX, simulator.Input.CursorX);
+    }
+
+    [Fact]
+    public void AHeldWindow_CanBeMovedToAnotherMonitor()
+    {
+        using GestureSimulator simulator = new(useAllMonitors: true);
+        simulator.Input.Monitors = [new Rectangle(0, 0, 1920, 1080), new Rectangle(-1920, 0, 1920, 1080)];
+        simulator.Input.WindowAtEveryPosition = Window;
+
+        simulator.ShowFor(2.3, HandPoses.Create(HandPose.Fist, 800));
+        Assert.True(simulator.Input.Windows[Window].Bounds.Left >= 0);
+
+        for (int x = 800; x >= 400; x -= 10)
+        {
+            simulator.ShowFrame(HandPoses.Create(HandPose.Fist, x));
+            Assert.False(simulator.Controllers.WindowGrab.State.IsSnapped); // The edge between both monitors is ignored
+        }
+
+        simulator.ShowFor(0.5, HandPoses.Create(HandPose.Fist, 400));
+        Assert.True(simulator.Input.Windows[Window].Bounds.Right <= 0);
+    }
+
     // --------------------------------------------------------------- Volume
 
     [Theory]

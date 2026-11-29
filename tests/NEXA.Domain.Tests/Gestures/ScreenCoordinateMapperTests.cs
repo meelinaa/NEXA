@@ -1,3 +1,5 @@
+using System;
+using System.Drawing;
 using NEXA.Domain.Gestures;
 using Xunit;
 
@@ -13,7 +15,7 @@ public class ScreenCoordinateMapperTests
     public void MapToScreen_WithCenterFrameCoordinates_MapsToCenterDesktop()
     {
         // Arrange
-        ScreenCoordinateMapper mapper = new(1920, 1080);
+        ScreenCoordinateMapper mapper = new(ScreenLayout.CreateSingle(1920, 1080));
         float centerX = 640f;
         float centerY = 360f;
         int frameW = 1280;
@@ -35,7 +37,7 @@ public class ScreenCoordinateMapperTests
     public void MapToScreen_WithMarginBoundaries_ClampsToValidDesktopLimits(float camX, float camY, double expectedScreenX, double expectedScreenY)
     {
         // Arrange
-        ScreenCoordinateMapper mapper = new(1920, 1080);
+        ScreenCoordinateMapper mapper = new(ScreenLayout.CreateSingle(1920, 1080));
 
         // Act
         (double screenX, double screenY) = mapper.MapToScreen(camX, camY, 1280, 720);
@@ -53,7 +55,7 @@ public class ScreenCoordinateMapperTests
     public void MapFromScreen_InvertsMapToScreen_PreservingIntermediateCoordinates(float originalCamX, float originalCamY)
     {
         // Arrange
-        ScreenCoordinateMapper mapper = new(1920, 1080);
+        ScreenCoordinateMapper mapper = new(ScreenLayout.CreateSingle(1920, 1080));
         int frameW = 1280;
         int frameH = 720;
 
@@ -71,7 +73,7 @@ public class ScreenCoordinateMapperTests
     public void MapToScreen_CrossChecksAgainstIndependentLinearFormula()
     {
         // Arrange
-        ScreenCoordinateMapper mapper = new(3840, 2160);
+        ScreenCoordinateMapper mapper = new(ScreenLayout.CreateSingle(3840, 2160));
         float testX = 400f;
         float testY = 250f;
         int frameW = 1000;
@@ -98,7 +100,7 @@ public class ScreenCoordinateMapperTests
     [InlineData(0.25f, 0.25)]
     public void MapToScreen_UsesTheConfiguredMargin(float margin, double ignoredShare)
     {
-        ScreenCoordinateMapper mapper = new(1920, 1080, margin);
+        ScreenCoordinateMapper mapper = new(ScreenLayout.CreateSingle(1920, 1080), margin);
 
         (double atMargin, _) = mapper.MapToScreen((float)(1280 * ignoredShare), 360, 1280, 720);
         (double insideMargin, _) = mapper.MapToScreen((float)(1280 * ignoredShare) + 10, 360, 1280, 720);
@@ -107,17 +109,20 @@ public class ScreenCoordinateMapperTests
         Assert.True(insideMargin > 0.0);
     }
 
-    // RIGHT-BIC[E]P: Verifies that passing zero or negative constructor resolutions defaults gracefully to standard 1080p without throwing.
+    // The left monitor has negative coordinates.
     [Theory]
-    [InlineData(0, 0)]
-    [InlineData(-1920, -1080)]
-    public void Constructor_WithInvalidResolutions_DefaultsToFullHD(int invalidW, int invalidH)
+    [InlineData(0f, -1920.0)]
+    [InlineData(640f, -0.5)]
+    [InlineData(1280f, 1919.0)]
+    public void WithAllMonitors_TheWholeDesktopCanBeReached(float camX, double expectedX)
     {
-        // Arrange & Act
-        ScreenCoordinateMapper mapper = new(invalidW, invalidH);
+        Rectangle[] monitors = [new(0, 0, 1920, 1080), new(-1920, 0, 1920, 1080)];
+        ScreenCoordinateMapper mapper = new(new ScreenLayout(() => monitors, useAllMonitors: true));
 
-        // Assert
-        Assert.Equal(1920, mapper.ScreenWidth);
-        Assert.Equal(1080, mapper.ScreenHeight);
+        (double screenX, _) = mapper.MapToScreen(camX, 360, 1280, 720);
+        (float restoredCamX, _) = mapper.MapFromScreen((int)Math.Round(screenX), 540, 1280, 720);
+
+        Assert.Equal(expectedX, screenX, 3);
+        Assert.Equal(Math.Clamp(camX, 192, 1088), restoredCamX, 0);
     }
 }

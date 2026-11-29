@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using Microsoft.Extensions.Time.Testing;
+using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.WindowGrab;
 using Xunit;
 
@@ -15,7 +16,7 @@ public class WindowDockingTests
     private const int Height = 1000;
 
     private readonly FakeTimeProvider _time = new();
-    private readonly WindowSnapEngine _engine = new(Width, Height);
+    private readonly WindowSnapEngine _engine = new(ScreenLayout.CreateSingle(Width, Height));
     private readonly WindowGrabState _state;
 
     public WindowDockingTests()
@@ -84,7 +85,7 @@ public class WindowDockingTests
     [InlineData(1000, 950, WindowSnapType.BottomHalf)]
     public void TheCenterOfTheWindow_AlsoDocks(int centerX, int centerY, WindowSnapType expected)
     {
-        _engine.ProcessSnapping(_state, 1000, 500, centerX - 300, centerY - 200, 600, 400, out _, out _, out _);
+        _engine.Update(_state, new Point(1000, 500), new Rectangle(centerX - 300, centerY - 200, 600, 400));
 
         Assert.Equal(expected, _state.ActiveSnap);
     }
@@ -101,6 +102,54 @@ public class WindowDockingTests
         Assert.Equal(new Rectangle(500, 475, 1000, 500), _state.InitialWindowBounds);
     }
 
+    // Windows dock to the monitor below the hand. Monitors to the left have negative coordinates.
+    [Theory]
+    [InlineData(-1970, 500, WindowSnapType.LeftHalf, -2000, 0, 1000, 1000)]
+    [InlineData(-1970, 20, WindowSnapType.TopLeftCorner, -2000, 0, 1000, 500)]
+    [InlineData(-500, 990, WindowSnapType.BottomHalf, -2000, 500, 2000, 500)]
+    [InlineData(500, 10, WindowSnapType.TopHalf, 0, 0, 2000, 500)]
+    [InlineData(1990, 500, WindowSnapType.RightHalf, 1000, 0, 1000, 1000)]
+    public void WithTwoMonitors_TheMonitorBelowTheHandIsUsed(
+        int x, int y, WindowSnapType zone, int areaX, int areaY, int areaWidth, int areaHeight)
+    {
+        MoveBetweenTwoMonitors(new Point(x, y));
+
+        Assert.Equal(zone, _state.ActiveSnap);
+        Assert.Equal(new Rectangle(areaX, areaY, areaWidth, areaHeight), _state.SnapBounds);
+    }
+
+    // Otherwise, a window would dock on its way to the next monitor.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    public void WhereTwoMonitorsTouch_NothingIsDocked(int x)
+    {
+        MoveBetweenTwoMonitors(new Point(x, 500));
+
+        Assert.False(_state.IsSnapped);
+    }
+
+    [Fact]
+    public void MovingToTheNextMonitor_UndocksTheWindow()
+    {
+        MoveBetweenTwoMonitors(new Point(-500, 10));
+        Assert.Equal(WindowSnapType.TopHalf, _state.ActiveSnap);
+        _time.Advance(WindowGrabState.SnapLockDuration);
+
+        Point? position = MoveBetweenTwoMonitors(new Point(10, 10));
+
+        Assert.Equal(new Point(0, 0), position); // The window stays on the monitor below the hand
+        Assert.False(_state.IsSnapped);
+    }
+
+    private Point? MoveBetweenTwoMonitors(Point hand)
+    {
+        Rectangle[] monitors = [new(0, 0, Width, Height), new(-Width, 0, Width, Height)];
+        WindowSnapEngine engine = new(new ScreenLayout(() => monitors, useAllMonitors: true));
+
+        return engine.Update(_state, hand, new Rectangle(hand.X - 300, 300, 600, 400));
+    }
+
     private static int Closer(int away, int hand)
     {
         return away - Math.Sign(away - hand);
@@ -112,7 +161,6 @@ public class WindowDockingTests
     /// <returns>The new position of the window if it was undocked; otherwise, <c>null</c>.</returns>
     private Point? MoveHand(Point hand)
     {
-        _engine.ProcessSnapping(_state, hand.X, hand.Y, 700, 300, 600, 400, out bool isUndocked, out int x, out int y);
-        return isUndocked ? new Point(x, y) : null;
+        return _engine.Update(_state, hand, new Rectangle(700, 300, 600, 400));
     }
 }

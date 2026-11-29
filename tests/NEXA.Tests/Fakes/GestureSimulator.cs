@@ -41,12 +41,15 @@ public sealed class GestureSimulator : IDisposable
     /// </summary>
     /// <param name="showDemoObject">Whether to start with the virtual test object (<c>--demo</c>).</param>
     /// <param name="audio">Optional audio adapter with a prepared state.</param>
-    public GestureSimulator(bool showDemoObject = false, FakeAudioSink? audio = null)
+    /// <param name="useAllMonitors">Whether the pointer and held windows can use all monitors.</param>
+    public GestureSimulator(bool showDemoObject = false, FakeAudioSink? audio = null, bool useAllMonitors = false)
     {
         Audio = audio ?? new FakeAudioSink();
+        NexaConfiguration configuration = new();
+        configuration.Gestures.UseAllMonitors = useAllMonitors;
 
         ServiceCollection services = new();
-        services.AddNexaServices(new NexaConfiguration(), CommandLineOptions.Parse(showDemoObject ? ["--demo"] : []));
+        services.AddNexaServices(configuration, CommandLineOptions.Parse(showDemoObject ? ["--demo"] : []));
         services.AddSingleton<TimeProvider>(Time);
         services.AddSingleton<IInputSink>(Input);
         services.AddSingleton<IAudioSink>(Audio);

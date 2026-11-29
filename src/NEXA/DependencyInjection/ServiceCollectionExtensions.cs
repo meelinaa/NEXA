@@ -103,7 +103,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<TwoHandGestureRenderer>();
 
         // 4. Domain Engines & Detectors
-        services.AddSingleton(sp => CreateScreenMapper(sp, gestures));
+        services.AddSingleton(sp => new ScreenLayout(
+            sp.GetRequiredService<IInputSink>().GetMonitors,
+            gestures.UseAllMonitors,
+            sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new ScreenCoordinateMapper(sp.GetRequiredService<ScreenLayout>(), gestures.ScreenComfortMarginPercent));
         services.AddSingleton(sp =>
         {
             ScreenCoordinateMapper mapper = sp.GetRequiredService<ScreenCoordinateMapper>();
@@ -112,15 +116,14 @@ public static class ServiceCollectionExtensions
             detector.DwellState.DwellRadiusPx = gestures.DwellRadiusPixels;
             return detector;
         });
-        services.AddSingleton(sp =>
-        {
-            ScreenCoordinateMapper mapper = sp.GetRequiredService<ScreenCoordinateMapper>();
-            return new WindowGrabDetector(mapper.ScreenWidth, mapper.ScreenHeight, mapper, time: sp.GetRequiredService<TimeProvider>());
-        });
+        services.AddSingleton(sp => new WindowGrabDetector(
+            sp.GetRequiredService<ScreenLayout>(),
+            sp.GetRequiredService<ScreenCoordinateMapper>(),
+            time: sp.GetRequiredService<TimeProvider>()));
 
         // The window has its own resize detector. If it shared one with the test object, they would affect each other.
         services.AddSingleton(sp => new WindowResizeCoordinator(
-            sp.GetRequiredService<IInputSink>(),
+            sp.GetRequiredService<ScreenLayout>(),
             new WindowResizeDetector { Deadzone = gestures.ResizeDeadzonePercent }));
         services.AddSingleton<ScrollDetector>();
         services.AddSingleton<VolumeDetector>();
@@ -183,11 +186,5 @@ public static class ServiceCollectionExtensions
         }
 
         return VideoCaptureFrameSource.ForWebcam(startOptions.CameraIndex ?? camera.DeviceIndex, camera, time);
-    }
-
-    private static ScreenCoordinateMapper CreateScreenMapper(IServiceProvider services, GestureOptions gestures)
-    {
-        (int width, int height) = services.GetRequiredService<IInputSink>().GetScreenResolution();
-        return new ScreenCoordinateMapper(width, height, gestures.ScreenComfortMarginPercent);
     }
 }

@@ -102,6 +102,11 @@ public class WindowGrabState(TimeProvider time)
     public bool IsSnapped => ActiveSnap != WindowSnapType.None;
 
     /// <summary>
+    /// The area of the monitor to which the window is docked.
+    /// </summary>
+    public Rectangle SnapMonitor { get; internal set; }
+
+    /// <summary>
     /// The computed desktop boundary rectangle applied during the active snap state.
     /// </summary>
     public Rectangle SnapBounds { get; internal set; }

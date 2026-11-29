@@ -15,9 +15,6 @@ public static class Win32NativeInterop
     [DllImport("user32.dll")]
     public static extern bool SetCursorPos(int X, int Y);
 
-    [DllImport("user32.dll")]
-    public static extern int GetSystemMetrics(int nIndex);
-
     [DllImport("user32.dll", SetLastError = true)]
     public static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
@@ -68,8 +65,6 @@ public static class Win32NativeInterop
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     public static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
 
-    public const int SM_CXSCREEN = 0;
-    public const int SM_CYSCREEN = 1;
 
     public const uint GA_ROOT = 2;
 

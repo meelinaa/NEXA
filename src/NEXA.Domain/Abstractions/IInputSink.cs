@@ -94,12 +94,7 @@ public interface IInputSink
     string LastFocusedTitle { get; set; }
 
     /// <summary>
-    /// Gets the primary screen resolution (width, height) in pixels.
-    /// </summary>
-    (int width, int height) GetScreenResolution();
-
-    /// <summary>
-    /// Gets the areas of all monitors on the desktop.
+    /// Gets the areas of all monitors on the desktop. The primary monitor starts at 0/0.
     /// </summary>
     IReadOnlyList<Rectangle> GetMonitors();
 

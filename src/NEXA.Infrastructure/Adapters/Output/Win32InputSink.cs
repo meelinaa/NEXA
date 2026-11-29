@@ -139,12 +139,6 @@ public class Win32InputSink : IInputSink
     }
 
     /// <inheritdoc/>
-    public (int width, int height) GetScreenResolution()
-    {
-        return _monitor.GetScreenResolution();
-    }
-
-    /// <inheritdoc/>
     public IReadOnlyList<Rectangle> GetMonitors()
     {
         return _monitor.GetMonitors();

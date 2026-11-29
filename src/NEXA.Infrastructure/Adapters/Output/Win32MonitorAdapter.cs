@@ -16,19 +16,6 @@ namespace NEXA.Infrastructure.Adapters.Output;
 public class Win32MonitorAdapter
 {
     /// <summary>
-    /// Queries the primary display resolution of the active desktop.
-    /// </summary>
-    /// <returns>A tuple containing (width, height) in physical pixels.</returns>
-    public (int width, int height) GetScreenResolution()
-    {
-        int width = Win32NativeInterop.GetSystemMetrics(Win32NativeInterop.SM_CXSCREEN);
-        int height = Win32NativeInterop.GetSystemMetrics(Win32NativeInterop.SM_CYSCREEN);
-        if (width <= 0) width = 1920;
-        if (height <= 0) height = 1080;
-        return (width, height);
-    }
-
-    /// <summary>
     /// Enumerates the desktop pixel bounds of all active physical and virtual display monitors.
     /// </summary>
     /// <returns>A list of bounding rectangles in virtual desktop screen space, sorted left-to-right.</returns>
@@ -48,12 +35,6 @@ public class Win32MonitorAdapter
             }
             return true;
         }, IntPtr.Zero);
-
-        if (monitors.Count == 0)
-        {
-            (int sw, int sh) = GetScreenResolution();
-            monitors.Add(new Rectangle(0, 0, sw, sh));
-        }
 
         // Sort monitors spatially from left to right along horizontal coordinate
         return monitors.OrderBy(m => m.X).ToList();

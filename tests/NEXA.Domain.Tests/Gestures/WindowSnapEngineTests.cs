@@ -1,9 +1,9 @@
 using System;
 using System.Drawing;
 using System.Numerics;
-using System.Threading;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Abstractions;
+using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
@@ -21,7 +21,7 @@ public class WindowSnapEngineTests
     public void Update_WhenMovedToTopLeftCorner_SnapsToQuarterScreenTopLeft()
     {
         // Arrange
-        WindowGrabDetector detector = new(1920, 1080);
+        WindowGrabDetector detector = new(ScreenLayout.CreateSingle(1920, 1080));
         IInputSink inputSink = new FakeInputSink();
 
         detector.State.IsGrabbed = true;
@@ -48,11 +48,11 @@ public class WindowSnapEngineTests
     public void ProcessSnapping_ExactThresholdBoundary_EngagesSnap()
     {
         // Arrange
-        WindowSnapEngine engine = new(1920, 1080);
+        WindowSnapEngine engine = new(ScreenLayout.CreateSingle(1920, 1080));
         WindowGrabState state = new(TimeProvider.System);
 
         // Act
-        engine.ProcessSnapping(state, 20, 540, 20, 540, 960, 540, out bool shouldReanchor, out _, out _);
+        engine.Update(state, new Point(20, 540), new Rectangle(20, 540, 960, 540));
 
         // Assert
         Assert.True(state.IsSnapped);
@@ -65,7 +65,7 @@ public class WindowSnapEngineTests
     {
         // Arrange
         FakeTimeProvider time = new();
-        WindowGrabDetector detector = new(1920, 1080, time: time);
+        WindowGrabDetector detector = new(ScreenLayout.CreateSingle(1920, 1080), time: time);
         IInputSink inputSink = new FakeInputSink();
 
         detector.State.IsGrabbed = true;
@@ -96,11 +96,11 @@ public class WindowSnapEngineTests
     public void ProcessSnapping_RightHalf_CalculatesExactHalfScreenDimensions()
     {
         // Arrange
-        WindowSnapEngine engine = new(2560, 1440);
+        WindowSnapEngine engine = new(ScreenLayout.CreateSingle(2560, 1440));
         WindowGrabState state = new(TimeProvider.System);
 
         // Act
-        engine.ProcessSnapping(state, 2550, 720, 2550, 720, 1000, 600, out _, out _, out _);
+        engine.Update(state, new Point(2550, 720), new Rectangle(2550, 720, 1000, 600));
 
         // Assert
         Assert.Equal(WindowSnapType.RightHalf, state.ActiveSnap);
@@ -115,11 +115,11 @@ public class WindowSnapEngineTests
     public void ProcessSnapping_WithZeroDimensions_HandlesSafelyWithoutException()
     {
         // Arrange
-        WindowSnapEngine engine = new(1920, 1080);
+        WindowSnapEngine engine = new(ScreenLayout.CreateSingle(1920, 1080));
         WindowGrabState state = new(TimeProvider.System);
 
         // Act & Assert
-        engine.ProcessSnapping(state, 0, 0, 0, 0, 0, 0, out bool shouldReanchor, out int reanchoredX, out int reanchoredY);
+        engine.Update(state, new Point(0, 0), default);
         Assert.True(state.IsSnapped);
     }
 }
