@@ -97,9 +97,32 @@ graph TD
     J --> K["Infrastructure Adapters (Win32 API, CoreAudio COM, GDI)"]
 ```
 
+### Solution Layout
+
+```text
+NEXA/
+├── NEXA.slnx
+├── src/
+│   ├── NEXA.Domain/             # Core: no references to other NEXA projects
+│   │   ├── Abstractions/        # Ports (IInputSink, IAudioSink, IFrameSource, ...)
+│   │   ├── Filter/              # 1€-filter signal smoothing
+│   │   ├── Gestures/            # Arbitration/ + one folder per feature (detector, state)
+│   │   └── Tracking/            # Detection, Face and Hand tracking models
+│   ├── NEXA.Application/        # Configuration, frame pipeline, shared helpers
+│   ├── NEXA.Infrastructure/     # Adapters (Capture, Display, Win32 Output) and ONNX Vision
+│   ├── NEXA.Presentation/       # Gestures/ (controller, renderer per feature) and Overlays/
+│   └── NEXA/                    # Host: Program, DependencyInjection, Engine, models
+├── tests/
+│   └── NEXA.Tests/              # Mirrors the src layers, plus EndToEnd/ and Fakes/
+└── benchmarks/
+    └── NEXA.Benchmarks/         # BenchmarkDotNet suite
+```
+
+Project references only point inward: `NEXA` → `NEXA.Presentation` → `NEXA.Infrastructure` → `NEXA.Application` → `NEXA.Domain`. Outer projects may also reference any layer further in. Namespaces match the folder structure, and the feature folders use the same names in `NEXA.Domain/Gestures` and `NEXA.Presentation/Gestures`.
+
 ### Architectural Principles
 1. **Hexagonal Domain Separation (`NEXA.Domain`):** Contains pure mathematical filters ($1\text{€}$-Filter, Linear Regression), kinematic detectors, gesture state machines, and Port interfaces (`IInputSink`, `IAudioSink`). Zero references to UI or platform binaries.
-2. **Vertical Slice Pattern:** Each feature (e.g. `Volume`, `Scroll`, `WindowGrab`, `HearNoEvil`) is organized into dedicated `Detector` (math), `State` (POCO state machine), `Controller` (lifecycle), and `Renderer` (AR visual feedback) components.
+2. **Vertical Slice Pattern:** Each feature (e.g. `Volume`, `Scroll`, `WindowGrab`, `HearNoEvil`) is organized into dedicated `Detector` (math) and `State` (POCO state machine) components in `NEXA.Domain/Gestures/<Feature>`, and `Controller` (lifecycle) and `Renderer` (AR visual feedback) components in `NEXA.Presentation/Gestures/<Feature>`.
 3. **Global Gesture Arbitrator (`IGestureArbitrator`):** Manages exclusive execution locks. Prevents accidental volume adjustments during window drags, blocks sound changes when 2 hands are framing screenshots, and grants immediate high-priority override to mouse pointing.
 4. **Zero-Allocation Ring Buffers (`MatRingBuffer`):** Recycles native OpenCV matrix pointers in a fixed 4-slot ring buffer to eliminate Gen-0 GC allocation pressure during 60 FPS processing loops.
 
@@ -137,7 +160,7 @@ graph TD
    ```
 
 2. **Verify Model Assets:**
-   Ensure the pre-trained ONNX models are present in the `NEXA/models/` folder:
+   Ensure the pre-trained ONNX models are present in the `src/NEXA/models/` folder:
    - `palm_detection.onnx`
    - `handpose_estimation.onnx`
    - `blazeface.onnx`
@@ -146,14 +169,14 @@ graph TD
 3. **Run Application:**
    ```bash
    # Launch with default USB webcam (Index 0)
-   dotnet run --project NEXA
+   dotnet run --project src/NEXA
 
    # Launch directly in Wireless Smartphone Camera mode
-   dotnet run --project NEXA -- --phone
+   dotnet run --project src/NEXA -- --phone
 
    # Launch with a specific camera index or network stream
-   dotnet run --project NEXA -- --cam 1
-   dotnet run --project NEXA -- --url "http://192.168.1.50:8080/video"
+   dotnet run --project src/NEXA -- --cam 1
+   dotnet run --project src/NEXA -- --url "http://192.168.1.50:8080/video"
    ```
 
 4. **Run Automated Test Suite:**
