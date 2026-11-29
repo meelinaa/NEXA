@@ -29,6 +29,12 @@ public class VolumeDetector
     public const float MaxChangePerFrame = 0.02f;
 
     /// <summary>
+    /// If the volume differs from the last value by more than this, something else has changed it. Smaller
+    /// differences can come from devices that round the volume.
+    /// </summary>
+    public const float MaxRoundingError = 0.05f;
+
+    /// <summary>
     /// Gets the internal state container tracking baseline angles, volume levels, and dial geometry.
     /// </summary>
     public VolumeState State { get; } = new();
@@ -114,11 +120,14 @@ public class VolumeDetector
         double currentAngle = Math.Atan2(indexVec.Y, indexVec.X) * 180.0 / Math.PI;
 
         // 3. Gesture Initiation: Lock Baseline Angle & Capture Starting System Volume
-        if (!State.IsActive)
+        // If the volume was changed by something else, the gesture starts over with this value. After switching to
+        // headphones, for example, they would otherwise suddenly play at the volume of the speakers.
+        float currentVolume = audioSink.GetMasterVolume();
+        if (!State.IsActive || Math.Abs(currentVolume - State.SmoothedVolume) > MaxRoundingError)
         {
             State.IsActive = true;
             State.BaselineAngle = currentAngle;
-            State.BaselineVolume = audioSink.GetMasterVolume();
+            State.BaselineVolume = currentVolume;
             State.SmoothedVolume = State.BaselineVolume;
             State.AngleDelta = 0.0;
             return (true, State.SmoothedVolume);

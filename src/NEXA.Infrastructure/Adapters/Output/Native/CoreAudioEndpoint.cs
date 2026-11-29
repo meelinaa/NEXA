@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using static NEXA.Infrastructure.Adapters.Output.Native.CoreAudioInterop;
 
 namespace NEXA.Infrastructure.Adapters.Output.Native;
 
@@ -36,7 +37,6 @@ internal interface IAudioEndpoint
 /// </summary>
 internal sealed class CoreAudioEndpoint : IAudioEndpoint
 {
-    private const int MultimediaRole = 1;
     private const int AllServerContexts = 23; // CLSCTX_ALL
 
     private readonly IAudioEndpointVolume _volume;
@@ -91,63 +91,5 @@ internal sealed class CoreAudioEndpoint : IAudioEndpoint
         device.Activate(ref interfaceId, AllServerContexts, IntPtr.Zero, out object volume);
 
         return new CoreAudioEndpoint((IAudioEndpointVolume)volume);
-    }
-
-    // The methods return void, so .NET turns every error code into an exception. The order must match the Windows
-    // interfaces. Methods that NEXA does not use are only needed to keep this order.
-    [ComImport]
-    [Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class MMDeviceEnumerator
-    {
-    }
-
-    [ComImport]
-    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDeviceEnumerator
-    {
-        void EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
-
-        void GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice endpoint);
-    }
-
-    [ComImport]
-    [Guid("D666063F-1587-4E43-81F1-B948E807363F")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDevice
-    {
-        void Activate(ref Guid interfaceId, int context, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object result);
-    }
-
-    [ComImport]
-    [Guid("5CDF2C82-841E-4546-9722-0CF74078229A")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioEndpointVolume
-    {
-        void RegisterControlChangeNotify(IntPtr notify);
-
-        void UnregisterControlChangeNotify(IntPtr notify);
-
-        void GetChannelCount(out int channelCount);
-
-        void SetMasterVolumeLevel(float levelDb, ref Guid eventContext);
-
-        void SetMasterVolumeLevelScalar(float level, ref Guid eventContext);
-
-        void GetMasterVolumeLevel(out float levelDb);
-
-        void GetMasterVolumeLevelScalar(out float level);
-
-        void SetChannelVolumeLevel(int channelNumber, float levelDb, ref Guid eventContext);
-
-        void SetChannelVolumeLevelScalar(int channelNumber, float level, ref Guid eventContext);
-
-        void GetChannelVolumeLevel(int channelNumber, out float levelDb);
-
-        void GetChannelVolumeLevelScalar(int channelNumber, out float level);
-
-        void SetMute([MarshalAs(UnmanagedType.Bool)] bool isMuted, ref Guid eventContext);
-
-        void GetMute([MarshalAs(UnmanagedType.Bool)] out bool isMuted);
     }
 }
