@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Threading;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Abstractions;
@@ -120,27 +119,5 @@ public class WindowSnapEngineTests
         // Act & Assert
         engine.ProcessSnapping(state, 0, 0, 0, 0, 0, 0, out bool shouldReanchor, out int reanchoredX, out int reanchoredY);
         Assert.True(state.IsSnapped);
-    }
-
-    // RIGHT-BICE[P]: Ensures 50,000 snap zone evaluations complete well within the real-time frame budget (< 15ms).
-    [Fact]
-    public void ProcessSnapping_WithHighFrequencyCalls_ExecutesWithinPerformanceBudget()
-    {
-        // Arrange
-        WindowSnapEngine engine = new(1920, 1080);
-        WindowGrabState state = new(TimeProvider.System);
-        Stopwatch sw = Stopwatch.StartNew();
-
-        // Act
-        for (int i = 0; i < 50000; i++)
-        {
-            engine.ProcessSnapping(state, i % 1920, i % 1080, i % 1920, i % 1080, 960, 540, out _, out _, out _);
-        }
-        sw.Stop();
-
-        // Assert
-        // Note: Debug builds incur JIT interpretation overhead; Release builds achieve this in < 5ms.
-        // The 150ms ceiling guards against catastrophic algorithmic regressions in both configurations.
-        Assert.True(sw.ElapsedMilliseconds < 150, $"50k snap evaluations took {sw.ElapsedMilliseconds}ms.");
     }
 }

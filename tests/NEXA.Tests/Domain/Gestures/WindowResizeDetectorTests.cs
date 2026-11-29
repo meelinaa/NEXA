@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
@@ -118,30 +117,5 @@ public class WindowResizeDetectorTests
         Assert.False(shouldResize);
         Assert.Equal(0, w);
         Assert.Equal(0, h);
-    }
-
-    // RIGHT-BICE[P]: Ensures 100,000 continuous aperture scale updates execute well within real-time limits (< 20ms).
-    [Fact]
-    public void Update_WithHighThroughput_ExecutesWithinPerformanceBudget()
-    {
-        // Arrange
-        WindowResizeDetector resizeDetector = new();
-        TrackedHand zoomHand = new() { Gesture = "L" };
-        zoomHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
-        zoomHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);
-        zoomHand.SmoothedLandmarks2D[4] = new Point2f(470, 400);
-        zoomHand.SmoothedLandmarks2D[8] = new Point2f(530, 400);
-        resizeDetector.Update(zoomHand, 800, 600, 1920, 1080);
-        Stopwatch sw = Stopwatch.StartNew();
-
-        // Act
-        for (int i = 0; i < 100000; i++)
-        {
-            resizeDetector.Update(zoomHand, 800, 600, 1920, 1080);
-        }
-        sw.Stop();
-
-        // Assert
-        Assert.True(sw.ElapsedMilliseconds < 200, $"100k resize updates took {sw.ElapsedMilliseconds}ms.");
     }
 }

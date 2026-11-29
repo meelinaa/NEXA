@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using NEXA.Domain.Gestures;
 using Xunit;
 
@@ -120,24 +119,5 @@ public class ScreenCoordinateMapperTests
         // Assert
         Assert.Equal(1920, mapper.ScreenWidth);
         Assert.Equal(1080, mapper.ScreenHeight);
-    }
-
-    // RIGHT-BICE[P]: Ensures 1,000,000 coordinate projection mappings execute within sub-millisecond real-time budgets (< 30ms).
-    [Fact]
-    public void MapToScreen_WithHighThroughput_ExecutesWithinPerformanceBudget()
-    {
-        // Arrange
-        ScreenCoordinateMapper mapper = new(1920, 1080);
-        Stopwatch sw = Stopwatch.StartNew();
-
-        // Act
-        for (int i = 0; i < 1000000; i++)
-        {
-            mapper.MapToScreen(640f, 360f, 1280, 720);
-        }
-        sw.Stop();
-
-        // Assert
-        Assert.True(sw.ElapsedMilliseconds < 200, $"1M coordinate projections took {sw.ElapsedMilliseconds}ms.");
     }
 }

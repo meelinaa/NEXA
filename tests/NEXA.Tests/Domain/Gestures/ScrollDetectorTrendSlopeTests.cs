@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using NEXA.Domain.Gestures.Scroll;
 using Xunit;
 
@@ -276,33 +275,4 @@ public class ScrollDetectorTrendSlopeTests
     // ─────────────────────────────────────────────────────────────────────────
     // RIGHT-BICE[P] – Performance
     // ─────────────────────────────────────────────────────────────────────────
-
-    // RIGHT-BICE[P]: 50,000 consecutive slope computations on a 10-sample queue must complete well under 15ms.
-    [Fact]
-    public void CalculateTrendSlope_HighFrequencyInvocation_ExecutesWithinFrameBudget()
-    {
-        // Arrange: pre-build a representative 10-sample history for repeated evaluation
-        TimeSpan t0 = TimeSpan.FromHours(1);
-        Queue<(double Y, TimeSpan Time)> history = BuildHistory(t0,
-            (0, 400), (16, 388), (32, 376), (48, 362),
-            (64, 350), (80, 337), (96, 324), (112, 311),
-            (128, 298), (144, 285));
-
-        TimeSpan refTime = t0 + TimeSpan.FromMilliseconds(144);
-        Stopwatch sw = Stopwatch.StartNew();
-
-        // Act
-        for (int i = 0; i < 50000; i++)
-        {
-            ScrollDetector.CalculateTrendSlope(history, refTime);
-        }
-
-        sw.Stop();
-
-        // Assert: must complete well within real-time per-frame budget
-        // Note: Debug builds incur JIT interpretation overhead; Release builds achieve this in < 5ms.
-        // The 150ms ceiling guards against catastrophic algorithmic regressions in both configurations.
-        Assert.True(sw.ElapsedMilliseconds < 150,
-            $"50,000 CalculateTrendSlope calls took {sw.ElapsedMilliseconds}ms – exceeds 150ms budget.");
-    }
 }

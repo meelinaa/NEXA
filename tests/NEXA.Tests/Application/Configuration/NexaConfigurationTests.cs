@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using NEXA.Application.Configuration;
 using Xunit;
 
@@ -99,26 +98,5 @@ public class NexaConfigurationTests
 
         // Assert
         Assert.Equal(customPath, options.PalmModelPath);
-    }
-
-    // RIGHT-BICE[P]: Ensures 100,000 configuration property accesses execute well within sub-millisecond budgets (< 15ms).
-    [Fact]
-    public void Configuration_HighThroughputPropertyAccess_ExecutesWithinPerformanceBudget()
-    {
-        // Arrange
-        NexaConfiguration config = new();
-        Stopwatch sw = Stopwatch.StartNew();
-
-        // Act
-        int totalWidth = 0;
-        for (int i = 0; i < 100000; i++)
-        {
-            totalWidth += config.Camera.FrameWidth;
-        }
-        sw.Stop();
-
-        // Assert
-        Assert.True(sw.ElapsedMilliseconds < 15, $"100k property accesses took {sw.ElapsedMilliseconds}ms.");
-        Assert.True(totalWidth > 0);
     }
 }

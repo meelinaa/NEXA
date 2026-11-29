@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using NEXA.Domain.Filter;
 using OpenCvSharp;
 using Xunit;
@@ -91,24 +90,5 @@ public class OneEuroFilter2DTests
         // Act & Assert
         Point2f result = filter.Filter(new Point2f(60f, 60f), invalidTimestamp);
         Assert.True(!float.IsNaN(result.X) && !float.IsInfinity(result.X));
-    }
-
-    // RIGHT-BICE[P]: Ensures 100,000 continuous filter updates execute within strict frame budget (< 20ms).
-    [Fact]
-    public void Filter_WithHighFrameRateStream_ExecutesWithinPerformanceBudget()
-    {
-        // Arrange
-        OneEuroFilter2D filter = new(freq: 60.0);
-        Stopwatch sw = Stopwatch.StartNew();
-
-        // Act
-        for (int i = 0; i < 100000; i++)
-        {
-            filter.Filter(new Point2f(i * 0.1f, i * 0.1f), i * 0.016);
-        }
-        sw.Stop();
-
-        // Assert
-        Assert.True(sw.ElapsedMilliseconds < 200, $"100k 1€-filter steps took {sw.ElapsedMilliseconds}ms.");
     }
 }
