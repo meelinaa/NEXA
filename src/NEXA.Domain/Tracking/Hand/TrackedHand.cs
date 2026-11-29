@@ -45,6 +45,11 @@ public class TrackedHand
     public string Gesture { get; set; } = "Unknown";
 
     /// <summary>
+    /// The number of this hand. It stays the same as long as the hand is visible.
+    /// </summary>
+    public int Id { get; set; }
+
+    /// <summary>
     /// Whether this hand can control the gestures with one hand. The hand tracker selects one hand and keeps it,
     /// so that the control does not jump between both hands.
     /// </summary>

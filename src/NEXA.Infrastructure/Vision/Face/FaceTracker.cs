@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NEXA.Application.Configuration;
 using NEXA.Domain.Filter;
+using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Detection;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Infrastructure.Vision.Detection;
@@ -22,6 +23,7 @@ public class FaceTracker : IDisposable
 {
     private static readonly ILogger Logger = Log.ForContext<FaceTracker>();
 
+    private readonly GestureTimer _clock;
     private readonly BlazeFaceDetector? _blazeFaceDetector;
     private readonly FaceLandmarkEstimator? _landmarkEstimator;
 
@@ -38,9 +40,12 @@ public class FaceTracker : IDisposable
     /// Initializes a new instance of the <see cref="FaceTracker"/> class. Face tracking stays off if a model is missing.
     /// </summary>
     /// <param name="options">Optional model paths and inference settings. The defaults are used if none are given.</param>
-    public FaceTracker(TrackingOptions? options = null)
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
+    public FaceTracker(TrackingOptions? options = null, TimeProvider? time = null)
     {
         options ??= new TrackingOptions();
+        _clock = new GestureTimer(time ?? TimeProvider.System);
+        _clock.Restart();
 
         for (int i = 0; i < 468; i++)
         {
@@ -75,7 +80,7 @@ public class FaceTracker : IDisposable
         if (!Enabled || frame == null || frame.Empty() || _blazeFaceDetector == null || _landmarkEstimator == null)
             return null;
 
-        double timestamp = DateTime.Now.Ticks / (double)TimeSpan.TicksPerSecond;
+        double timestamp = _clock.Elapsed.TotalSeconds;
 
         // 1. Stage 1: Detect face bounding boxes & orientation keypoints via BlazeFace SSD
         List<BlazeFaceDetectionResult> faceDetections = _blazeFaceDetector.Detect(frame);
