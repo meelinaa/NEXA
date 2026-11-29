@@ -2,6 +2,7 @@ using System;
 using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.TwoHand;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.TwoHand;
@@ -38,12 +39,7 @@ public class TwoHandGestureRenderer
             Scalar frameColor = new(0, 255, 120); // Neon Green
             int cornerLen = Math.Min(30, Math.Min(box.Width / 4, box.Height / 4));
 
-            // Translucent dark fill
-            using (Mat overlay = frame.Clone())
-            {
-                Cv2.Rectangle(overlay, box, new Scalar(20, 30, 20), -1);
-                Cv2.AddWeighted(overlay, 0.25, frame, 0.75, 0, frame);
-            }
+            TranslucentBox.Fill(frame, box, new Scalar(20, 30, 20), 0.25);
 
             // Outer border
             Cv2.Rectangle(frame, box, frameColor, 1, LineTypes.AntiAlias);
@@ -99,11 +95,7 @@ public class TwoHandGestureRenderer
             );
 
             double alpha = (1.0 - flashProgress) * 0.70;
-            using (Mat flashOverlay = frame.Clone())
-            {
-                Cv2.Rectangle(flashOverlay, flashBox, new Scalar(255, 255, 255), -1);
-                Cv2.AddWeighted(flashOverlay, alpha, frame, 1.0 - alpha, 0, frame);
-            }
+            TranslucentBox.Fill(frame, flashBox, new Scalar(255, 255, 255), alpha);
 
             Cv2.Rectangle(frame, flashBox, new Scalar(255, 255, 255), 2, LineTypes.AntiAlias);
             string flashText = state.LastScreenshot.IsSaved ? "* SCREENSHOT SAVED *" : "* SCREENSHOT FAILED *";
@@ -125,12 +117,7 @@ public class TwoHandGestureRenderer
             int bannerX = Math.Max(10, (frame.Width - textSize.Width) / 2);
             Rect bannerRect = new(bannerX - 10, 12, textSize.Width + 20, textSize.Height + 14);
 
-            using (Mat bannerMat = frame.Clone())
-            {
-                Cv2.Rectangle(bannerMat, bannerRect, new Scalar(20, 20, 30), -1);
-                Cv2.AddWeighted(bannerMat, 0.75, frame, 0.25, 0, frame);
-            }
-
+            TranslucentBox.Fill(frame, bannerRect, new Scalar(20, 20, 30), 0.75);
             Cv2.Rectangle(frame, bannerRect, new Scalar(0, 255, 120), 1, LineTypes.AntiAlias);
             Cv2.PutText(frame, bannerText, new Point(bannerX, 28),
                 HersheyFonts.HersheySimplex, 0.44, new Scalar(0, 255, 120), 1, LineTypes.AntiAlias);

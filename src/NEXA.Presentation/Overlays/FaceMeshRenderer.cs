@@ -103,9 +103,7 @@ public class FaceMeshRenderer
             int pipY = frame.Height - pipH - 10;
             Rect pipRect = new(pipX, pipY, pipW, pipH);
 
-            using Mat overlay = frame.Clone();
-            Cv2.Rectangle(overlay, pipRect, new Scalar(10, 12, 18), -1);
-            Cv2.AddWeighted(overlay, 0.75, frame, 0.25, 0, frame);
+            TranslucentBox.Fill(frame, pipRect, new Scalar(10, 12, 18), 0.75);
             Cv2.Rectangle(frame, pipRect, new Scalar(0, 220, 255), 1, LineTypes.AntiAlias);
 
             float minX = float.MaxValue;

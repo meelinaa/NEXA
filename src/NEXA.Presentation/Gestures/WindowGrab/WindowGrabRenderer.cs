@@ -74,11 +74,7 @@ public class WindowGrabRenderer
                 : (resizeState.IsActive ? new Scalar(0, 220, 255) : new Scalar(0, 100, 255));
 
             // Translucent backdrop
-            using (Mat overlay = frame.Clone())
-            {
-                Cv2.Rectangle(overlay, boxRect, new Scalar(15, 15, 25), -1);
-                Cv2.AddWeighted(overlay, state.IsSnapped ? 0.45 : 0.35, frame, state.IsSnapped ? 0.55 : 0.65, 0, frame);
-            }
+            TranslucentBox.Fill(frame, boxRect, new Scalar(15, 15, 25), state.IsSnapped ? 0.45 : 0.35);
 
             // Outer rectangle & corner brackets
             Cv2.Rectangle(frame, boxRect, themeColor, state.IsSnapped ? 2 : 1, LineTypes.AntiAlias);

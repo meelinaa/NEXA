@@ -48,9 +48,7 @@ public class HudRenderer
             return;
         }
 
-        using Mat overlay = frame.Clone();
-        Cv2.Rectangle(overlay, Area, new Scalar(10, 10, 15), -1);
-        Cv2.AddWeighted(overlay, 0.7, frame, 0.3, 0, frame);
+        TranslucentBox.Fill(frame, Area, new Scalar(10, 10, 15), 0.7);
         Cv2.Rectangle(frame, Area, new Scalar(0, 220, 255), 1);
 
         Cv2.PutText(frame, "NEXA HAND MOUSE & WINDOWS (ONNX)", new Point(TextX, 28),

@@ -67,11 +67,7 @@ public class VirtualObjectRenderer
         }
 
         // 1. Semi-transparent backdrop
-        using (Mat overlay = frame.Clone())
-        {
-            Cv2.Rectangle(overlay, rect, new Scalar(18, 18, 26), -1);
-            Cv2.AddWeighted(overlay, 0.40, frame, 0.60, 0, frame);
-        }
+        TranslucentBox.Fill(frame, rect, new Scalar(18, 18, 26), 0.40);
 
         // 2. Corner Bracket Accents
         Cv2.Rectangle(frame, rect, themeColor, 1, LineTypes.AntiAlias);

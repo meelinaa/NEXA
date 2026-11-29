@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using NEXA.Application.Common;
 using NEXA.Domain.Gestures.Lock;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.Lock;
@@ -37,13 +38,7 @@ public class LockSequenceRenderer
             int badgeY = Math.Clamp(handCenter.Y - 90, 10, frame.Height - badgeH - 10);
             Rect badgeRect = new(badgeX, badgeY, badgeW, badgeH);
 
-            // Translucent dark background
-            using (Mat overlay = frame.Clone())
-            {
-                Cv2.Rectangle(overlay, badgeRect, new Scalar(20, 20, 30), -1);
-                Cv2.AddWeighted(overlay, 0.80, frame, 0.20, 0, frame);
-            }
-
+            TranslucentBox.Fill(frame, badgeRect, new Scalar(20, 20, 30), 0.80);
             Cv2.Rectangle(frame, badgeRect, new Scalar(0, 180, 255), 1, LineTypes.AntiAlias);
 
             // Header text with remaining time

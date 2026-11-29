@@ -2,6 +2,7 @@ using System;
 using NEXA.Application.Common;
 using NEXA.Domain.Gestures.HearNoEvil;
 using NEXA.Domain.Tracking.Face;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.HearNoEvil;
@@ -63,10 +64,10 @@ public class HearNoEvilRenderer
             int boxHeight = 36;
             int boxX = (frame.Width - boxWidth) / 2;
 
-            using Mat overlay = frame.Clone();
-            Cv2.Rectangle(overlay, new Rect(boxX, bannerY, boxWidth, boxHeight), new Scalar(15, 15, 20), -1);
-            Cv2.AddWeighted(overlay, 0.70, frame, 0.30, 0, frame);
-            Cv2.Rectangle(frame, new Rect(boxX, bannerY, boxWidth, boxHeight), bannerColor, 2, LineTypes.AntiAlias);
+            Rect banner = new(boxX, bannerY, boxWidth, boxHeight);
+
+            TranslucentBox.Fill(frame, banner, new Scalar(15, 15, 20), 0.70);
+            Cv2.Rectangle(frame, banner, bannerColor, 2, LineTypes.AntiAlias);
 
             Cv2.PutText(
                 frame,
