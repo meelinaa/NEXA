@@ -1,8 +1,10 @@
 using NEXA.Application.Configuration;
 using NEXA.Domain.Abstractions;
+using NEXA.Domain.Tracking.Face;
 using NEXA.Infrastructure.Vision;
 using NEXA.Infrastructure.Vision.Face;
 using NEXA.Infrastructure.Vision.Hand;
+using NEXA.Tests.Fakes;
 using OpenCvSharp;
 using Xunit;
 
@@ -26,6 +28,25 @@ public class ParallelVisionPipelineTests
 
         Assert.Empty(result.Hands);
         Assert.Null(result.Face);
+    }
+
+    // Checks that the face is recognized at the same time as the hands, and that its position and confidence are correct.
+    [Fact]
+    public void AFace_IsFoundWithItsMouthAndEars()
+    {
+        using HandTracker hands = new(new TrackingOptions());
+        using FaceTracker faceTracker = new();
+        using Mat frame = DrawnFace.Create();
+        ParallelVisionPipeline pipeline = new(hands, faceTracker);
+
+        VisionResult result = pipeline.Process(frame);
+
+        TrackedFace face = Assert.IsType<TrackedFace>(result.Face);
+        Assert.Empty(result.Hands);
+        Assert.InRange(face.Confidence, 0.9f, 1.0f); // Was above 10 before, so more than 1000 %
+        Assert.True(face.MouthCenter.DistanceTo(DrawnFace.Mouth) < 15, $"The mouth was found at {face.MouthCenter}.");
+        Assert.InRange(face.RightEar.X, DrawnFace.Ears.Left - 25, DrawnFace.Ears.Left + 25);
+        Assert.InRange(face.LeftEar.X, DrawnFace.Ears.Right - 25, DrawnFace.Ears.Right + 25);
     }
 
     [Fact]

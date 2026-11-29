@@ -90,8 +90,9 @@ public class FaceLandmarkEstimator : IDisposable
         ReadOnlySpan<float> rawLandmarks = OnnxModel.GetOutput(outputs, "landmarks");
         float score = OnnxModel.GetOutput(outputs, "score")[0];
 
-        confidence = score;
-        if (score < _confThreshold || rawLandmarks.Length < 468 * 3)
+        // The model returns a raw value. In a test with photos, it was above 8 for faces and below -7 for everything else.
+        confidence = 1.0f / (1.0f + MathF.Exp(-score));
+        if (confidence < _confThreshold || rawLandmarks.Length < 468 * 3)
             return null;
 
         // 5. Invert Affine Transform to unproject landmarks back to original camera pixel coordinates
