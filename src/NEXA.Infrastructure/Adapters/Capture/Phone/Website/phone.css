@@ -1,0 +1,59 @@
+:root {
+    color-scheme: dark;
+}
+
+body {
+    margin: 0;
+    background: #0f172a;
+    color: #f8fafc;
+    font-family: system-ui, sans-serif;
+}
+
+main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    padding: 1rem;
+    text-align: center;
+}
+
+h1 {
+    margin: 0;
+    color: #38bdf8;
+    font-size: 1.5rem;
+}
+
+/* Like a mirror, as in the NEXA window */
+video {
+    width: 100%;
+    max-width: 30rem;
+    max-height: 60dvh;
+    border: 2px solid #38bdf8;
+    border-radius: 0.75rem;
+    background: #000;
+    transform: scaleX(-1);
+}
+
+button {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: #0369a1;
+    color: #fff;
+    font: inherit;
+    font-weight: bold;
+}
+
+p {
+    margin: 0;
+    max-width: 30rem;
+    color: #cbd5e1;
+}
+
+.error {
+    color: #fca5a5;
+}

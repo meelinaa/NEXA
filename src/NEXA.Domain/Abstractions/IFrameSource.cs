@@ -4,7 +4,7 @@ using OpenCvSharp;
 namespace NEXA.Domain.Abstractions;
 
 /// <summary>
-/// A source of video frames, such as a webcam or a network stream.
+/// A source of video frames, such as a webcam, a network stream or a phone.
 /// </summary>
 public interface IFrameSource : IDisposable
 {
@@ -12,6 +12,12 @@ public interface IFrameSource : IDisposable
     /// Gets the name that is shown to the user, such as "webcam 0".
     /// </summary>
     string Name { get; }
+
+    /// <summary>
+    /// Gets the address that another device has to open to send frames, or <c>null</c> if it is not needed.
+    /// It can contain an access code and must not be logged.
+    /// </summary>
+    string? ConnectUrl => null;
 
     /// <summary>
     /// Opens the source. This must be called once before the first frame is read.

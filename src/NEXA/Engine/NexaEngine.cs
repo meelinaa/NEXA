@@ -99,6 +99,12 @@ public sealed class NexaEngine
             return false;
         }
 
+        if (_frameSource.ConnectUrl != null)
+        {
+            // Only on the console, because the address contains the access code and the log is saved
+            Console.WriteLine($"Scan the QR code in the NEXA window, or open this address: {_frameSource.ConnectUrl}");
+        }
+
         _vision.WarmUp();
         _commandHandler.PrintControls();
 
@@ -130,7 +136,7 @@ public sealed class NexaEngine
                 {
                     // The window keeps showing this image until new frames arrive
                     isWaiting = true;
-                    using Mat waitingScreen = _waitingScreen.Create(_frameSource.Name);
+                    using Mat waitingScreen = _waitingScreen.Create(_frameSource.Name, _frameSource.ConnectUrl);
                     _display.ShowImage(waitingScreen);
                 }
 

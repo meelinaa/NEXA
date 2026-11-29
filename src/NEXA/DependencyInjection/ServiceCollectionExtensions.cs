@@ -18,6 +18,7 @@ using NEXA.Domain.Gestures.Volume;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Engine;
 using NEXA.Infrastructure.Adapters.Capture;
+using NEXA.Infrastructure.Adapters.Capture.Phone;
 using NEXA.Infrastructure.Adapters.Display;
 using NEXA.Infrastructure.Adapters.Output;
 using NEXA.Infrastructure.Vision;
@@ -168,10 +169,10 @@ public static class ServiceCollectionExtensions
             return VideoCaptureFrameSource.ForStream(startOptions.StreamUrl, time);
         }
 
-        // The smartphone receiver only starts when the user asks for it
+        // The receiver for the phone camera only starts when the user asks for it
         if (startOptions.UseSmartphone)
         {
-            return new RemoteStreamFrameSource();
+            return new PhoneCameraFrameSource();
         }
 
         return VideoCaptureFrameSource.ForWebcam(startOptions.CameraIndex ?? camera.DeviceIndex, camera, time);
