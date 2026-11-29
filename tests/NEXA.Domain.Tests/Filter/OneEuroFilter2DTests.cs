@@ -2,7 +2,7 @@ using NEXA.Domain.Filter;
 using OpenCvSharp;
 using Xunit;
 
-namespace NEXA.Tests.Domain.Filter;
+namespace NEXA.Domain.Tests.Filter;
 
 /// <summary>
 /// Comprehensive Right-BICEP unit tests for <see cref="OneEuroFilter2D"/>.

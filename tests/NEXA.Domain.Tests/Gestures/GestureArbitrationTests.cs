@@ -2,7 +2,7 @@ using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Arbitration;
 using Xunit;
 
-namespace NEXA.Tests.Domain.Gestures;
+namespace NEXA.Domain.Tests.Gestures;
 
 /// <summary>
 /// Unit tests for <see cref="GestureArbitrator"/>, which stores the gesture that is in progress.

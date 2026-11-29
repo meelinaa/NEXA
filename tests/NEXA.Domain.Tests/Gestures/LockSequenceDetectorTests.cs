@@ -5,7 +5,7 @@ using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 using Xunit;
 
-namespace NEXA.Tests.Domain.Gestures;
+namespace NEXA.Domain.Tests.Gestures;
 
 /// <summary>
 /// Unit tests for <see cref="LockSequenceDetector"/> evaluating dual-hand 4-stage security sequence transitions and single-hand rejection.

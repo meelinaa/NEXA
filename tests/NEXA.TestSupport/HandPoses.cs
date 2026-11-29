@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 
-namespace NEXA.Tests.Fakes;
+namespace NEXA.TestSupport;
 
 /// <summary>
 /// The hand poses that can be created with <see cref="HandPoses"/>.

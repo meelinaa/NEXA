@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Microsoft.Extensions.Time.Testing;
-using NEXA.Tests.Fakes;
 using NEXA.Domain.Gestures.TwoHand;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.TestSupport;
 using OpenCvSharp;
 using Xunit;
 
-namespace NEXA.Tests.Domain.Gestures;
+namespace NEXA.Domain.Tests.Gestures;
 
 /// <summary>
 /// Unit tests for <see cref="TwoHandGestureDetector"/> including Maximize, Minimize, Screenshot, and Clap Play/Pause gestures.
@@ -19,7 +19,7 @@ public class TwoHandGestureDetectorTests
     public void TwoHand_MaximizeGesture_TriggersSuccessfully()
     {
         TwoHandGestureDetector testTwoHand = new();
-        Fakes.FakeInputSink inputSink = new();
+        FakeInputSink inputSink = new();
         inputSink.LastFocusedHwnd = new IntPtr(12345);
 
         Assert.False(testTwoHand.State.IsWindowActive, "2-Hand window should be inactive before fist release.");
@@ -55,7 +55,7 @@ public class TwoHandGestureDetectorTests
     {
         FakeTimeProvider time = new();
         TwoHandGestureDetector testScreenDetector = new(time: time);
-        Fakes.FakeInputSink inputSink = new();
+        FakeInputSink inputSink = new();
 
         TrackedHand lHand1 = new() { Gesture = "L" };
         lHand1.SmoothedLandmarks2D[0] = new Point2f(400, 500);
@@ -100,7 +100,7 @@ public class TwoHandGestureDetectorTests
     public void TwoHand_ClapPlayPause_TriggersMediaToggle()
     {
         TwoHandGestureDetector testPlayPauseDetector = new();
-        Fakes.FakeInputSink inputSink = new();
+        FakeInputSink inputSink = new();
 
         TrackedHand palmHand1 = new() { Gesture = "Open Palm" };
         palmHand1.SmoothedLandmarks2D[0] = new Point2f(500, 500);

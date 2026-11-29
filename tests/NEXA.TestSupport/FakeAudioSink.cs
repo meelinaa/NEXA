@@ -1,6 +1,6 @@
 using NEXA.Domain.Abstractions;
 
-namespace NEXA.Tests.Fakes;
+namespace NEXA.TestSupport;
 
 /// <summary>
 /// In-memory test double for <see cref="IAudioSink"/> simulating speaker and microphone volume and mute states without COM WASAPI interop.

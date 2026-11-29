@@ -3,10 +3,11 @@ using System.Threading;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.MonitorThrow;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.TestSupport;
 using OpenCvSharp;
 using Xunit;
 
-namespace NEXA.Tests.Domain.Gestures;
+namespace NEXA.Domain.Tests.Gestures;
 
 /// <summary>
 /// Unit tests for <see cref="MonitorThrowDetector"/> evaluating edge-on hand posture and cross-display swipe kinematics.
@@ -18,7 +19,7 @@ public class MonitorThrowDetectorTests
     {
         FakeTimeProvider time = new();
         MonitorThrowDetector testThrowDetector = new(time);
-        Fakes.FakeInputSink inputSink = new();
+        FakeInputSink inputSink = new();
         inputSink.LastFocusedHwnd = new IntPtr(12345);
 
         TrackedHand bladeHand = new() { Gesture = "Open Palm" };
@@ -44,7 +45,7 @@ public class MonitorThrowDetectorTests
     public void WithoutFocusedWindow_TheHandDoesNotCountAsEdgeOn()
     {
         MonitorThrowDetector detector = new(new FakeTimeProvider());
-        Fakes.FakeInputSink inputSink = new() { LastFocusedHwnd = new IntPtr(12345) };
+        FakeInputSink inputSink = new() { LastFocusedHwnd = new IntPtr(12345) };
         TrackedHand bladeHand = new() { Gesture = "Open Palm" };
         bladeHand.SmoothedLandmarks2D[0] = new Point2f(500, 500);
         bladeHand.SmoothedLandmarks2D[9] = new Point2f(500, 400);

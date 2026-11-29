@@ -6,7 +6,7 @@ using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 using Xunit;
 
-namespace NEXA.Tests.Domain.Gestures;
+namespace NEXA.Domain.Tests.Gestures;
 
 /// <summary>
 /// Unit tests for <see cref="ShhhMuteDetector"/> evaluating 4-fingers-to-mouth microphone mute triggering.

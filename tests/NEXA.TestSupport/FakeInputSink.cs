@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using NEXA.Domain.Abstractions;
 using OpenCvSharp;
 
-namespace NEXA.Tests.Fakes;
+namespace NEXA.TestSupport;
 
 /// <summary>
 /// In-memory test double for <see cref="IInputSink"/> simulating OS input injection, window management, and monitor queries without Win32 P/Invoke dependencies.

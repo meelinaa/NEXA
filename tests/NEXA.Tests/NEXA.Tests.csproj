@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\NEXA.Infrastructure\NEXA.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\NEXA.Presentation\NEXA.Presentation.csproj" />
     <ProjectReference Include="..\..\src\NEXA\NEXA.csproj" />
+    <ProjectReference Include="..\NEXA.TestSupport\NEXA.TestSupport.csproj" />
   </ItemGroup>
 
   <ItemGroup>

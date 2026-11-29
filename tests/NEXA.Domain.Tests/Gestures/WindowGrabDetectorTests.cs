@@ -2,11 +2,11 @@ using System;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
-using NEXA.Tests.Fakes;
+using NEXA.TestSupport;
 using OpenCvSharp;
 using Xunit;
 
-namespace NEXA.Tests.Domain.Gestures;
+namespace NEXA.Domain.Tests.Gestures;
 
 /// <summary>
 /// Unit tests for <see cref="WindowGrabDetector"/>, which holds a window with a fist.

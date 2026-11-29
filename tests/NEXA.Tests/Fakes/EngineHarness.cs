@@ -7,6 +7,7 @@ using NEXA.DependencyInjection;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Engine;
+using NEXA.TestSupport;
 using Xunit;
 
 namespace NEXA.Tests.Fakes;

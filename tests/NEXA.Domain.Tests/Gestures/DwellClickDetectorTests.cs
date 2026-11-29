@@ -6,7 +6,7 @@ using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 using Xunit;
 
-namespace NEXA.Tests.Domain.Gestures;
+namespace NEXA.Domain.Tests.Gestures;
 
 /// <summary>
 /// Unit tests for <see cref="DwellClickDetector"/> and <see cref="PointerActivation"/>.

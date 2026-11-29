@@ -10,6 +10,7 @@ using NEXA.Domain.Tracking.Face;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Engine;
 using NEXA.Startup;
+using NEXA.TestSupport;
 using OpenCvSharp;
 using Xunit;
 

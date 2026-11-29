@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Tracking.Hand;
-using NEXA.Tests.Fakes;
+using NEXA.TestSupport;
 using OpenCvSharp;
 using Xunit;
 
-namespace NEXA.Tests.Domain.Tracking;
+namespace NEXA.Domain.Tests.Tracking;
 
 /// <summary>
 /// Unit tests for <see cref="HandTrackManager"/>, which follows hands from frame to frame.
@@ -16,6 +16,8 @@ public class HandTrackManagerTests
 {
     private const float Left = 0.1f;
     private const float Right = 0.9f;
+
+    private static readonly TimeSpan FrameTime = TimeSpan.FromSeconds(1.0 / 30.0);
 
     private readonly FakeTimeProvider _time = new();
     private readonly HandTrackManager _tracks;
@@ -101,7 +103,7 @@ public class HandTrackManagerTests
     {
         Update(CreateDetection(300, Left, 0.99f), CreateDetection(900, Right));
 
-        for (TimeSpan missing = TimeSpan.Zero; missing <= HandTrackManager.MaxMissingTime; missing += GestureSimulator.FrameTime)
+        for (TimeSpan missing = TimeSpan.Zero; missing <= HandTrackManager.MaxMissingTime; missing += FrameTime)
         {
             Update(CreateDetection(900, Right));
         }
@@ -200,7 +202,7 @@ public class HandTrackManagerTests
 
     private void Update(params HandLandmarkResult[] detections)
     {
-        _time.Advance(GestureSimulator.FrameTime);
+        _time.Advance(FrameTime);
         _tracks.Update(detections, _hands);
     }
 

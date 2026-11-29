@@ -4,10 +4,11 @@ using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.TestSupport;
 using OpenCvSharp;
 using Xunit;
 
-namespace NEXA.Tests.Domain.Gestures;
+namespace NEXA.Domain.Tests.Gestures;
 
 /// <summary>
 /// Comprehensive Right-BICEP unit tests for <see cref="WindowSnapEngine"/> 8-zone docking calculations.
@@ -20,7 +21,7 @@ public class WindowSnapEngineTests
     {
         // Arrange
         WindowGrabDetector detector = new(1920, 1080);
-        IInputSink inputSink = new Fakes.FakeInputSink();
+        IInputSink inputSink = new FakeInputSink();
 
         detector.State.IsGrabbed = true;
         detector.State.TargetHwnd = new IntPtr(999);
@@ -64,7 +65,7 @@ public class WindowSnapEngineTests
         // Arrange
         FakeTimeProvider time = new();
         WindowGrabDetector detector = new(1920, 1080, time: time);
-        IInputSink inputSink = new Fakes.FakeInputSink();
+        IInputSink inputSink = new FakeInputSink();
 
         detector.State.IsGrabbed = true;
         detector.State.TargetHwnd = new IntPtr(999);

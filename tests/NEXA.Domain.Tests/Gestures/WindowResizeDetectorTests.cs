@@ -3,7 +3,7 @@ using NEXA.Domain.Tracking.Hand;
 using OpenCvSharp;
 using Xunit;
 
-namespace NEXA.Tests.Domain.Gestures;
+namespace NEXA.Domain.Tests.Gestures;
 
 /// <summary>
 /// Comprehensive Right-BICEP unit tests for <see cref="WindowResizeDetector"/> evaluating continuous pinch-to-zoom scaling factors.

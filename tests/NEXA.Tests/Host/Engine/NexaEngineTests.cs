@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Engine;
+using NEXA.TestSupport;
 using NEXA.Tests.Fakes;
 using NEXA.Tests.Presentation.Overlays;
 using OpenCvSharp;

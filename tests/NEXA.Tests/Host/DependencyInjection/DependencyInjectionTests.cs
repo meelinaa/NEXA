@@ -18,7 +18,7 @@ using NEXA.Presentation.Gestures.Volume;
 using NEXA.Presentation.Gestures.WindowGrab;
 using NEXA.Presentation.Overlays;
 using NEXA.Startup;
-using NEXA.Tests.Fakes;
+using NEXA.TestSupport;
 using Xunit;
 
 namespace NEXA.Tests.Host.DependencyInjection;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using NEXA.Domain.Gestures.Scroll;
 using Xunit;
 
-namespace NEXA.Tests.Domain.Gestures;
+namespace NEXA.Domain.Tests.Gestures;
 
 /// <summary>
 /// Comprehensive Right-BICEP unit tests for <see cref="ScrollDetector.CalculateTrendSlope"/>.
