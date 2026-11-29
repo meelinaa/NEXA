@@ -16,7 +16,7 @@ namespace NEXA.Infrastructure.Adapters.Output;
 /// <item><description>Delegates cursor movement, clicks, and scrolling to <see cref="Win32MouseAdapter"/>.</description></item>
 /// <item><description>Delegates shortcuts, media controls, and security locking to <see cref="Win32KeyboardAdapter"/>.</description></item>
 /// <item><description>Delegates window spatial positioning, resizing, and hit-testing to <see cref="Win32WindowAdapter"/>.</description></item>
-/// <item><description>Delegates display enumeration and multi-monitor translocation to <see cref="Win32MonitorAdapter"/>.</description></item>
+/// <item><description>Delegates display enumeration to <see cref="Win32MonitorAdapter"/>.</description></item>
 /// <item><description>Remembers the window that was held last.</description></item>
 /// </list>
 /// </para>
@@ -133,21 +133,15 @@ public class Win32InputSink : IInputSink
     }
 
     /// <inheritdoc/>
-    public string? GetWindowTitle(WindowId window)
+    public WindowInfo? GetWindowInfo(WindowId window)
     {
-        return _window.GetWindowTitle(GetHandle(window));
+        return _window.GetWindowInfo(GetHandle(window));
     }
 
     /// <inheritdoc/>
     public IReadOnlyList<Rectangle> GetMonitors()
     {
         return _monitor.GetMonitors();
-    }
-
-    /// <inheritdoc/>
-    public bool MoveWindowToAdjacentMonitor(WindowId window, bool moveRight)
-    {
-        return _monitor.MoveWindowToAdjacentMonitor(GetHandle(window), moveRight, _window);
     }
 
     private static IntPtr GetHandle(WindowId window)

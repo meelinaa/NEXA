@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using Microsoft.Extensions.Time.Testing;
+using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
@@ -82,6 +83,20 @@ public class WindowGrabDetectorTests
         Assert.False(_detector.State.IsGrabbed);
         Assert.Equal(0.0, _detector.State.HoldDurationSeconds);
         Assert.Null(_detector.State.TargetWindow);
+    }
+
+    // Otherwise, Windows would still treat the window as maximized, even though it has another size.
+    [Fact]
+    public void AMaximizedWindow_IsRestoredBeforeItIsMoved()
+    {
+        WindowId window = _inputSink.LastFocusedWindow!.Value;
+        _inputSink.MaximizeWindow(window);
+
+        Update(TimeSpan.FromSeconds(2.2), HandPose.Fist);
+
+        Assert.Equal(
+            new WindowInfo("Test Window", _detector.State.InitialWindowBounds, _detector.State.InitialWindowBounds, IsMaximized: false),
+            _inputSink.Windows[window]);
     }
 
     // The window used to jump towards its position before docking for one frame.

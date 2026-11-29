@@ -130,15 +130,22 @@ public class WindowGrabDetector
 
             if (State.HoldDurationSeconds >= State.RequiredHoldSeconds)
             {
-                if (inputSink.GetWindowAt(handPosition.X, handPosition.Y) is { } window && inputSink.GetWindowTitle(window) is { } title)
+                if (inputSink.GetWindowAt(handPosition.X, handPosition.Y) is { } window && inputSink.GetWindowInfo(window) is { } info)
                 {
                     State.IsGrabbed = true;
                     State.TargetWindow = window;
-                    State.CachedWindowTitle = title;
+                    State.CachedWindowTitle = info.Title;
 
                     Rectangle monitor = _screens.GetMonitorAt(handPosition);
                     State.WindowSize = new Size(monitor.Width / 2, monitor.Height / 2);
                     State.InitialWindowBounds = WindowSnapEngine.PlaceBelowHand(handPosition, State.WindowSize, monitor);
+
+                    // Windows would still treat the window as maximized, even though it has another size
+                    if (info.IsMaximized)
+                    {
+                        inputSink.RestoreWindow(window);
+                    }
+
                     inputSink.SetWindowArea(window, State.InitialWindowBounds);
                     State.CurrentBounds = State.InitialWindowBounds;
                     State.InitialHandScreenX = handPosition.X;

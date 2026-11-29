@@ -72,7 +72,7 @@ public class MonitorThrowController : IHudStatusProvider, IGestureController
         MonitorThrowDecision? decision = Detector.Update(hand, _inputSink);
         if (decision != null)
         {
-            _inputSink.MoveWindowToAdjacentMonitor(decision.Window, decision.Direction == MonitorThrowDirection.Right);
+            MonitorTransfer.Move(decision.Window, decision.Direction, _inputSink);
         }
     }
 

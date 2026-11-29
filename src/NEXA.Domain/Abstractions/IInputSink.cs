@@ -47,7 +47,7 @@ public interface IInputSink
     void SendRedo();
 
     /// <summary>
-    /// Sets the position and size of a window in a single operation.
+    /// Sets the position and size of a window in a single operation. A maximized window must be restored first.
     /// </summary>
     void SetWindowArea(WindowId window, Rectangle area);
 
@@ -78,10 +78,10 @@ public interface IInputSink
     WindowId? GetWindowAt(int screenX, int screenY);
 
     /// <summary>
-    /// Gets the title of a window.
+    /// Gets information about a window.
     /// </summary>
-    /// <returns>The title, or <c>null</c> if the window no longer exists.</returns>
-    string? GetWindowTitle(WindowId window);
+    /// <returns>The information, or <c>null</c> if the window no longer exists.</returns>
+    WindowInfo? GetWindowInfo(WindowId window);
 
     /// <summary>
     /// Gets or sets the window that was held last, or <c>null</c> if no window has been held yet.
@@ -97,9 +97,4 @@ public interface IInputSink
     /// Gets the areas of all monitors on the desktop. The primary monitor starts at 0/0.
     /// </summary>
     IReadOnlyList<Rectangle> GetMonitors();
-
-    /// <summary>
-    /// Relocates a window to an adjacent monitor to the right or left.
-    /// </summary>
-    bool MoveWindowToAdjacentMonitor(WindowId window, bool moveRight);
 }

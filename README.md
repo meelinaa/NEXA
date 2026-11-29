@@ -68,7 +68,7 @@ All gestures use landmarks from the camera image. The values below are the defau
 | :--- | :--- | :--- | :--- | :--- |
 | **Mouse Navigation** | **Pointing index finger** or pinch | Visible for 2 frames in a row. Can interrupt other one-hand gestures. | Moves the cursor with a $2.5\text{px}$ deadzone and speed-dependent smoothing. | — |
 | **Dwell Click** | **Hold the pointer still** | Stay within $28\text{px}$ for $0.85\text{s}$. For another click, move the pointer away or point again. | Left click (`SendInput`). | Progress ring at the fingertip and a ripple after the click. |
-| **Window Drag** | **Fist** | Hold a fist over a window for $2.0\text{s}$. | Resizes the window to half the screen width and height and moves it with the hand (`SetWindowPos`). | Countdown ring, then a frame with the window title. |
+| **Window Drag** | **Fist** | Hold a fist over a window for $2.0\text{s}$. | Resizes the window to half the width and height of the monitor and moves it with the hand (`SetWindowPos`). Maximized windows are restored first. | Countdown ring, then a frame with the window title. |
 | **Window Docking** | **Drag to a screen edge** | Move the held window to an edge or a corner. | Docks the window to one of four screen halves or four corners. | Frame with the docking position. |
 | **Window Resize** | **Second hand** | While holding a window, change the distance between thumb and index finger of the other hand. | Resizes the window around its center. | Line between the fingers and the current scale. |
 | **Scrolling** | **Open hand, swipe up or down** | Up to $3\text{s}$ after pointing or the previous swipe. Speed above $0.16\text{px/ms}$. | Scrolls with momentum (`WHEEL_DELTA` 120). Moving the hand up scrolls down. | Animated arrow. |
@@ -77,7 +77,7 @@ All gestures use landmarks from the camera image. The values below are the defau
 | **Media Control** | **Clap** | Bring both open palms together. | Play/Pause (`VK_MEDIA_PLAY_PAUSE`). | Animated circle. |
 | **Maximize** | **Touch fingertips, then pull them apart** | Touch with both index fingers and pull them apart within $0.6\text{s}$. Up to $3\text{s}$ after releasing a held window. | Maximizes the window (`ShowWindowAsync`). | Line between the fingertips, then an animated circle. |
 | **Minimize** | **Move both hands down** | Both hands move at the same time. Up to $3\text{s}$ after releasing a held window. | Minimizes the window (`ShowWindowAsync`). | Animated circle. |
-| **Monitor Throw** | **Swipe sideways with the edge of the hand** | Needs a window that was held before. | Moves this window to the next monitor. | Highlighted hand edge and an arrow. |
+| **Monitor Throw** | **Swipe sideways with the edge of the hand** | Needs a window that was held before. | Moves this window to the next monitor. A maximized window stays maximized. | Highlighted hand edge and an arrow. |
 | **Lock PC** | **Open → Fist → Open → Fist with both hands** | Each step must be visible for 2 frames in a row and follow within $0.8\text{s}$. | `LockWorkStation`. | Steps with a countdown bar. |
 | **Undo / Redo** | **Turn a peace sign** | Turn the hand by at least $42^\circ$. | Left: `Ctrl + Z`, right: `Ctrl + Y`. | Dial with the angle. |
 | **Microphone Mute** | **Four fingers in front of the mouth** | $2.0\text{s}$ with a visible face. $5.0\text{s}$ cooldown. | Toggles the default microphone. | Progress ring at the mouth and a status message. |

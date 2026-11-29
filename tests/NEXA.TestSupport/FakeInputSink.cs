@@ -13,8 +13,7 @@ public class FakeInputSink : IInputSink
     public int CursorY { get; private set; } = 0;
     public int CursorMoveCount { get; private set; } = 0;
     public int ClickCount { get; private set; } = 0;
-    public int MonitorMoveCount { get; private set; } = 0;
-    public bool LastMonitorMoveWasRight { get; private set; }
+    public int MaximizeCount { get; private set; }
 
     /// <summary>
     /// The window that <see cref="GetWindowAt"/> finds at every position. By default, this is the last focused window.
@@ -36,9 +35,9 @@ public class FakeInputSink : IInputSink
         new Rectangle(1920, 0, 1920, 1080)
     };
 
-    public Dictionary<WindowId, (Rectangle Bounds, string Title)> Windows { get; } = new()
+    public Dictionary<WindowId, WindowInfo> Windows { get; } = new()
     {
-        [new WindowId(0x1000)] = (new Rectangle(100, 100, 800, 600), "Test Window")
+        [new WindowId(0x1000)] = new WindowInfo("Test Window", new Rectangle(100, 100, 800, 600), new Rectangle(100, 100, 800, 600), false)
     };
 
     public void MoveCursor(int x, int y)
@@ -78,30 +77,36 @@ public class FakeInputSink : IInputSink
         RedoCount++;
     }
 
+    // Like Windows, this does not end the maximized state. The program must restore the window first.
     public void SetWindowArea(WindowId window, Rectangle area)
     {
-        Windows[window] = (area, GetWindowTitle(window) ?? "New window");
+        WindowInfo info = GetOrCreate(window);
+        Windows[window] = info with { Area = area, RestoredArea = info.IsMaximized ? info.RestoredArea : area };
     }
 
     public void BringWindowToForeground(WindowId window)
     {
         LastFocusedWindow = window;
-        LastFocusedTitle = GetWindowTitle(window) ?? LastFocusedTitle;
+        LastFocusedTitle = GetOrCreate(window).Title;
     }
 
     public void MaximizeWindow(WindowId window)
     {
-        SetWindowArea(window, Monitors[0]);
+        WindowInfo info = GetOrCreate(window);
+        Point center = new(info.RestoredArea.X + info.RestoredArea.Width / 2, info.RestoredArea.Y + info.RestoredArea.Height / 2);
+        Windows[window] = info with { Area = Monitors.Find(monitor => monitor.Contains(center)), IsMaximized = true };
+        MaximizeCount++;
     }
 
     public void MinimizeWindow(WindowId window)
     {
-        SetWindowArea(window, new Rectangle(-32000, -32000, 0, 0));
+        Windows[window] = GetOrCreate(window) with { Area = new Rectangle(-32000, -32000, 160, 28), IsMaximized = false };
     }
 
     public void RestoreWindow(WindowId window)
     {
-        SetWindowArea(window, new Rectangle(100, 100, 800, 600));
+        WindowInfo info = GetOrCreate(window);
+        Windows[window] = info with { Area = info.RestoredArea, IsMaximized = false };
     }
 
     public WindowId? GetWindowAt(int screenX, int screenY)
@@ -109,9 +114,9 @@ public class FakeInputSink : IInputSink
         return WindowAtEveryPosition ?? LastFocusedWindow;
     }
 
-    public string? GetWindowTitle(WindowId window)
+    public WindowInfo? GetWindowInfo(WindowId window)
     {
-        return Windows.TryGetValue(window, out (Rectangle Bounds, string Title) existing) ? existing.Title : null;
+        return Windows.GetValueOrDefault(window);
     }
 
     public IReadOnlyList<Rectangle> GetMonitors()
@@ -119,10 +124,8 @@ public class FakeInputSink : IInputSink
         return Monitors;
     }
 
-    public bool MoveWindowToAdjacentMonitor(WindowId window, bool moveRight)
+    private WindowInfo GetOrCreate(WindowId window)
     {
-        MonitorMoveCount++;
-        LastMonitorMoveWasRight = moveRight;
-        return true;
+        return GetWindowInfo(window) ?? new WindowInfo("New window", default, default, false);
     }
 }

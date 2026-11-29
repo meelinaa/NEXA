@@ -193,7 +193,7 @@ public sealed class GestureChainTests : IDisposable
         simulator.Input.WindowAtEveryPosition = Window;
 
         simulator.ShowFor(2.3, HandPoses.Create(HandPose.Fist, 800));
-        Assert.True(simulator.Input.Windows[Window].Bounds.Left >= 0);
+        Assert.True(simulator.Input.Windows[Window].Area.Left >= 0);
 
         for (int x = 800; x >= 400; x -= 10)
         {
@@ -202,7 +202,7 @@ public sealed class GestureChainTests : IDisposable
         }
 
         simulator.ShowFor(0.5, HandPoses.Create(HandPose.Fist, 400));
-        Assert.True(simulator.Input.Windows[Window].Bounds.Right <= 0);
+        Assert.True(simulator.Input.Windows[Window].Area.Right <= 0);
     }
 
     // --------------------------------------------------------------- Volume
@@ -313,7 +313,7 @@ public sealed class GestureChainTests : IDisposable
                 HandPoses.CreateAtFingertip(pose, right, 300, size, rotation: -25));
         }
 
-        Assert.Equal(new Rectangle(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Bounds);
+        Assert.Equal(new Rectangle(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Area);
     }
 
     [Theory]
@@ -329,7 +329,7 @@ public sealed class GestureChainTests : IDisposable
             _simulator.ShowFrame(HandPoses.Create(pose, 560, y), HandPoses.Create(pose, 740, y));
         }
 
-        Assert.Equal(-32000, _simulator.Input.Windows[Window].Bounds.X);
+        Assert.Equal(-32000, _simulator.Input.Windows[Window].Area.X);
     }
 
     [Fact]
@@ -492,7 +492,7 @@ public sealed class GestureChainTests : IDisposable
         }
 
         Assert.Equal(WindowSnapType.LeftHalf, _simulator.Controllers.WindowGrab.State.ActiveSnap);
-        Assert.Equal(new Rectangle(0, 0, 960, 1080), _simulator.Input.Windows[Window].Bounds);
+        Assert.Equal(new Rectangle(0, 0, 960, 1080), _simulator.Input.Windows[Window].Area);
     }
 
     // The window used to move with every frame while its size was being changed.
@@ -502,11 +502,11 @@ public sealed class GestureChainTests : IDisposable
         GrabWindow();
         TrackedHand fist = HandPoses.Create(HandPose.Fist, 690);
         _simulator.ShowFor(2, fist);
-        Rectangle before = _simulator.Input.Windows[Window].Bounds;
+        Rectangle before = _simulator.Input.Windows[Window].Area;
 
         _simulator.ShowFor(1, fist, HandPoses.Create(HandPose.L, 300));
 
-        Assert.Equal(before, _simulator.Input.Windows[Window].Bounds);
+        Assert.Equal(before, _simulator.Input.Windows[Window].Area);
     }
 
     [Fact]
@@ -515,13 +515,13 @@ public sealed class GestureChainTests : IDisposable
         GrabWindow();
         TrackedHand fist = HandPoses.Create(HandPose.Fist, 690);
         _simulator.ShowFor(2, fist);
-        Rectangle before = _simulator.Input.Windows[Window].Bounds;
+        Rectangle before = _simulator.Input.Windows[Window].Area;
 
         _simulator.ShowFor(0.5, fist, WithFingerDistance(HandPoses.Create(HandPose.L, 300), 1.0f));
         _simulator.ShowFor(1.5, fist, WithFingerDistance(HandPoses.Create(HandPose.L, 300), 0.8f));
-        Rectangle resized = _simulator.Input.Windows[Window].Bounds;
+        Rectangle resized = _simulator.Input.Windows[Window].Area;
         _simulator.ShowFor(1, fist);
-        Rectangle after = _simulator.Input.Windows[Window].Bounds;
+        Rectangle after = _simulator.Input.Windows[Window].Area;
 
         Assert.True(resized.Width < before.Width - 100, $"Expected a smaller window, but got {resized} instead of {before}.");
         Assert.Equal(before.X + before.Width / 2.0, resized.X + resized.Width / 2.0, 2.0);
@@ -564,18 +564,20 @@ public sealed class GestureChainTests : IDisposable
         Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
     }
 
-    [Fact]
-    public void SwipeWithTheEdgeOfTheHand_MovesTheWindowToTheNextMonitor()
+    // The second monitor is to the right of the primary one. With two monitors, both directions lead to the other one.
+    [Theory]
+    [InlineData(25)]
+    [InlineData(-25)]
+    public void SwipeWithTheEdgeOfTheHand_MovesTheWindowToTheNextMonitor(int movement)
     {
         FocusWindow();
-        _simulator.ShowFrames(4, HandPoses.Create(HandPose.EdgeOn, 500));
+        _simulator.ShowFrames(4, HandPoses.Create(HandPose.EdgeOn, 640));
         for (int i = 1; i <= 6; i++)
         {
-            _simulator.ShowFrame(HandPoses.Create(HandPose.EdgeOn, 500 + 25 * i));
+            _simulator.ShowFrame(HandPoses.Create(HandPose.EdgeOn, 640 + movement * i));
         }
 
-        Assert.Equal(1, _simulator.Input.MonitorMoveCount);
-        Assert.True(_simulator.Input.LastMonitorMoveWasRight);
+        Assert.Equal(new Rectangle(2020, 100, 800, 600), _simulator.Input.Windows[Window].Area);
     }
 
     [Fact]
@@ -588,7 +590,7 @@ public sealed class GestureChainTests : IDisposable
             _simulator.ShowFrame(HandPoses.Create(HandPose.EdgeOn, 500 + 25 * i, 250 + 25 * i));
         }
 
-        Assert.Equal(0, _simulator.Input.MonitorMoveCount);
+        Assert.Equal(new Rectangle(100, 100, 800, 600), _simulator.Input.Windows[Window].Area);
     }
 
     // After a fist is released, both hands can control the window for three seconds.
@@ -601,7 +603,7 @@ public sealed class GestureChainTests : IDisposable
 
         PullFingertipsApart();
 
-        Assert.Equal(new Rectangle(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Bounds);
+        Assert.Equal(new Rectangle(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Area);
     }
 
     // Nobody opens the fist during an emergency stop or a gap in the video. An earlier version treated both as a release.
@@ -611,7 +613,7 @@ public sealed class GestureChainTests : IDisposable
     public void AfterAForcedStop_TheWindowCannotBeMaximized(bool useEmergencyStop)
     {
         GrabWindow();
-        Rectangle before = _simulator.Input.Windows[Window].Bounds;
+        Rectangle before = _simulator.Input.Windows[Window].Area;
 
         if (useEmergencyStop)
         {
@@ -627,7 +629,7 @@ public sealed class GestureChainTests : IDisposable
         PullFingertipsApart();
 
         Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
-        Assert.Equal(before, _simulator.Input.Windows[Window].Bounds);
+        Assert.Equal(before, _simulator.Input.Windows[Window].Area);
     }
 
     // -------------------------------------------------------- Emergency stop
@@ -636,13 +638,13 @@ public sealed class GestureChainTests : IDisposable
     public void EmergencyStop_ReleasesAHeldWindow()
     {
         GrabWindow();
-        Rectangle before = _simulator.Input.Windows[Window].Bounds;
+        Rectangle before = _simulator.Input.Windows[Window].Area;
 
         _simulator.EmergencyStop.Activate();
         _simulator.ShowFor(3, HandPoses.Create(HandPose.Fist, 300));
 
         Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
-        Assert.Equal(before, _simulator.Input.Windows[Window].Bounds);
+        Assert.Equal(before, _simulator.Input.Windows[Window].Area);
         Assert.Null(_simulator.ActiveGesture);
     }
 
@@ -707,13 +709,13 @@ public sealed class GestureChainTests : IDisposable
     public void AfterAVideoGap_AHeldWindowIsReleased()
     {
         GrabWindow();
-        Rectangle before = _simulator.Input.Windows[Window].Bounds;
+        Rectangle before = _simulator.Input.Windows[Window].Area;
 
         _simulator.Time.Advance(TimeSpan.FromSeconds(1));
         _simulator.ShowFrame(HandPoses.Create(HandPose.Fist, 300));
 
         Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
-        Assert.Equal(before, _simulator.Input.Windows[Window].Bounds);
+        Assert.Equal(before, _simulator.Input.Windows[Window].Area);
     }
 
     // --------------------------------------------------------------- Helpers

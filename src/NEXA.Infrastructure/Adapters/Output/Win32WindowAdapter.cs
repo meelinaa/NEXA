@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
 using NEXA.Application.Common;
+using NEXA.Domain.Abstractions;
 using NEXA.Infrastructure.Adapters.Output.Native;
 using Serilog;
 
@@ -127,35 +128,36 @@ public class Win32WindowAdapter
     }
 
     /// <summary>
-    /// Gets the position and size of a window.
+    /// Gets information about a window. For windows of other programs, Windows returns it without waiting.
     /// </summary>
     /// <param name="hwnd">Native Win32 window handle pointer (HWND).</param>
-    /// <returns>The area on the desktop, or <c>null</c> if the window no longer exists.</returns>
-    public Rectangle? GetWindowArea(IntPtr hwnd)
+    /// <returns>The information, or <c>null</c> if the window no longer exists. The title only contains characters that
+    /// the overlays can show.</returns>
+    public WindowInfo? GetWindowInfo(IntPtr hwnd)
     {
-        if (!Win32NativeInterop.GetWindowRect(hwnd, out Win32NativeInterop.RECT rect))
-        {
-            return null;
-        }
-
-        return new Rectangle(rect.Left, rect.Top, Math.Max(1, rect.Right - rect.Left), Math.Max(1, rect.Bottom - rect.Top));
-    }
-
-    /// <summary>
-    /// Gets the title of a window.
-    /// </summary>
-    /// <param name="hwnd">Native Win32 window handle pointer (HWND).</param>
-    /// <returns>The title in characters that the overlays can show, or <c>null</c> if the window no longer exists.</returns>
-    public string? GetWindowTitle(IntPtr hwnd)
-    {
-        if (GetWindowArea(hwnd) == null)
+        Win32NativeInterop.WINDOWPLACEMENT placement = new() { length = Marshal.SizeOf<Win32NativeInterop.WINDOWPLACEMENT>() };
+        if (!Win32NativeInterop.GetWindowRect(hwnd, out Win32NativeInterop.RECT rect) ||
+            !Win32NativeInterop.GetWindowPlacement(hwnd, ref placement))
         {
             return null;
         }
 
         StringBuilder title = new(512);
         Win32NativeInterop.GetWindowText(hwnd, title, title.Capacity);
-        return TextSanitizer.ToSafeAscii(title.ToString());
+
+        // The normal position is relative to the work area. It only differs from the desktop position if the taskbar
+        // is on the left or at the top, so it is only used when there is no other way.
+        bool isMaximized = placement.showCmd == Win32NativeInterop.SW_MAXIMIZE;
+        bool isMinimized = placement.showCmd == Win32NativeInterop.SW_SHOWMINIMIZED;
+        Rectangle area = GetArea(rect);
+        Rectangle restoredArea = isMaximized || isMinimized ? GetArea(placement.rcNormalPosition) : area;
+
+        return new WindowInfo(TextSanitizer.ToSafeAscii(title.ToString()), area, restoredArea, isMaximized);
+    }
+
+    private static Rectangle GetArea(Win32NativeInterop.RECT rect)
+    {
+        return new Rectangle(rect.Left, rect.Top, Math.Max(1, rect.Right - rect.Left), Math.Max(1, rect.Bottom - rect.Top));
     }
 
     // Without SWP_NOZORDER, the window also moves to the top, because the second parameter is HWND_TOP (0)

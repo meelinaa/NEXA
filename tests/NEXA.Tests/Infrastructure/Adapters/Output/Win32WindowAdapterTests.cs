@@ -1,8 +1,9 @@
 using System;
+using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Threading;
+using NEXA.Domain.Abstractions;
 using NEXA.Infrastructure.Adapters.Output;
-using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Tests.Infrastructure.Adapters.Output;
@@ -13,16 +14,16 @@ namespace NEXA.Tests.Infrastructure.Adapters.Output;
 /// </summary>
 public sealed class Win32WindowAdapterTests
 {
-    private static readonly Rect StartBounds = new(100, 100, 600, 400);
+    private static readonly Rectangle StartBounds = new(100, 100, 600, 400);
 
     private readonly Win32WindowAdapter _adapter = new();
 
     [Fact]
     public void SetWindowArea_DoesNotWaitForTheProgram()
     {
-        WindowState window = ChangeHangingWindow(handle => _adapter.SetWindowArea(handle, new System.Drawing.Rectangle(10, 20, 300, 200)));
+        WindowState window = ChangeHangingWindow(handle => _adapter.SetWindowArea(handle, new Rectangle(10, 20, 300, 200)));
 
-        Assert.Equal(new Rect(10, 20, 300, 200), window.Bounds);
+        Assert.Equal(new Rectangle(10, 20, 300, 200), window.Bounds);
     }
 
     [Fact]
@@ -61,12 +62,70 @@ public sealed class Win32WindowAdapterTests
         Assert.Equal(new WindowState(StartBounds, IsMaximized: false, IsMinimized: false), window);
     }
 
+    // The window hangs, so the order of both changes matters.
+    [Fact]
+    public void AMaximizedWindow_CanBeRestoredAndMoved()
+    {
+        WindowState window = ChangeHangingWindow(
+            handle =>
+            {
+                _adapter.RestoreWindow(handle);
+                _adapter.SetWindowArea(handle, new Rectangle(10, 20, 300, 200));
+            },
+            isMaximized: true);
+
+        Assert.Equal(new WindowState(new Rectangle(10, 20, 300, 200), IsMaximized: false, IsMinimized: false), window);
+    }
+
+    // This is how a maximized window is moved to another monitor.
+    [Fact]
+    public void AMaximizedWindow_CanBeRestoredMovedAndMaximizedAgain()
+    {
+        WindowInfo? info = null;
+        WindowState window = ChangeHangingWindow(
+            handle =>
+            {
+                _adapter.RestoreWindow(handle);
+                _adapter.SetWindowArea(handle, new Rectangle(10, 20, 300, 200));
+                _adapter.MaximizeWindow(handle);
+            },
+            isMaximized: true,
+            afterwards: handle => info = _adapter.GetWindowInfo(handle));
+
+        Assert.True(window.IsMaximized);
+        Assert.Equal(new Rectangle(10, 20, 300, 200), info?.RestoredArea);
+    }
+
+    // This window belongs to the same process, so Windows would wait for it to get the title. It does not wait for
+    // windows of other programs. This was checked once with a second process.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GetWindowInfo_ReturnsTheTitleTheAreaAndTheState(bool isMaximized)
+    {
+        WindowInfo? info = null;
+
+        WindowState window = ChangeHangingWindow(_ => { }, isMaximized, handle => info = _adapter.GetWindowInfo(handle));
+
+        Assert.Equal(new WindowInfo("NEXA test", window.Bounds, StartBounds, isMaximized), info);
+    }
+
+    [Fact]
+    public void AClosedWindow_HasNoInfo()
+    {
+        Assert.Null(_adapter.GetWindowInfo(IntPtr.Zero));
+        Assert.Null(_adapter.GetWindowInfo(0x7FFFFFF1));
+    }
+
     /// <summary>
     /// Creates a window that hangs until the function returns. Then the window makes all changes.
     /// </summary>
     /// <param name="change">The function to test. It receives the window handle.</param>
+    /// <param name="isMaximized">Whether the window is maximized at the start.</param>
+    /// <param name="afterwards">Optional function that is called when the window has made all changes.</param>
     /// <returns>The window after the changes.</returns>
-    private static WindowState ChangeHangingWindow(Action<IntPtr> change)
+    private static WindowState ChangeHangingWindow(
+        Action<IntPtr> change, bool isMaximized = false, Action<IntPtr>? afterwards = null)
     {
         using ManualResetEventSlim isCreated = new();
         using ManualResetEventSlim hasReturned = new();
@@ -79,6 +138,11 @@ public sealed class Win32WindowAdapterTests
             handle = CreateWindowEx(0, "STATIC", "NEXA test", OverlappedWindow,
                 StartBounds.X, StartBounds.Y, StartBounds.Width, StartBounds.Height,
                 MessageOnly, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            if (isMaximized)
+            {
+                ShowWindow(handle, ShowMaximized);
+            }
+
             isCreated.Set();
 
             // If the function waits for this window, only the time limit ends the wait
@@ -89,9 +153,10 @@ public sealed class Win32WindowAdapterTests
                 DispatchMessage(in message);
             }
 
+            afterwards?.Invoke(handle);
             GetWindowRect(handle, out Edges edges);
             state = new WindowState(
-                Rect.FromLTRB(edges.Left, edges.Top, edges.Right, edges.Bottom), IsZoomed(handle), IsIconic(handle));
+                Rectangle.FromLTRB(edges.Left, edges.Top, edges.Right, edges.Bottom), IsZoomed(handle), IsIconic(handle));
             DestroyWindow(handle);
         });
 
@@ -106,10 +171,11 @@ public sealed class Win32WindowAdapterTests
         return state!;
     }
 
-    private sealed record WindowState(Rect Bounds, bool IsMaximized, bool IsMinimized);
+    private sealed record WindowState(Rectangle Bounds, bool IsMaximized, bool IsMinimized);
 
     private const uint OverlappedWindow = 0x00CF0000; // WS_OVERLAPPEDWINDOW
     private const uint RemoveMessage = 1;             // PM_REMOVE
+    private const int ShowMaximized = 3;              // SW_SHOWMAXIMIZED
     private static readonly IntPtr MessageOnly = -3;  // HWND_MESSAGE
 
     [StructLayout(LayoutKind.Sequential)]
@@ -149,6 +215,9 @@ public sealed class Win32WindowAdapterTests
 
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(IntPtr window, out Edges edges);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr window, int command);
 
     [DllImport("user32.dll")]
     private static extern bool IsZoomed(IntPtr window);
