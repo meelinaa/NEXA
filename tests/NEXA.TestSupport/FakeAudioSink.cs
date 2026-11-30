@@ -8,12 +8,12 @@ namespace NEXA.TestSupport;
 public class FakeAudioSink : IAudioSink
 {
     private float _volume = 0.5f;
-    private bool _isMuted = false;
-    private bool _isMicMuted = false;
+    private bool _isMuted;
+    private bool _isMicMuted;
 
-    public int VolumeSetCount { get; private set; } = 0;
-    public int MuteToggleCount { get; private set; } = 0;
-    public int MicMuteToggleCount { get; private set; } = 0;
+    public int VolumeSetCount { get; private set; }
+    public int MuteToggleCount { get; private set; }
+    public int MicMuteToggleCount { get; private set; }
 
     public float GetMasterVolume() => _volume;
 

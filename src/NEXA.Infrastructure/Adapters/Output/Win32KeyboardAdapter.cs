@@ -9,12 +9,12 @@ namespace NEXA.Infrastructure.Adapters.Output;
 /// <b>What it is:</b> Dedicated keyboard event generator using Win32 <c>keybd_event</c> and <c>LockWorkStation</c>.
 /// </para>
 /// </summary>
-public class Win32KeyboardAdapter
+public static class Win32KeyboardAdapter
 {
     /// <summary>
     /// Injects a global Windows hardware media key event (VK_MEDIA_PLAY_PAUSE = 0xB3) to toggle audio/video playback.
     /// </summary>
-    public void SendMediaPlayPause()
+    public static void SendMediaPlayPause()
     {
         Win32NativeInterop.keybd_event(0xB3, 0, 0x0001, UIntPtr.Zero); // VK_MEDIA_PLAY_PAUSE down
         Win32NativeInterop.keybd_event(0xB3, 0, 0x0001 | 0x0002, UIntPtr.Zero); // VK_MEDIA_PLAY_PAUSE up
@@ -23,7 +23,7 @@ public class Win32KeyboardAdapter
     /// <summary>
     /// Locks the Windows desktop workstation immediately (equivalent to Win + L).
     /// </summary>
-    public void LockWorkstation()
+    public static void LockWorkstation()
     {
         Win32NativeInterop.LockWorkStation();
     }
@@ -31,7 +31,7 @@ public class Win32KeyboardAdapter
     /// <summary>
     /// Injects an Undo shortcut into the active application (Ctrl + Z).
     /// </summary>
-    public void SendUndo()
+    public static void SendUndo()
     {
         Win32NativeInterop.keybd_event(0x11, 0, 0, UIntPtr.Zero); // VK_CONTROL down
         Win32NativeInterop.keybd_event(0x5A, 0, 0, UIntPtr.Zero); // 'Z' down
@@ -42,7 +42,7 @@ public class Win32KeyboardAdapter
     /// <summary>
     /// Injects a Redo shortcut into the active application (Ctrl + Y).
     /// </summary>
-    public void SendRedo()
+    public static void SendRedo()
     {
         Win32NativeInterop.keybd_event(0x11, 0, 0, UIntPtr.Zero); // VK_CONTROL down
         Win32NativeInterop.keybd_event(0x59, 0, 0, UIntPtr.Zero); // 'Y' down

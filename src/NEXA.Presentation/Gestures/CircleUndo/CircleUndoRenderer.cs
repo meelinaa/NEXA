@@ -13,7 +13,7 @@ namespace NEXA.Presentation.Gestures.CircleUndo;
 /// <b>What it is:</b> Viewport visual feedback presenter for gesture Undo/Redo commands.
 /// </para>
 /// </summary>
-public class CircleUndoRenderer
+public static class CircleUndoRenderer
 {
     private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(1000);
 
@@ -24,7 +24,7 @@ public class CircleUndoRenderer
     /// <param name="hand">The primary tracked hand.</param>
     /// <param name="state">The circle undo state container.</param>
     /// <param name="thresholdDeg">The rotation in degrees that triggers the action.</param>
-    public void Render(Mat frame, TrackedHand? hand, CircleUndoState state, double thresholdDeg)
+    public static void Render(Mat frame, TrackedHand? hand, CircleUndoState state, double thresholdDeg)
     {
         // 1. Render Holographic Rotary Dial & Pointer
         if (state.IsTracking && hand != null)

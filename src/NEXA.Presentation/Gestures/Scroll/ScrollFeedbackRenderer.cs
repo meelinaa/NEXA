@@ -10,7 +10,7 @@ namespace NEXA.Presentation.Gestures.Scroll;
 /// <b>What it is:</b> Visual feedback presenter for scroll interactions.
 /// </para>
 /// </summary>
-public class ScrollFeedbackRenderer
+public static class ScrollFeedbackRenderer
 {
     private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(550);
 
@@ -19,7 +19,7 @@ public class ScrollFeedbackRenderer
     /// </summary>
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="detector">The scroll detector containing telemetry and feedback state.</param>
-    public void Render(Mat frame, ScrollDetector detector)
+    public static void Render(Mat frame, ScrollDetector detector)
     {
         if (detector.State.SinceLastSwipe.TryGetProgress(FeedbackDuration, out float progress))
         {

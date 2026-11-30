@@ -18,12 +18,12 @@ public class CircleUndoState(TimeProvider time)
     /// <summary>
     /// Initial baseline angle in degrees when the Peace gesture was first formed.
     /// </summary>
-    public double? InitialAngleDeg { get; internal set; } = null;
+    public double? InitialAngleDeg { get; internal set; }
 
     /// <summary>
     /// Current signed angular delta from the initial baseline in degrees (negative = left/CCW, positive = right/CW).
     /// </summary>
-    public double AngleDeltaDeg { get; internal set; } = 0.0;
+    public double AngleDeltaDeg { get; internal set; }
 
     /// <summary>
     /// Wrist position (Landmark 0) in 2D camera coordinates.
@@ -38,7 +38,7 @@ public class CircleUndoState(TimeProvider time)
     /// <summary>
     /// Indicates whether the Peace gesture is actively held.
     /// </summary>
-    public bool IsTracking { get; internal set; } = false;
+    public bool IsTracking { get; internal set; }
 
     /// <summary>
     /// Measures how long the current twist session has been active (3.5s window).

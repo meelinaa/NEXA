@@ -88,19 +88,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<HandMeshRenderer>();
         services.AddSingleton<FaceMeshRenderer>();
         services.AddSingleton<HudRenderer>();
-        services.AddSingleton<WaitingScreenRenderer>();
-        services.AddSingleton<EmergencyStopRenderer>();
-        services.AddSingleton<VirtualObjectRenderer>();
-        services.AddSingleton<MouseFeedbackRenderer>();
-        services.AddSingleton<ScrollFeedbackRenderer>();
-        services.AddSingleton<VolumeFeedbackRenderer>();
-        services.AddSingleton<LockSequenceRenderer>();
-        services.AddSingleton<CircleUndoRenderer>();
-        services.AddSingleton<ShhhMuteRenderer>();
-        services.AddSingleton<HearNoEvilRenderer>();
-        services.AddSingleton<MonitorThrowRenderer>();
-        services.AddSingleton<WindowGrabRenderer>();
-        services.AddSingleton<TwoHandGestureRenderer>();
 
         // 4. Domain Engines & Detectors
         services.AddSingleton(sp => new ScreenLayout(

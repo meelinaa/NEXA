@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Microsoft.ML.OnnxRuntime;
@@ -118,7 +119,7 @@ internal sealed class OnnxModel : IDisposable
             "Loaded {Model} on {Provider} (threads: {Threads}, spinning: {Spinning})",
             Path.GetFileName(modelPath),
             usesDirectMl ? "DirectML" : "CPU",
-            options.IntraOpThreads == 0 ? "default" : options.IntraOpThreads.ToString(),
+            options.IntraOpThreads == 0 ? "default" : options.IntraOpThreads.ToString(CultureInfo.InvariantCulture),
             options.AllowThreadSpinning);
 
         return session;

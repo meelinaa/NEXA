@@ -41,7 +41,7 @@ public class MonitorThrowState(TimeProvider time)
     /// <summary>
     /// Gets or sets a value indicating whether the tracked hand is currently held in an edge-on ("Knife Hand") posture.
     /// </summary>
-    public bool IsEdgeOnPosture { get; internal set; } = false;
+    public bool IsEdgeOnPosture { get; internal set; }
 
     /// <summary>
     /// Sliding window queue of palm positions with the time since the start of the detector.

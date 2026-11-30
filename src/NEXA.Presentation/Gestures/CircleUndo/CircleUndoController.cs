@@ -18,7 +18,6 @@ namespace NEXA.Presentation.Gestures.CircleUndo;
 public class CircleUndoController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
-    private readonly CircleUndoRenderer _renderer;
 
     /// <summary>
     /// The domain-level wrist twist analyzer.
@@ -53,15 +52,12 @@ public class CircleUndoController : IHudStatusProvider, IGestureController
     /// </summary>
     /// <param name="inputSink">The output adapter for OS inputs.</param>
     /// <param name="detector">Optional custom circle undo detector.</param>
-    /// <param name="renderer">Optional custom renderer.</param>
     public CircleUndoController(
         IInputSink inputSink,
-        CircleUndoDetector? detector = null,
-        CircleUndoRenderer? renderer = null)
+        CircleUndoDetector? detector = null)
     {
         _inputSink = inputSink;
         Detector = detector ?? new CircleUndoDetector();
-        _renderer = renderer ?? new CircleUndoRenderer();
     }
 
     /// <summary>
@@ -100,7 +96,7 @@ public class CircleUndoController : IHudStatusProvider, IGestureController
     /// <param name="hand">The primary tracked hand.</param>
     public void RenderFeedback(Mat frame, TrackedHand? hand)
     {
-        _renderer.Render(frame, hand, State, Detector.TriggerAngleThresholdDeg);
+        CircleUndoRenderer.Render(frame, hand, State, Detector.TriggerAngleThresholdDeg);
     }
 
     /// <inheritdoc/>

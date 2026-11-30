@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using global::NEXA.Application.Configuration;
 using global::NEXA.DependencyInjection;
@@ -19,12 +20,14 @@ string logDirectory = Path.Combine(
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Debug()
     .WriteTo.Console(
-        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}")
+        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}",
+        formatProvider: CultureInfo.InvariantCulture)
     .WriteTo.File(
         path: Path.Combine(logDirectory, "nexa-.log"),
         rollingInterval: RollingInterval.Day,
         outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}",
-        retainedFileCountLimit: 7)
+        retainedFileCountLimit: 7,
+        formatProvider: CultureInfo.InvariantCulture)
     .CreateLogger();
 
 // Ctrl+C and closing the console end NEXA cleanly. This object is disposed last, after the logs have been saved.

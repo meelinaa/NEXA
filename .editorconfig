@@ -72,3 +72,14 @@ dotnet_naming_style.interface_name.capitalization = pascal_case
 dotnet_naming_rule.interfaces.symbols = interfaces
 dotnet_naming_rule.interfaces.style = interface_name
 dotnet_naming_rule.interfaces.severity = warning
+
+# Some recommended .NET rules do not fit tests and benchmarks
+[{tests,benchmarks}/**.cs]
+dotnet_diagnostic.CA1707.severity = none # Names like Method_Situation_Result are easier to read
+dotnet_diagnostic.CA1861.severity = none # The speed of test data does not matter
+
+[tests/**.cs]
+dotnet_diagnostic.CA2201.severity = none # Some tests simulate errors that Windows reports
+
+[benchmarks/**.cs]
+dotnet_diagnostic.CA1001.severity = none # BenchmarkDotNet cleans up with [GlobalCleanup]

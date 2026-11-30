@@ -17,7 +17,6 @@ namespace NEXA.Presentation.Gestures.Scroll;
 public class ScrollController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
-    private readonly ScrollFeedbackRenderer _renderer;
 
     /// <summary>
     /// The core domain detector handling swipe analysis and momentum physics.
@@ -62,15 +61,12 @@ public class ScrollController : IHudStatusProvider, IGestureController
     /// </summary>
     /// <param name="inputSink">The output adapter to receive wheel deltas.</param>
     /// <param name="detector">Optional custom scroll detector.</param>
-    /// <param name="renderer">Optional custom feedback renderer.</param>
     public ScrollController(
         IInputSink inputSink,
-        ScrollDetector? detector = null,
-        ScrollFeedbackRenderer? renderer = null)
+        ScrollDetector? detector = null)
     {
         _inputSink = inputSink;
         Detector = detector ?? new ScrollDetector();
-        _renderer = renderer ?? new ScrollFeedbackRenderer();
     }
 
     /// <summary>
@@ -117,7 +113,7 @@ public class ScrollController : IHudStatusProvider, IGestureController
     /// <param name="frame">The camera image frame to draw on.</param>
     public void RenderFeedback(Mat frame)
     {
-        _renderer.Render(frame, Detector);
+        ScrollFeedbackRenderer.Render(frame, Detector);
     }
 
     /// <inheritdoc/>

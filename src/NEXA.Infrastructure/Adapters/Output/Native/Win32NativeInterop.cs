@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace NEXA.Infrastructure.Adapters.Output.Native;
 
@@ -10,7 +9,7 @@ namespace NEXA.Infrastructure.Adapters.Output.Native;
 /// <b>What it is:</b> Native bridge isolating unmanaged Windows API signatures.
 /// </para>
 /// </summary>
-public static class Win32NativeInterop
+internal static class Win32NativeInterop
 {
     [DllImport("user32.dll")]
     public static extern bool SetCursorPos(int X, int Y);
@@ -45,11 +44,11 @@ public static class Win32NativeInterop
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool GetWindowPlacement(IntPtr hwnd, ref WINDOWPLACEMENT placement);
 
-    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
-    public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+    [DllImport("user32.dll", EntryPoint = "GetWindowTextW", ExactSpelling = true)]
+    public static extern unsafe int GetWindowText(IntPtr hWnd, char* lpString, int nMaxCount);
 
-    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
-    public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+    [DllImport("user32.dll", EntryPoint = "GetClassNameW", ExactSpelling = true)]
+    public static extern unsafe int GetClassName(IntPtr hWnd, char* lpClassName, int nMaxCount);
 
     [DllImport("user32.dll")]
     public static extern bool IsWindowVisible(IntPtr hWnd);
@@ -67,7 +66,6 @@ public static class Win32NativeInterop
 
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     public static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
-
 
     public const uint GA_ROOT = 2;
 

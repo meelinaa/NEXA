@@ -17,7 +17,6 @@ namespace NEXA.Presentation.Gestures.Volume;
 public class VolumeController : IHudStatusProvider, IGestureController
 {
     private readonly IAudioSink _audioSink;
-    private readonly VolumeFeedbackRenderer _renderer;
 
     /// <summary>
     /// The core domain detector evaluating L-gesture posture and angular tilt.
@@ -52,15 +51,12 @@ public class VolumeController : IHudStatusProvider, IGestureController
     /// </summary>
     /// <param name="audioSink">The audio adapter for OS master volume.</param>
     /// <param name="detector">Optional custom volume detector.</param>
-    /// <param name="renderer">Optional custom volume renderer.</param>
     public VolumeController(
         IAudioSink audioSink,
-        VolumeDetector? detector = null,
-        VolumeFeedbackRenderer? renderer = null)
+        VolumeDetector? detector = null)
     {
         _audioSink = audioSink;
         Detector = detector ?? new VolumeDetector();
-        _renderer = renderer ?? new VolumeFeedbackRenderer();
     }
 
     /// <summary>
@@ -95,7 +91,7 @@ public class VolumeController : IHudStatusProvider, IGestureController
     /// <param name="frame">The camera image frame to draw on.</param>
     public void RenderFeedback(Mat frame)
     {
-        _renderer.Render(frame, State);
+        VolumeFeedbackRenderer.Render(frame, State);
     }
 
     /// <inheritdoc/>

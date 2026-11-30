@@ -104,7 +104,7 @@ public class TwoHandGestureState
     /// <summary>
     /// Number of consecutive frames that dual open palms have been touching in clap/prayer posture.
     /// </summary>
-    public int ConsecutiveClapFrames { get; internal set; } = 0;
+    public int ConsecutiveClapFrames { get; internal set; }
 
     /// <summary>
     /// 2D camera coordinates center point where the Play/Pause pulse animation originates.
@@ -116,7 +116,7 @@ public class TwoHandGestureState
     /// <summary>
     /// Gets or sets a value indicating whether both hands are simultaneously forming an "L" posture.
     /// </summary>
-    public bool IsCameraFrameActive { get; internal set; } = false;
+    public bool IsCameraFrameActive { get; internal set; }
 
     /// <summary>
     /// The live 2D camera coordinates bounding rectangle spanned by all 4 extended fingertips (Thumb 1, Index 1, Thumb 2, Index 2).
@@ -141,12 +141,12 @@ public class TwoHandGestureState
     /// <summary>
     /// Elapsed double-touch hold duration in seconds.
     /// </summary>
-    public double ScreenshotHoldDurationSeconds { get; internal set; } = 0.0;
+    public double ScreenshotHoldDurationSeconds { get; internal set; }
 
     /// <summary>
     /// Normalized hold progress from 0.0 to 1.0.
     /// </summary>
-    public double ScreenshotHoldProgress { get; internal set; } = 0.0;
+    public double ScreenshotHoldProgress { get; internal set; }
 
     /// <summary>
     /// Measures the time since the last screenshot. Maximize and further screenshots are blocked for 2.0 seconds.
@@ -173,12 +173,12 @@ public class TwoHandGestureState
     /// <summary>
     /// Gets or sets a value indicating whether both index fingertips are actively touching.
     /// </summary>
-    public bool IsTouchActive { get; internal set; } = false;
+    public bool IsTouchActive { get; internal set; }
 
     /// <summary>
     /// Number of consecutive frames the index fingertips have been touching.
     /// </summary>
-    public int ConsecutiveTouchFrames { get; internal set; } = 0;
+    public int ConsecutiveTouchFrames { get; internal set; }
 
     /// <summary>
     /// Measures the time since the index fingertips last touched.

@@ -28,12 +28,12 @@ public class GrabState(TimeProvider time)
     /// <summary>
     /// Gets or sets a value indicating whether the virtual object is actively locked and being dragged by the hand.
     /// </summary>
-    public bool Active { get; internal set; } = false;
+    public bool Active { get; internal set; }
 
     /// <summary>
     /// Current duration in seconds that the fist gesture has been continuously maintained.
     /// </summary>
-    public double HoldDurationSeconds { get; internal set; } = 0.0;
+    public double HoldDurationSeconds { get; internal set; }
 
     /// <summary>
     /// Required continuous hold duration in seconds (2.0s) before grab engagement activates.

@@ -13,7 +13,7 @@ namespace NEXA.Presentation.Gestures.HearNoEvil;
 /// <b>What it is:</b> Viewport visual feedback presenter for speaker sound mute gestures.
 /// </para>
 /// </summary>
-public class HearNoEvilRenderer
+public static class HearNoEvilRenderer
 {
     private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(1200);
 
@@ -24,7 +24,7 @@ public class HearNoEvilRenderer
     /// <param name="face">The detected face instance.</param>
     /// <param name="state">The hear-no-evil state container.</param>
     /// <param name="enabled">Indicates whether detection is active.</param>
-    public void Render(
+    public static void Render(
         Mat frame,
         TrackedFace? face,
         HearNoEvilState state,

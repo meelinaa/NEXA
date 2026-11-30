@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -27,7 +28,7 @@ public sealed class LogEntries : IDisposable
     public IReadOnlyList<LogEvent> All => [.. _entries];
 
     /// <summary>Gets the texts of all log entries.</summary>
-    public IReadOnlyList<string> Messages => [.. _entries.Select(entry => entry.RenderMessage())];
+    public IReadOnlyList<string> Messages => [.. _entries.Select(entry => entry.RenderMessage(CultureInfo.InvariantCulture))];
 
     /// <summary>
     /// Starts to collect the log entries of the current test.

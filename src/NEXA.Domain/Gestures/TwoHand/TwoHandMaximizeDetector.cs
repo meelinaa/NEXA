@@ -10,7 +10,7 @@ namespace NEXA.Domain.Gestures.TwoHand;
 /// <b>What it is:</b> Dual-index touch and outward expansion gesture detector.
 /// </para>
 /// </summary>
-public class TwoHandMaximizeDetector
+public static class TwoHandMaximizeDetector
 {
     /// <summary>
     /// The fingertips count as touching below this share of the palm size.
@@ -36,7 +36,7 @@ public class TwoHandMaximizeDetector
     /// <param name="state">Shared two-hand gesture state container.</param>
     /// <param name="avgPalmSize">Average palm size in pixels.</param>
     /// <returns><c>true</c> if a maximize gesture was triggered; otherwise, <c>false</c>.</returns>
-    public bool Update(TrackedHand hand1, TrackedHand hand2, TwoHandGestureState state, double avgPalmSize)
+    public static bool Update(TrackedHand hand1, TrackedHand hand2, TwoHandGestureState state, double avgPalmSize)
     {
         if (state.IsScreenshotBlocked)
             return false;

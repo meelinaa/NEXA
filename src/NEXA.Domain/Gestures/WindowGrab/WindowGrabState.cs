@@ -34,12 +34,12 @@ public class WindowGrabState(TimeProvider time)
     /// <summary>
     /// Gets or sets a value indicating whether a desktop window is actively grabbed and following hand motion.
     /// </summary>
-    public bool IsGrabbed { get; internal set; } = false;
+    public bool IsGrabbed { get; internal set; }
 
     /// <summary>
     /// Duration in seconds that the fist gesture has been continuously maintained.
     /// </summary>
-    public double HoldDurationSeconds { get; internal set; } = 0.0;
+    public double HoldDurationSeconds { get; internal set; }
 
     /// <summary>
     /// Required continuous hold duration in seconds (2.0s) before grab engagement activates.

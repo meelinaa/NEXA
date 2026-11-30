@@ -25,7 +25,7 @@ public class WindowResizeState
     /// <summary>
     /// Gets or sets a value indicating whether a continuous pinch-resize interaction is currently active.
     /// </summary>
-    public bool IsActive { get; internal set; } = false;
+    public bool IsActive { get; internal set; }
 
     /// <summary>
     /// The baseline normalized aperture ratio (Thumb-Index distance / Palm size) locked at the onset of the resize gesture.
@@ -40,32 +40,32 @@ public class WindowResizeState
     /// <summary>
     /// The native window pixel width captured at the start of the grab/resize session.
     /// </summary>
-    public int BaseWidth { get; internal set; } = 0;
+    public int BaseWidth { get; internal set; }
 
     /// <summary>
     /// The native window pixel height captured at the start of the grab/resize session.
     /// </summary>
-    public int BaseHeight { get; internal set; } = 0;
+    public int BaseHeight { get; internal set; }
 
     /// <summary>
     /// The calculated and clamped target window pixel width for the current frame.
     /// </summary>
-    public int CurrentWidth { get; internal set; } = 0;
+    public int CurrentWidth { get; internal set; }
 
     /// <summary>
     /// The calculated and clamped target window pixel height for the current frame.
     /// </summary>
-    public int CurrentHeight { get; internal set; } = 0;
+    public int CurrentHeight { get; internal set; }
 
     /// <summary>
     /// Smoothed continuous accumulator for window width.
     /// </summary>
-    public double SmoothedWidth { get; internal set; } = 0.0;
+    public double SmoothedWidth { get; internal set; }
 
     /// <summary>
     /// Smoothed continuous accumulator for window height.
     /// </summary>
-    public double SmoothedHeight { get; internal set; } = 0.0;
+    public double SmoothedHeight { get; internal set; }
 
     /// <summary>
     /// 2D camera coordinate of the resizing hand's thumb tip (Landmark 4).

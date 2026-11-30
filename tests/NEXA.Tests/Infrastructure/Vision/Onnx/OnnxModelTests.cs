@@ -26,7 +26,7 @@ public class OnnxModelTests
     {
         using OnnxModel model = new(FindModel("blazeface.onnx"), "input", [1, 3, 128, 128]);
 
-        model.InputBuffer.Fill(0f);
+        model.InputBuffer.Clear();
         float[] black = RunAndCopy(model, "scores");
         model.InputBuffer.Fill(1f);
         float[] white = RunAndCopy(model, "scores");

@@ -124,7 +124,7 @@ public sealed class GestureCoordinatorTests : IDisposable
         LogEvent entry = Assert.Single(log.All);
         Assert.Equal(LogEventLevel.Error, entry.Level);
         Assert.Same(broken.ProcessError, entry.Exception);
-        Assert.Contains("Broken", entry.RenderMessage());
+        Assert.Contains("Broken", Assert.Single(log.Messages));
     }
 
     [Fact]

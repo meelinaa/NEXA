@@ -11,14 +11,14 @@ namespace NEXA.Presentation.Gestures.Volume;
 /// <b>What it is:</b> Viewport visual feedback presenter for audio volume control.
 /// </para>
 /// </summary>
-public class VolumeFeedbackRenderer
+public static class VolumeFeedbackRenderer
 {
     /// <summary>
     /// Renders augmented-reality rotary gauge visuals and live volume percentages onto the camera frame.
     /// </summary>
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="state">The volume state container.</param>
-    public void Render(Mat frame, VolumeState state)
+    public static void Render(Mat frame, VolumeState state)
     {
         if (!state.IsActive)
         {

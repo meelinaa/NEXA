@@ -166,7 +166,8 @@ NEXA/
 | **Unit Testing** | **xUnit, FakeTimeProvider and fake adapters** | More than 550 tests that need neither a camera nor sound devices. Complete gesture sequences run with realistic hand landmarks and a simulated clock. |
 | **Browser Testing** | **PuppeteerSharp and Chrome** | Checks the phone website in a browser without a window and with a simulated camera. PuppeteerSharp uses the installed Chrome, so the tests do not need to download a browser. Without Chrome, these tests are skipped. On GitHub, they would fail. |
 | **Benchmarking** | **BenchmarkDotNet** | Measures the recognition, filters, coordinate mapping and regression. |
-| **Continuous Integration** | **GitHub Actions** | Builds without warnings, runs all tests on Windows and the logic tests on Linux. |
+| **Code Analysis** | **.NET analyzers and `.editorconfig`** | The recommended rules of .NET 10 and the style rules apply to all projects. Four rules do not apply to tests or benchmarks, and one name is an exception. The reasons are in the code. |
+| **Continuous Integration** | **GitHub Actions** | Builds without warnings, including those from the code analysis, and checks the formatting. All tests run on Windows, and the logic tests also run on Linux. |
 
 ---
 

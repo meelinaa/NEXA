@@ -23,10 +23,7 @@ namespace NEXA.Infrastructure.Adapters.Output;
 /// </summary>
 public class Win32InputSink : IInputSink
 {
-    private readonly Win32MouseAdapter _mouse;
-    private readonly Win32KeyboardAdapter _keyboard;
-    private readonly Win32WindowAdapter _window;
-    private readonly Win32MonitorAdapter _monitor;
+    private readonly Win32WindowAdapter _window = new();
 
     /// <inheritdoc/>
     public WindowId? LastFocusedWindow { get; set; }
@@ -34,65 +31,46 @@ public class Win32InputSink : IInputSink
     /// <inheritdoc/>
     public string LastFocusedTitle { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="Win32InputSink"/> facade class.
-    /// </summary>
-    /// <param name="mouse">Optional custom mouse adapter.</param>
-    /// <param name="keyboard">Optional custom keyboard adapter.</param>
-    /// <param name="window">Optional custom window adapter.</param>
-    /// <param name="monitor">Optional custom monitor adapter.</param>
-    public Win32InputSink(
-        Win32MouseAdapter? mouse = null,
-        Win32KeyboardAdapter? keyboard = null,
-        Win32WindowAdapter? window = null,
-        Win32MonitorAdapter? monitor = null)
-    {
-        _mouse = mouse ?? new Win32MouseAdapter();
-        _keyboard = keyboard ?? new Win32KeyboardAdapter();
-        _window = window ?? new Win32WindowAdapter();
-        _monitor = monitor ?? new Win32MonitorAdapter();
-    }
-
     /// <inheritdoc/>
     public void MoveCursor(int x, int y)
     {
-        _mouse.MoveCursor(x, y);
+        Win32MouseAdapter.MoveCursor(x, y);
     }
 
     /// <inheritdoc/>
     public void Click()
     {
-        _mouse.Click();
+        Win32MouseAdapter.Click();
     }
 
     /// <inheritdoc/>
     public void Scroll(int wheelDelta)
     {
-        _mouse.Scroll(wheelDelta);
+        Win32MouseAdapter.Scroll(wheelDelta);
     }
 
     /// <inheritdoc/>
     public void SendMediaPlayPause()
     {
-        _keyboard.SendMediaPlayPause();
+        Win32KeyboardAdapter.SendMediaPlayPause();
     }
 
     /// <inheritdoc/>
     public void LockWorkstation()
     {
-        _keyboard.LockWorkstation();
+        Win32KeyboardAdapter.LockWorkstation();
     }
 
     /// <inheritdoc/>
     public void SendUndo()
     {
-        _keyboard.SendUndo();
+        Win32KeyboardAdapter.SendUndo();
     }
 
     /// <inheritdoc/>
     public void SendRedo()
     {
-        _keyboard.SendRedo();
+        Win32KeyboardAdapter.SendRedo();
     }
 
     /// <inheritdoc/>
@@ -128,24 +106,24 @@ public class Win32InputSink : IInputSink
     /// <inheritdoc/>
     public WindowId? GetWindowAt(int screenX, int screenY)
     {
-        IntPtr handle = _window.GetWindowAt(screenX, screenY);
+        IntPtr handle = Win32WindowAdapter.GetWindowAt(screenX, screenY);
         return handle == IntPtr.Zero ? null : new WindowId(handle);
     }
 
     /// <inheritdoc/>
     public WindowInfo? GetWindowInfo(WindowId window)
     {
-        return _window.GetWindowInfo(GetHandle(window));
+        return Win32WindowAdapter.GetWindowInfo(GetHandle(window));
     }
 
     /// <inheritdoc/>
     public IReadOnlyList<Rectangle> GetMonitors()
     {
-        return _monitor.GetMonitors();
+        return Win32MonitorAdapter.GetMonitors();
     }
 
     private static IntPtr GetHandle(WindowId window)
     {
-        return (IntPtr)window.Value;
+        return new IntPtr(window.Value);
     }
 }

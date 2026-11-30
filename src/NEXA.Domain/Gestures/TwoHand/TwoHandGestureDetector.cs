@@ -13,11 +13,6 @@ namespace NEXA.Domain.Gestures.TwoHand;
 /// </summary>
 public class TwoHandGestureDetector
 {
-    private readonly ClapPlayPauseDetector _clapDetector;
-    private readonly CameraFrameScreenshotDetector _screenshotDetector;
-    private readonly TwoHandMaximizeDetector _maximizeDetector;
-    private readonly TwoHandMinimizeDetector _minimizeDetector;
-
     /// <summary>
     /// Gets the internal state machine tracking timing, touch anchors, velocity queues, and framing rectangles.
     /// </summary>
@@ -31,22 +26,10 @@ public class TwoHandGestureDetector
     /// <summary>
     /// Initializes a new instance of the <see cref="TwoHandGestureDetector"/> class.
     /// </summary>
-    /// <param name="clapDetector">Optional custom clap detector.</param>
-    /// <param name="screenshotDetector">Optional custom screenshot detector.</param>
-    /// <param name="maximizeDetector">Optional custom maximize detector.</param>
-    /// <param name="minimizeDetector">Optional custom minimize detector.</param>
-    public TwoHandGestureDetector(
-        ClapPlayPauseDetector? clapDetector = null,
-        CameraFrameScreenshotDetector? screenshotDetector = null,
-        TwoHandMaximizeDetector? maximizeDetector = null,
-        TwoHandMinimizeDetector? minimizeDetector = null,
-        TimeProvider? time = null)
+    /// <param name="time">Optional source of the time. The system time is used by default.</param>
+    public TwoHandGestureDetector(TimeProvider? time = null)
     {
         State = new TwoHandGestureState(time ?? TimeProvider.System);
-        _clapDetector = clapDetector ?? new ClapPlayPauseDetector();
-        _screenshotDetector = screenshotDetector ?? new CameraFrameScreenshotDetector();
-        _maximizeDetector = maximizeDetector ?? new TwoHandMaximizeDetector();
-        _minimizeDetector = minimizeDetector ?? new TwoHandMinimizeDetector();
     }
 
     /// <summary>
@@ -77,7 +60,7 @@ public class TwoHandGestureDetector
         double avgPalmSize = (hand1.PalmSize + hand2.PalmSize) / 2.0;
 
         // 1. Gesture: Clap / Prayer Play/Pause
-        if (_clapDetector.Update(hand1, hand2, State, avgPalmSize))
+        if (ClapPlayPauseDetector.Update(hand1, hand2, State, avgPalmSize))
         {
             ResetTouchState();
             State.DownwardHistory.Clear();
@@ -85,7 +68,7 @@ public class TwoHandGestureDetector
         }
 
         // 2. Gesture: Camera-Frame Screenshot (Dual "L" Hands + 2.0s Hold)
-        if (_screenshotDetector.Update(hand1, hand2, State, avgPalmSize))
+        if (CameraFrameScreenshotDetector.Update(hand1, hand2, State, avgPalmSize))
         {
             ResetTouchState();
             State.DownwardHistory.Clear();
@@ -106,14 +89,14 @@ public class TwoHandGestureDetector
         }
 
         // 3. Gesture: Maximize (Touch -> Horizontal Expansion Apart)
-        if (_maximizeDetector.Update(hand1, hand2, State, avgPalmSize))
+        if (TwoHandMaximizeDetector.Update(hand1, hand2, State, avgPalmSize))
         {
             State.DownwardHistory.Clear();
             return new TwoHandGestureDecision(TwoHandAction.Maximize, window);
         }
 
         // 4. Gesture: Minimize (Dual Synchronous Fast Downward Swipe)
-        if (_minimizeDetector.Update(hand1, hand2, State, avgPalmSize))
+        if (TwoHandMinimizeDetector.Update(hand1, hand2, State, avgPalmSize))
         {
             ResetTouchState();
             return new TwoHandGestureDecision(TwoHandAction.Minimize, window);

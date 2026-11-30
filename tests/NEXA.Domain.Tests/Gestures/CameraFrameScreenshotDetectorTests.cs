@@ -14,7 +14,6 @@ namespace NEXA.Domain.Tests.Gestures;
 /// </summary>
 public class CameraFrameScreenshotDetectorTests
 {
-    private readonly CameraFrameScreenshotDetector _detector = new();
     private readonly FakeTimeProvider _time = new();
     private readonly TwoHandGestureState _state;
 
@@ -55,7 +54,7 @@ public class CameraFrameScreenshotDetectorTests
         TrackedHand second = HandPoses.Create(HandPose.L, 400, 400, size, rotation: 90);
         MoveTipTo(second, 8, first.SmoothedLandmarks2D[8], awayX: (float)(distance * size));
 
-        _detector.Update(first, second, _state, avgPalmSize: size);
+        CameraFrameScreenshotDetector.Update(first, second, _state, avgPalmSize: size);
 
         Assert.Equal(isTouching, _state.ScreenshotHoldTimer.IsRunning);
     }
@@ -124,7 +123,7 @@ public class CameraFrameScreenshotDetectorTests
 
     private bool Update(TrackedHand first, TrackedHand second)
     {
-        return _detector.Update(first, second, _state, avgPalmSize: 100);
+        return CameraFrameScreenshotDetector.Update(first, second, _state, avgPalmSize: 100);
     }
 
     /// <summary>

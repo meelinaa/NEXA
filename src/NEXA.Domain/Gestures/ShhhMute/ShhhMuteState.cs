@@ -16,7 +16,7 @@ public class ShhhMuteState(TimeProvider time)
     /// <summary>
     /// Indicates whether the Index finger is currently inside the mouth target zone in the correct upright posture.
     /// </summary>
-    public bool IsInProximity { get; internal set; } = false;
+    public bool IsInProximity { get; internal set; }
 
     /// <summary>
     /// Measures how long the fingers have been held in front of the mouth without interruption.
@@ -51,7 +51,7 @@ public class ShhhMuteState(TimeProvider time)
     /// <summary>
     /// Current system mute state (<c>true</c> = Muted, <c>false</c> = Unmuted).
     /// </summary>
-    public bool IsMuted { get; internal set; } = false;
+    public bool IsMuted { get; internal set; }
 
     /// <summary>
     /// 2D coordinates of the mouth center during the most recent frame.

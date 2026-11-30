@@ -21,10 +21,9 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
     private readonly WindowResizeCoordinator _resizeCoordinator;
-    private readonly WindowGrabRenderer _renderer;
 
     private WindowId? _lastForegroundWindow;
-    private bool _wasGrabbedLastFrame = false;
+    private bool _wasGrabbedLastFrame;
 
     /// <summary>
     /// Event fired immediately when a fist-grab gesture is released.
@@ -75,17 +74,14 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
     /// <param name="inputSink">The output adapter for OS inputs.</param>
     /// <param name="detector">Detects when a window is grabbed and moved.</param>
     /// <param name="resizeCoordinator">Changes the size of a held window.</param>
-    /// <param name="renderer">Optional custom renderer instance.</param>
     public WindowGrabController(
         IInputSink inputSink,
         WindowGrabDetector detector,
-        WindowResizeCoordinator resizeCoordinator,
-        WindowGrabRenderer? renderer = null)
+        WindowResizeCoordinator resizeCoordinator)
     {
         _inputSink = inputSink;
         Detector = detector;
         _resizeCoordinator = resizeCoordinator;
-        _renderer = renderer ?? new WindowGrabRenderer();
     }
 
     /// <summary>
@@ -170,7 +166,7 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
     /// <param name="frame">The camera image frame to draw on.</param>
     public void RenderFeedback(Mat frame)
     {
-        _renderer.Render(frame, State, ResizeState, Detector);
+        WindowGrabRenderer.Render(frame, State, ResizeState, Detector);
     }
 
     /// <inheritdoc/>

@@ -40,22 +40,22 @@ public class SwipeState(TimeProvider time)
     /// <summary>
     /// Flag indicating that a swipe occurred and the detector is waiting for the hand to come to a rest before allowing a new swipe.
     /// </summary>
-    public bool WaitingForRest { get; internal set; } = false;
+    public bool WaitingForRest { get; internal set; }
 
     /// <summary>
     /// The current velocity of the hand in palm sizes per second (negative = up, positive = down).
     /// </summary>
-    public double LastVelocity { get; internal set; } = 0.0;
+    public double LastVelocity { get; internal set; }
 
     /// <summary>
     /// Current virtual physics momentum velocity (scroll units per frame). Decays over time via <see cref="MomentumDecay"/>.
     /// </summary>
-    public double MomentumVelocity { get; internal set; } = 0.0;
+    public double MomentumVelocity { get; internal set; }
 
     /// <summary>
     /// Accumulated fractional scroll delta waiting to reach full whole WHEEL_DELTA (120) units.
     /// </summary>
-    public double AccumulatedDelta { get; internal set; } = 0.0;
+    public double AccumulatedDelta { get; internal set; }
 
     /// <summary>
     /// Measures the time since the last frame in which momentum decay and scroll ticks were processed.

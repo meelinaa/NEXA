@@ -42,7 +42,7 @@ public class LockSequenceState(TimeProvider time)
     /// <summary>
     /// Number of consecutive frames the current required posture has been maintained (for debouncing).
     /// </summary>
-    public int ConsecutivePoseFrames { get; internal set; } = 0;
+    public int ConsecutivePoseFrames { get; internal set; }
 
     /// <summary>
     /// Measures the time since the PC was last locked, for the 3.0-second cooldown and the AR feedback.

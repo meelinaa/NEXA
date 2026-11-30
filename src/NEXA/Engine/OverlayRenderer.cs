@@ -16,7 +16,6 @@ namespace NEXA.Engine;
 /// <param name="handRenderer">Draws the hands.</param>
 /// <param name="faceRenderer">Draws the face.</param>
 /// <param name="hudRenderer">Draws the HUD.</param>
-/// <param name="stopRenderer">Shows that all gestures are stopped.</param>
 /// <param name="time">The source of the time.</param>
 public sealed class OverlayRenderer(
     GestureCoordinator gestures,
@@ -26,7 +25,6 @@ public sealed class OverlayRenderer(
     HandMeshRenderer handRenderer,
     FaceMeshRenderer faceRenderer,
     HudRenderer hudRenderer,
-    EmergencyStopRenderer stopRenderer,
     TimeProvider time)
 {
     private readonly FrameRateCounter _frameRate = new(time);
@@ -47,7 +45,7 @@ public sealed class OverlayRenderer(
         // Last, so that nothing covers this message
         if (emergencyStop.IsActive)
         {
-            stopRenderer.Render(frame);
+            EmergencyStopRenderer.Render(frame);
         }
     }
 }

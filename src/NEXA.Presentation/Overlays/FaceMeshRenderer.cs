@@ -21,7 +21,7 @@ public class FaceMeshRenderer
     /// <summary>
     /// Gets or sets a value indicating whether to show the face bounding box around the head.
     /// </summary>
-    public bool ShowHeadBoundingBox { get; set; } = false;
+    public bool ShowHeadBoundingBox { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether to render the 468-point mesh directly on the face in the camera view.
@@ -31,7 +31,7 @@ public class FaceMeshRenderer
     /// <summary>
     /// Gets or sets a value indicating whether to show the bottom-left face mesh PIP widget.
     /// </summary>
-    public bool ShowMeshWidget { get; set; } = false;
+    public bool ShowMeshWidget { get; set; }
 
     private static readonly int[] FaceOval = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109, 10];
     private static readonly int[] RightEyebrow = [70, 63, 105, 66, 107, 55, 65, 52, 53, 46];

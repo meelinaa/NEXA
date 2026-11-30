@@ -7,8 +7,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <!-- The build also checks the style rules from .editorconfig -->
+  <!--
+    The build also checks the recommended .NET rules and the style rules from .editorconfig. The version of the rules
+    is fixed. Otherwise, a newer SDK could report new problems and make the build fail.
+  -->
   <PropertyGroup>
+    <AnalysisLevel>10.0-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 

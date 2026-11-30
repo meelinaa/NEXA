@@ -18,7 +18,6 @@ namespace NEXA.Presentation.Gestures.Mouse;
 public class MouseController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
-    private readonly MouseFeedbackRenderer _renderer;
 
     /// <summary>
     /// The core domain detector handling screen mapping, smoothing, and dwell clicking.
@@ -58,15 +57,12 @@ public class MouseController : IHudStatusProvider, IGestureController
     /// </summary>
     /// <param name="inputSink">The output adapter for OS inputs.</param>
     /// <param name="detector">Calculates the pointer position and detects clicks.</param>
-    /// <param name="renderer">Optional custom renderer.</param>
     public MouseController(
         IInputSink inputSink,
-        DwellClickDetector detector,
-        MouseFeedbackRenderer? renderer = null)
+        DwellClickDetector detector)
     {
         _inputSink = inputSink;
         Detector = detector;
-        _renderer = renderer ?? new MouseFeedbackRenderer();
     }
 
     /// <summary>
@@ -114,7 +110,7 @@ public class MouseController : IHudStatusProvider, IGestureController
     /// <param name="hand">The currently tracked hand.</param>
     public void RenderFeedback(Mat frame, TrackedHand? hand)
     {
-        _renderer.Render(frame, hand, DwellState, Detector.LastClickPosition);
+        MouseFeedbackRenderer.Render(frame, hand, DwellState, Detector.LastClickPosition);
     }
 
     /// <inheritdoc/>

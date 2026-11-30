@@ -23,7 +23,6 @@ public class ShhhMuteController : IHudStatusProvider, IGestureController
 
     private readonly GestureTimer _sinceRefresh;
     private readonly IAudioSink _audioSink;
-    private readonly ShhhMuteRenderer _renderer;
 
     /// <summary>
     /// The domain-level spatial posture detector.
@@ -58,17 +57,14 @@ public class ShhhMuteController : IHudStatusProvider, IGestureController
     /// </summary>
     /// <param name="audioSink">The audio hardware output sink.</param>
     /// <param name="detector">Optional custom detector.</param>
-    /// <param name="renderer">Optional custom renderer.</param>
     /// <param name="time">Optional source of the time. The system time is used by default.</param>
     public ShhhMuteController(
         IAudioSink audioSink,
         ShhhMuteDetector? detector = null,
-        ShhhMuteRenderer? renderer = null,
         TimeProvider? time = null)
     {
         _audioSink = audioSink;
         Detector = detector ?? new ShhhMuteDetector(time);
-        _renderer = renderer ?? new ShhhMuteRenderer();
         _sinceRefresh = new GestureTimer(time ?? TimeProvider.System);
         RefreshMuteState();
     }
@@ -109,7 +105,7 @@ public class ShhhMuteController : IHudStatusProvider, IGestureController
     /// <param name="face">The detected face instance.</param>
     public void RenderFeedback(Mat frame, TrackedFace? face)
     {
-        _renderer.Render(frame, face, State, Enabled);
+        ShhhMuteRenderer.Render(frame, face, State, Enabled);
     }
 
     /// <inheritdoc/>

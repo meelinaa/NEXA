@@ -11,7 +11,7 @@ namespace NEXA.Domain.Gestures.TwoHand;
 /// <b>What it is:</b> Viewfinder geometry and double-touch hold detector for screenshot capture.
 /// </para>
 /// </summary>
-public class CameraFrameScreenshotDetector
+public static class CameraFrameScreenshotDetector
 {
     /// <summary>
     /// The fingertips count as touching up to this share of the palm size. In the HaGRIDv2 dataset, they are this
@@ -27,7 +27,7 @@ public class CameraFrameScreenshotDetector
     /// <param name="state">Shared two-hand gesture state container.</param>
     /// <param name="avgPalmSize">Average palm size in pixels.</param>
     /// <returns><c>true</c> if a screenshot gesture was triggered; otherwise, <c>false</c>.</returns>
-    public bool Update(TrackedHand hand1, TrackedHand hand2, TwoHandGestureState state, double avgPalmSize)
+    public static bool Update(TrackedHand hand1, TrackedHand hand2, TwoHandGestureState state, double avgPalmSize)
     {
         bool isFrame = hand1.Gesture == HandGesture.L && hand2.Gesture == HandGesture.L;
         bool isTouching = isFrame && AreFingertipsTouching(hand1, hand2, avgPalmSize);

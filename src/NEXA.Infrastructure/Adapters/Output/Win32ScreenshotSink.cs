@@ -65,7 +65,7 @@ public class Win32ScreenshotSink : IScreenshotSink
         {
             if (screen != IntPtr.Zero)
             {
-                Native.ReleaseDC(IntPtr.Zero, screen);
+                _ = Native.ReleaseDC(IntPtr.Zero, screen);
             }
 
             if (previousContext != IntPtr.Zero)

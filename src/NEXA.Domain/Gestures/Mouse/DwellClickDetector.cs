@@ -56,17 +56,17 @@ public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? tim
     /// <summary>
     /// Internal smoothed horizontal screen coordinate accumulator.
     /// </summary>
-    private double _smoothedScreenX = 0;
+    private double _smoothedScreenX;
 
     /// <summary>
     /// Internal smoothed vertical screen coordinate accumulator.
     /// </summary>
-    private double _smoothedScreenY = 0;
+    private double _smoothedScreenY;
 
     /// <summary>
     /// Flag indicating whether the smoothing accumulator has been initialized with the first frame's target position.
     /// </summary>
-    private bool _hasInitializedPos = false;
+    private bool _hasInitializedPos;
 
     /// <summary>
     /// Processes hand tracking data for the current frame to update cursor smoothing and evaluate dwell clicking.

@@ -11,7 +11,7 @@ namespace NEXA.Presentation.Gestures.MonitorThrow;
 /// <b>What it is:</b> Viewport visual feedback presenter for cross-display window relocations.
 /// </para>
 /// </summary>
-public class MonitorThrowRenderer
+public static class MonitorThrowRenderer
 {
     private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(600);
 
@@ -21,7 +21,7 @@ public class MonitorThrowRenderer
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="hand">The active tracked hand.</param>
     /// <param name="state">The monitor throw state container.</param>
-    public void Render(Mat frame, TrackedHand? hand, MonitorThrowState state)
+    public static void Render(Mat frame, TrackedHand? hand, MonitorThrowState state)
     {
         // 1. Edge-On Blade Hand Highlight Indicator
         if (state.IsEdgeOnPosture && hand != null)

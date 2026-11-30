@@ -22,7 +22,6 @@ public class TwoHandGestureController : IHudStatusProvider, IGestureController
 
     private readonly IInputSink _inputSink;
     private readonly TwoHandActionExecutor _actionExecutor;
-    private readonly TwoHandGestureRenderer _renderer;
 
     /// <summary>
     /// The core domain detector evaluating Maximize, Minimize, Screenshot, and Play/Pause gestures.
@@ -63,18 +62,15 @@ public class TwoHandGestureController : IHudStatusProvider, IGestureController
     /// <param name="screenshotSink">The output adapter for desktop screen capture.</param>
     /// <param name="detector">Optional custom detector instance.</param>
     /// <param name="actionExecutor">Optional custom action executor.</param>
-    /// <param name="renderer">Optional custom renderer instance.</param>
     public TwoHandGestureController(
         IInputSink inputSink,
         IScreenshotSink screenshotSink,
         TwoHandGestureDetector? detector = null,
-        TwoHandActionExecutor? actionExecutor = null,
-        TwoHandGestureRenderer? renderer = null)
+        TwoHandActionExecutor? actionExecutor = null)
     {
         _inputSink = inputSink;
         _actionExecutor = actionExecutor ?? new TwoHandActionExecutor(_inputSink, screenshotSink);
         Detector = detector ?? new TwoHandGestureDetector();
-        _renderer = renderer ?? new TwoHandGestureRenderer();
     }
 
     /// <summary>
@@ -108,7 +104,7 @@ public class TwoHandGestureController : IHudStatusProvider, IGestureController
     /// <param name="frame">The camera image frame to draw on.</param>
     public void RenderFeedback(Mat frame)
     {
-        _renderer.Render(frame, State, _inputSink);
+        TwoHandGestureRenderer.Render(frame, State, _inputSink);
     }
 
     /// <inheritdoc/>

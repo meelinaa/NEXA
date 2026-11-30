@@ -24,7 +24,6 @@ public class HearNoEvilController : IHudStatusProvider, IGestureController
 
     private readonly GestureTimer _sinceRefresh;
     private readonly IAudioSink _audioSink;
-    private readonly HearNoEvilRenderer _renderer;
 
     /// <summary>
     /// Gets the domain detector evaluating hands at the ears.
@@ -59,17 +58,14 @@ public class HearNoEvilController : IHudStatusProvider, IGestureController
     /// </summary>
     /// <param name="audioSink">The audio hardware output port.</param>
     /// <param name="detector">Optional custom detector instance.</param>
-    /// <param name="renderer">Optional custom renderer instance.</param>
     /// <param name="time">Optional source of the time. The system time is used by default.</param>
     public HearNoEvilController(
         IAudioSink audioSink,
         HearNoEvilDetector? detector = null,
-        HearNoEvilRenderer? renderer = null,
         TimeProvider? time = null)
     {
         _audioSink = audioSink;
         Detector = detector ?? new HearNoEvilDetector(time);
-        _renderer = renderer ?? new HearNoEvilRenderer();
         _sinceRefresh = new GestureTimer(time ?? TimeProvider.System);
         RefreshMuteState();
     }
@@ -110,7 +106,7 @@ public class HearNoEvilController : IHudStatusProvider, IGestureController
     /// <param name="face">The detected face instance.</param>
     public void RenderFeedback(Mat frame, TrackedFace? face)
     {
-        _renderer.Render(frame, face, State, Enabled);
+        HearNoEvilRenderer.Render(frame, face, State, Enabled);
     }
 
     /// <inheritdoc/>

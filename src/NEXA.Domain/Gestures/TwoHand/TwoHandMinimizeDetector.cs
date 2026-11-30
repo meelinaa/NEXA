@@ -10,7 +10,7 @@ namespace NEXA.Domain.Gestures.TwoHand;
 /// <b>What it is:</b> Dual-hand vertical downward velocity and kinematics analyzer.
 /// </para>
 /// </summary>
-public class TwoHandMinimizeDetector
+public static class TwoHandMinimizeDetector
 {
     /// <summary>
     /// Evaluates tracked hands for the window minimize gesture.
@@ -20,7 +20,7 @@ public class TwoHandMinimizeDetector
     /// <param name="state">Shared two-hand gesture state container.</param>
     /// <param name="avgPalmSize">Average palm size in pixels.</param>
     /// <returns><c>true</c> if a minimize gesture was triggered; otherwise, <c>false</c>.</returns>
-    public bool Update(TrackedHand hand1, TrackedHand hand2, TwoHandGestureState state, double avgPalmSize)
+    public static bool Update(TrackedHand hand1, TrackedHand hand2, TwoHandGestureState state, double avgPalmSize)
     {
         Vector2 palm1 = hand1.SmoothedLandmarks2D[9];
         Vector2 palm2 = hand2.SmoothedLandmarks2D[9];

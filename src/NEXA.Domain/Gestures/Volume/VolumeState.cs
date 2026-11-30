@@ -22,17 +22,17 @@ public class VolumeState
     /// <summary>
     /// Gets or sets a value indicating whether the L-gesture rotary volume dial is actively engaged.
     /// </summary>
-    public bool IsActive { get; internal set; } = false;
+    public bool IsActive { get; internal set; }
 
     /// <summary>
     /// The baseline orientation angle in degrees locked at the start of the L-gesture.
     /// </summary>
-    public double BaselineAngle { get; internal set; } = 0.0;
+    public double BaselineAngle { get; internal set; }
 
     /// <summary>
     /// The continuous signed angle delta in degrees relative to the baseline orientation.
     /// </summary>
-    public double AngleDelta { get; internal set; } = 0.0;
+    public double AngleDelta { get; internal set; }
 
     /// <summary>
     /// The master audio volume level [0.0 to 1.0] captured at the start of the dial interaction.

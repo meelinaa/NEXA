@@ -23,7 +23,7 @@ namespace NEXA.Domain.Gestures.Scroll;
 /// <b>Why it is used:</b> Isolates mathematical gesture recognition from Win32 interop, allowing testable and deterministic scrolling behavior.
 /// </para>
 /// <para>
-/// <b>Consequence:</b> Generates <see cref="ScrollDecision"/> objects whenever whole <see cref="WHEEL_DELTA"/> units are ready to be dispatched.
+/// <b>Consequence:</b> Generates <see cref="ScrollDecision"/> objects whenever whole <see cref="WheelDelta"/> units are ready to be dispatched.
 /// </para>
 /// </summary>
 public class ScrollDetector
@@ -31,7 +31,7 @@ public class ScrollDetector
     /// <summary>
     /// Standard Windows mouse wheel detent increment value (120 units per scroll notch).
     /// </summary>
-    public const int WHEEL_DELTA = 120;
+    public const int WheelDelta = 120;
 
     private readonly GestureTimer _clock;
     private readonly GestureTimer _sincePointerActive;
@@ -67,7 +67,7 @@ public class ScrollDetector
     /// <summary>
     /// Counter tracking consecutive frames with invalid gestures to debounce temporary tracking dropouts caused by motion blur.
     /// </summary>
-    private int _invalidGestureFrameCount = 0;
+    private int _invalidGestureFrameCount;
 
     /// <summary>
     /// Number of consecutive dropped frames allowed before clearing swipe history.
@@ -87,7 +87,7 @@ public class ScrollDetector
     /// <summary>
     /// Initial impulse velocity magnitude assigned to the momentum accumulator.
     /// </summary>
-    public double LastInitialVelocity { get; private set; } = 0.0;
+    public double LastInitialVelocity { get; private set; }
 
     /// <summary>
     /// Indicates whether the 3-second activation window is currently open based on recent pointer or swipe activity.
@@ -177,7 +177,7 @@ public class ScrollDetector
         State.AccumulatedDelta += State.MomentumVelocity * normalizedTicks;
 
         // Extract integer multiples of standard WHEEL_DELTA (120)
-        int wholeUnits = (int)(State.AccumulatedDelta / WHEEL_DELTA) * WHEEL_DELTA;
+        int wholeUnits = (int)(State.AccumulatedDelta / WheelDelta) * WheelDelta;
         ScrollDecision? decision = null;
 
         if (wholeUnits != 0)

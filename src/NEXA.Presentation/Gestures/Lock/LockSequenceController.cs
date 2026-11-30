@@ -18,7 +18,6 @@ namespace NEXA.Presentation.Gestures.Lock;
 public class LockSequenceController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
-    private readonly LockSequenceRenderer _renderer;
 
     /// <summary>
     /// The domain-level temporal sequence detector.
@@ -53,15 +52,12 @@ public class LockSequenceController : IHudStatusProvider, IGestureController
     /// </summary>
     /// <param name="inputSink">The output adapter for OS inputs.</param>
     /// <param name="detector">Optional custom lock detector.</param>
-    /// <param name="renderer">Optional custom lock renderer.</param>
     public LockSequenceController(
         IInputSink inputSink,
-        LockSequenceDetector? detector = null,
-        LockSequenceRenderer? renderer = null)
+        LockSequenceDetector? detector = null)
     {
         _inputSink = inputSink;
         Detector = detector ?? new LockSequenceDetector();
-        _renderer = renderer ?? new LockSequenceRenderer();
     }
 
     /// <summary>
@@ -96,7 +92,7 @@ public class LockSequenceController : IHudStatusProvider, IGestureController
     /// <param name="hands">The active tracked hands.</param>
     public void RenderFeedback(Mat frame, List<TrackedHand>? hands)
     {
-        _renderer.Render(frame, hands, State);
+        LockSequenceRenderer.Render(frame, hands, State);
     }
 
     /// <inheritdoc/>

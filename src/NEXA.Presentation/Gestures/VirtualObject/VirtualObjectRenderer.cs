@@ -12,7 +12,7 @@ namespace NEXA.Presentation.Gestures.VirtualObject;
 /// <b>What it is:</b> Visual feedback presenter for virtual object manipulation.
 /// </para>
 /// </summary>
-public class VirtualObjectRenderer
+public static class VirtualObjectRenderer
 {
     /// <summary>
     /// Renders the virtual test object window with alpha blending, corner accents, and telemetry text onto the frame.
@@ -21,7 +21,7 @@ public class VirtualObjectRenderer
     /// <param name="target">The virtual test object containing position and dimensions.</param>
     /// <param name="grabState">The grab state machine tracking hold and active state.</param>
     /// <param name="resizeState">The resize state machine tracking continuous magnification.</param>
-    public void Render(
+    public static void Render(
         Mat frame,
         TestObject target,
         GrabState grabState,

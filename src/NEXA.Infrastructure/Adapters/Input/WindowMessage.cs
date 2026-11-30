@@ -11,8 +11,8 @@ internal struct WindowMessage
 {
     public IntPtr Window;
     public uint Id;
-    public IntPtr WParam;
-    public IntPtr LParam;
+    public nint WParam;
+    public nint LParam;
     public uint Time;
     public int CursorX;
     public int CursorY;

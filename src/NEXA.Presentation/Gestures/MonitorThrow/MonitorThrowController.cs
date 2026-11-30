@@ -17,7 +17,6 @@ namespace NEXA.Presentation.Gestures.MonitorThrow;
 public class MonitorThrowController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
-    private readonly MonitorThrowRenderer _renderer;
 
     /// <summary>
     /// The core domain detector evaluating edge-on hand posture and swipe kinematics.
@@ -52,15 +51,12 @@ public class MonitorThrowController : IHudStatusProvider, IGestureController
     /// </summary>
     /// <param name="inputSink">The output adapter for OS display topology and window inputs.</param>
     /// <param name="detector">Optional custom monitor throw detector.</param>
-    /// <param name="renderer">Optional custom renderer.</param>
     public MonitorThrowController(
         IInputSink inputSink,
-        MonitorThrowDetector? detector = null,
-        MonitorThrowRenderer? renderer = null)
+        MonitorThrowDetector? detector = null)
     {
         _inputSink = inputSink;
         Detector = detector ?? new MonitorThrowDetector();
-        _renderer = renderer ?? new MonitorThrowRenderer();
     }
 
     /// <summary>
@@ -95,7 +91,7 @@ public class MonitorThrowController : IHudStatusProvider, IGestureController
     /// <param name="hand">The active tracked hand.</param>
     public void RenderFeedback(Mat frame, TrackedHand? hand)
     {
-        _renderer.Render(frame, hand, State);
+        MonitorThrowRenderer.Render(frame, hand, State);
     }
 
     /// <inheritdoc/>

@@ -19,7 +19,6 @@ public class VirtualObjectController : IHudStatusProvider, IGestureController
 {
     private readonly VirtualObjectGrabEngine _grabEngine;
     private readonly WindowResizeDetector _resizeDetector;
-    private readonly VirtualObjectRenderer _renderer;
 
     /// <summary>
     /// The target virtual object storing current 2D center coordinates and base dimensions.
@@ -60,15 +59,12 @@ public class VirtualObjectController : IHudStatusProvider, IGestureController
     /// </summary>
     /// <param name="grabEngine">Optional custom grab engine.</param>
     /// <param name="resizeDetector">Optional custom resize detector.</param>
-    /// <param name="renderer">Optional custom renderer.</param>
     public VirtualObjectController(
         VirtualObjectGrabEngine? grabEngine = null,
-        WindowResizeDetector? resizeDetector = null,
-        VirtualObjectRenderer? renderer = null)
+        WindowResizeDetector? resizeDetector = null)
     {
         _grabEngine = grabEngine ?? new VirtualObjectGrabEngine();
         _resizeDetector = resizeDetector ?? new WindowResizeDetector();
-        _renderer = renderer ?? new VirtualObjectRenderer();
     }
 
     /// <summary>
@@ -137,7 +133,7 @@ public class VirtualObjectController : IHudStatusProvider, IGestureController
     /// <param name="frame">The camera image frame to draw on.</param>
     public void Render(Mat frame)
     {
-        _renderer.Render(frame, TargetObject, GrabState, _resizeDetector.State);
+        VirtualObjectRenderer.Render(frame, TargetObject, GrabState, _resizeDetector.State);
     }
 
     /// <inheritdoc/>

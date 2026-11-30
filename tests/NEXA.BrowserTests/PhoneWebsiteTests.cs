@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using NEXA.Infrastructure.Adapters.Capture.Phone;
@@ -19,7 +20,7 @@ namespace NEXA.BrowserTests;
 /// Tests the website for the phone camera in Chrome. It comes from the real HTTPS server, which is only
 /// reachable from this PC. The status texts are part of the tests, because they tell the user what to do.
 /// </summary>
-public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLifetime
+public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLifetime, IDisposable
 {
     private static readonly TimeSpan MaxWaitingTime = TimeSpan.FromSeconds(15);
 
@@ -54,9 +55,14 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
     {
         _canAnswer.Set();
         await _window.CloseAsync();
+        Assert.Empty(_errors);
+    }
+
+    // Runs after DisposeAsync
+    public void Dispose()
+    {
         _server.Dispose();
         _canAnswer.Dispose();
-        Assert.Empty(_errors);
     }
 
     // ---------------------------------------------------------------- Images
@@ -359,7 +365,8 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
                 return new NetworkStream(socket, ownsSocket: true);
             }
         };
-        handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
+        handler.SslOptions.RemoteCertificateValidationCallback = (_, certificate, _, _) =>
+            certificate?.GetCertHashString(HashAlgorithmName.SHA256) == _server.ConnectInfo.CertificateFingerprint;
 
         using HttpClient client = new(handler);
         using Mat image = new(480, 640, MatType.CV_8UC3, Scalar.All(90));

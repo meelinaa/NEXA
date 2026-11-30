@@ -14,7 +14,7 @@ namespace NEXA.Presentation.Gestures.Lock;
 /// <b>What it is:</b> Viewport visual feedback presenter for workstation lock gestures.
 /// </para>
 /// </summary>
-public class LockSequenceRenderer
+public static class LockSequenceRenderer
 {
     private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(1200);
 
@@ -24,7 +24,7 @@ public class LockSequenceRenderer
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="hands">The active tracked hands.</param>
     /// <param name="state">The lock sequence state container.</param>
-    public void Render(Mat frame, List<TrackedHand>? hands, LockSequenceState state)
+    public static void Render(Mat frame, List<TrackedHand>? hands, LockSequenceState state)
     {
         // 1. Render Active Sequence 4-Step Badge
         if (state.CurrentStep != LockSequenceStep.Idle && hands != null && hands.Count >= 2)

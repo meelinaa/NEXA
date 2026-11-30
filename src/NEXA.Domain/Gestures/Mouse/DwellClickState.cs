@@ -32,13 +32,13 @@ public class DwellClickState(TimeProvider time)
     /// <summary>
     /// Gets or sets a value indicating whether the user's fingertip is actively hovering inside the dwell anchor radius.
     /// </summary>
-    public bool IsHovering { get; internal set; } = false;
+    public bool IsHovering { get; internal set; }
 
     /// <summary>
     /// The normalized hover completion progress from 0.0 (started) to 1.0 (click triggered).
     /// Used directly to render the radial charging progress ring.
     /// </summary>
-    public double HoverProgress { get; internal set; } = 0.0;
+    public double HoverProgress { get; internal set; }
 
     /// <summary>
     /// The maximum allowable drift radius in screen pixels (28.0 px) around the anchor point before the hover timer resets.

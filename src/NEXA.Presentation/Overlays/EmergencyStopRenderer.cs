@@ -6,7 +6,7 @@ namespace NEXA.Presentation.Overlays;
 /// <summary>
 /// Shows that all gestures are stopped and how to continue.
 /// </summary>
-public sealed class EmergencyStopRenderer
+public static class EmergencyStopRenderer
 {
     private const int Height = 90;
 
@@ -15,7 +15,7 @@ public sealed class EmergencyStopRenderer
     /// the screen, so the bottom may not be visible.
     /// </summary>
     /// <param name="frame">The frame to draw on.</param>
-    public void Render(Mat frame)
+    public static void Render(Mat frame)
     {
         Cv2.Rectangle(frame, new Rect(0, 0, frame.Width, Height), new Scalar(0, 0, 170), -1);
         DrawCentered(frame, "ALL GESTURES STOPPED", 40, 1.1);

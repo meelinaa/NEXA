@@ -9,10 +9,10 @@ namespace NEXA.TestSupport;
 /// </summary>
 public class FakeInputSink : IInputSink
 {
-    public int CursorX { get; private set; } = 0;
-    public int CursorY { get; private set; } = 0;
-    public int CursorMoveCount { get; private set; } = 0;
-    public int ClickCount { get; private set; } = 0;
+    public int CursorX { get; private set; }
+    public int CursorY { get; private set; }
+    public int CursorMoveCount { get; private set; }
+    public int ClickCount { get; private set; }
     public int MaximizeCount { get; private set; }
 
     /// <summary>
@@ -20,11 +20,11 @@ public class FakeInputSink : IInputSink
     /// </summary>
     public WindowId? WindowAtEveryPosition { get; set; }
 
-    public int TotalScrollDelta { get; private set; } = 0;
-    public bool IsWorkstationLocked { get; private set; } = false;
-    public int MediaPlayPauseCount { get; private set; } = 0;
-    public int UndoCount { get; private set; } = 0;
-    public int RedoCount { get; private set; } = 0;
+    public int TotalScrollDelta { get; private set; }
+    public bool IsWorkstationLocked { get; private set; }
+    public int MediaPlayPauseCount { get; private set; }
+    public int UndoCount { get; private set; }
+    public int RedoCount { get; private set; }
 
     public WindowId? LastFocusedWindow { get; set; } = new WindowId(0x1000);
     public string LastFocusedTitle { get; set; } = "Test Window";

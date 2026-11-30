@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace NEXA.Domain.Abstractions;
 
 /// <summary>
@@ -13,6 +15,7 @@ public enum GesturePriority
     /// <summary>
     /// The mouse pointer. It can interrupt the other gestures with one hand.
     /// </summary>
+    [SuppressMessage("Naming", "CA1720", Justification = "This is the mouse pointer, not a pointer type.")]
     Pointer = 1,
 
     /// <summary>

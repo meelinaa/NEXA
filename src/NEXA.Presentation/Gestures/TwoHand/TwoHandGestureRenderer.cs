@@ -13,7 +13,7 @@ namespace NEXA.Presentation.Gestures.TwoHand;
 /// <b>What it is:</b> Visual feedback presenter for two-hand gesture interactions.
 /// </para>
 /// </summary>
-public class TwoHandGestureRenderer
+public static class TwoHandGestureRenderer
 {
     private static readonly TimeSpan FlashDuration = TimeSpan.FromMilliseconds(220);
     private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(900);
@@ -24,7 +24,7 @@ public class TwoHandGestureRenderer
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="state">The two-hand gesture state container.</param>
     /// <param name="inputSink">The output adapter holding focused window title.</param>
-    public void Render(Mat frame, TwoHandGestureState state, IInputSink inputSink)
+    public static void Render(Mat frame, TwoHandGestureState state, IInputSink inputSink)
     {
         // 1. Live Camera-Frame Viewfinder Bounding Box (Spanned by dual "L" hands)
         if (state.IsCameraFrameActive && state.LiveCameraFrameRect.Width > 0 && state.LiveCameraFrameRect.Height > 0)
@@ -108,7 +108,7 @@ public class TwoHandGestureRenderer
         {
             string rawTitle = TextSanitizer.ToSafeAscii(inputSink.LastFocusedTitle);
             string winTitle = rawTitle.Length > 20
-                ? rawTitle.Substring(0, 17) + "..."
+                ? string.Concat(rawTitle.AsSpan(0, 17), "...")
                 : rawTitle;
 
             string bannerText = TextSanitizer.ToSafeAscii($"[2-HAND READY ({state.RemainingWindowSeconds:F1}s): {winTitle}]");

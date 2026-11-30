@@ -13,7 +13,7 @@ namespace NEXA.Presentation.Gestures.WindowGrab;
 /// <b>What it is:</b> Viewport rendering engine for window manipulation gestures.
 /// </para>
 /// </summary>
-public class WindowGrabRenderer
+public static class WindowGrabRenderer
 {
     /// <summary>
     /// Renders augmented-reality visual feedback (hold countdown ring, scaled corner brackets, snap preview zones, and pinch caliper) onto the camera frame.
@@ -22,7 +22,7 @@ public class WindowGrabRenderer
     /// <param name="state">The window grab state container.</param>
     /// <param name="resizeState">The window resize state container.</param>
     /// <param name="detector">The window grab detector for screen-to-camera coordinate projection.</param>
-    public void Render(
+    public static void Render(
         Mat frame,
         WindowGrabState state,
         WindowResizeState resizeState,
@@ -89,7 +89,7 @@ public class WindowGrabRenderer
             // Window metadata header badge
             string rawTitle = TextSanitizer.ToSafeAscii(state.CachedWindowTitle);
             string titleDisplay = rawTitle.Length > 18
-                ? rawTitle.Substring(0, 15) + "..."
+                ? string.Concat(rawTitle.AsSpan(0, 15), "...")
                 : rawTitle;
 
             string tagText;

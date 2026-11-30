@@ -9,7 +9,7 @@ namespace NEXA.Presentation.Overlays;
 /// <summary>
 /// Draws the image that is shown while there are no frames. If another device has to connect first, it shows a QR code.
 /// </summary>
-public sealed class WaitingScreenRenderer
+public static class WaitingScreenRenderer
 {
     private const int QrCodeBorder = 4;    // A QR code needs a white border that is four modules wide
     private const int QrCodeMaxSize = 560; // In pixels, including the border
@@ -26,7 +26,7 @@ public sealed class WaitingScreenRenderer
     /// <param name="sourceName">The name of the video source.</param>
     /// <param name="connectInfo">What another device needs to connect, or <c>null</c> if no device has to connect.</param>
     /// <returns>The new image.</returns>
-    public Mat Create(string sourceName, ConnectInfo? connectInfo = null)
+    public static Mat Create(string sourceName, ConnectInfo? connectInfo = null)
     {
         Mat image = new(ScreenSize, MatType.CV_8UC3, new Scalar(25, 25, 25));
 

@@ -13,7 +13,7 @@ namespace NEXA.Presentation.Gestures.Mouse;
 /// <b>What it is:</b> Viewport visual feedback presenter for gesture mouse pointing and dwell clicking.
 /// </para>
 /// </summary>
-public class MouseFeedbackRenderer
+public static class MouseFeedbackRenderer
 {
     private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(400);
 
@@ -24,7 +24,7 @@ public class MouseFeedbackRenderer
     /// <param name="hand">The currently tracked hand.</param>
     /// <param name="dwellState">The dwell click state container.</param>
     /// <param name="lastClickPosition">The camera coordinate of the most recent click.</param>
-    public void Render(
+    public static void Render(
         Mat frame,
         TrackedHand? hand,
         DwellClickState dwellState,

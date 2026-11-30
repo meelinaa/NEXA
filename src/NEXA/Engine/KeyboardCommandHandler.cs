@@ -25,7 +25,7 @@ public class KeyboardCommandHandler(
     /// <summary>
     /// Prints the console summary of all interactive keyboard hotkeys.
     /// </summary>
-    public void PrintControls()
+    public static void PrintControls()
     {
         Console.WriteLine("\nControls:");
         Console.WriteLine("  [ESC] / [Q] : Exit application");

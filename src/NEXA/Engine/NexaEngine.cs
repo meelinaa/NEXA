@@ -32,7 +32,6 @@ public sealed class NexaEngine
     private readonly IVisionPipeline _vision;
     private readonly GestureCoordinator _gestures;
     private readonly OverlayRenderer _overlays;
-    private readonly WaitingScreenRenderer _waitingScreen;
     private readonly IDisplaySink _display;
     private readonly IKeyboardEventSource _keyboard;
     private readonly KeyboardCommandHandler _commandHandler;
@@ -48,7 +47,6 @@ public sealed class NexaEngine
     /// <param name="vision">Recognizes the hands and the face.</param>
     /// <param name="gestures">Runs the gestures.</param>
     /// <param name="overlays">Draws onto the frames.</param>
-    /// <param name="waitingScreen">Draws the image that is shown while there are no frames.</param>
     /// <param name="display">Shows the images.</param>
     /// <param name="keyboard">Reads the keys that are pressed in the window.</param>
     /// <param name="commandHandler">Handles these keys.</param>
@@ -60,7 +58,6 @@ public sealed class NexaEngine
         IVisionPipeline vision,
         GestureCoordinator gestures,
         OverlayRenderer overlays,
-        WaitingScreenRenderer waitingScreen,
         IDisplaySink display,
         IKeyboardEventSource keyboard,
         KeyboardCommandHandler commandHandler,
@@ -72,7 +69,6 @@ public sealed class NexaEngine
         _vision = vision;
         _gestures = gestures;
         _overlays = overlays;
-        _waitingScreen = waitingScreen;
         _display = display;
         _keyboard = keyboard;
         _commandHandler = commandHandler;
@@ -103,7 +99,7 @@ public sealed class NexaEngine
         }
 
         _vision.WarmUp();
-        _commandHandler.PrintControls();
+        KeyboardCommandHandler.PrintControls();
 
         using (RegisterEmergencyStop())
         using (FrameGrabber grabber = new(_frameSource))
@@ -134,7 +130,7 @@ public sealed class NexaEngine
                 {
                     // The window keeps showing this image until new frames arrive
                     isWaiting = true;
-                    using Mat waitingScreen = _waitingScreen.Create(_frameSource.Name, _frameSource.ConnectInfo);
+                    using Mat waitingScreen = WaitingScreenRenderer.Create(_frameSource.Name, _frameSource.ConnectInfo);
                     _display.ShowImage(waitingScreen);
                 }
 

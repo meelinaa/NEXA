@@ -1,7 +1,6 @@
 using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
-using System.Text;
 using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Infrastructure.Adapters.Output.Native;
@@ -19,6 +18,7 @@ namespace NEXA.Infrastructure.Adapters.Output;
 /// </summary>
 public class Win32WindowAdapter
 {
+    private const int MaxTextLength = 512; // Longer titles are cut off, and class names are never longer than 256
     private static readonly ILogger Logger = Log.ForContext<Win32WindowAdapter>();
 
     private IntPtr _lastFailedWindow;
@@ -82,7 +82,7 @@ public class Win32WindowAdapter
     /// <param name="screenX">Horizontal screen pixel coordinate.</param>
     /// <param name="screenY">Vertical screen pixel coordinate.</param>
     /// <returns>The top-level window handle (HWND), or <see cref="IntPtr.Zero"/> if none is found.</returns>
-    public IntPtr GetWindowAt(int screenX, int screenY)
+    public static IntPtr GetWindowAt(int screenX, int screenY)
     {
         Win32NativeInterop.POINT pt = new() { x = screenX, y = screenY };
         IntPtr hwnd = Win32NativeInterop.WindowFromPoint(pt);
@@ -107,24 +107,14 @@ public class Win32WindowAdapter
             return IntPtr.Zero;
         }
 
-        StringBuilder className = new(256);
-        Win32NativeInterop.GetClassName(hwnd, className, className.Capacity);
-        string cls = className.ToString();
-
         // Skip Windows Shell and Desktop worker surfaces
-        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd")
+        if (GetClassName(hwnd) is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd")
         {
             return IntPtr.Zero;
         }
 
-        StringBuilder titleBuilder = new(256);
-        int titleLen = Win32NativeInterop.GetWindowText(hwnd, titleBuilder, titleBuilder.Capacity);
-        if (titleLen == 0)
-        {
-            return IntPtr.Zero; // Ignore background utility windows with empty titles
-        }
-
-        return hwnd;
+        // Ignore background utility windows with empty titles
+        return GetTitle(hwnd).Length == 0 ? IntPtr.Zero : hwnd;
     }
 
     /// <summary>
@@ -133,7 +123,7 @@ public class Win32WindowAdapter
     /// <param name="hwnd">Native Win32 window handle pointer (HWND).</param>
     /// <returns>The information, or <c>null</c> if the window no longer exists. The title only contains characters that
     /// the overlays can show.</returns>
-    public WindowInfo? GetWindowInfo(IntPtr hwnd)
+    public static WindowInfo? GetWindowInfo(IntPtr hwnd)
     {
         Win32NativeInterop.WINDOWPLACEMENT placement = new() { length = Marshal.SizeOf<Win32NativeInterop.WINDOWPLACEMENT>() };
         if (!Win32NativeInterop.GetWindowRect(hwnd, out Win32NativeInterop.RECT rect) ||
@@ -142,9 +132,6 @@ public class Win32WindowAdapter
             return null;
         }
 
-        StringBuilder title = new(512);
-        Win32NativeInterop.GetWindowText(hwnd, title, title.Capacity);
-
         // The normal position is relative to the work area. It only differs from the desktop position if the taskbar
         // is on the left or at the top, so it is only used when there is no other way.
         bool isMaximized = placement.showCmd == Win32NativeInterop.SW_MAXIMIZE;
@@ -152,7 +139,19 @@ public class Win32WindowAdapter
         Rectangle area = GetArea(rect);
         Rectangle restoredArea = isMaximized || isMinimized ? GetArea(placement.rcNormalPosition) : area;
 
-        return new WindowInfo(TextSanitizer.ToSafeAscii(title.ToString()), area, restoredArea, isMaximized);
+        return new WindowInfo(TextSanitizer.ToSafeAscii(GetTitle(hwnd)), area, restoredArea, isMaximized);
+    }
+
+    private static unsafe string GetTitle(IntPtr hwnd)
+    {
+        char* title = stackalloc char[MaxTextLength];
+        return new string(title, 0, Win32NativeInterop.GetWindowText(hwnd, title, MaxTextLength));
+    }
+
+    private static unsafe string GetClassName(IntPtr hwnd)
+    {
+        char* name = stackalloc char[MaxTextLength];
+        return new string(name, 0, Win32NativeInterop.GetClassName(hwnd, name, MaxTextLength));
     }
 
     private static Rectangle GetArea(Win32NativeInterop.RECT rect)

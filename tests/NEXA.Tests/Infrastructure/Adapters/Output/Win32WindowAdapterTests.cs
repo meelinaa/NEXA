@@ -90,7 +90,7 @@ public sealed class Win32WindowAdapterTests
                 _adapter.MaximizeWindow(handle);
             },
             isMaximized: true,
-            afterwards: handle => info = _adapter.GetWindowInfo(handle));
+            afterwards: handle => info = Win32WindowAdapter.GetWindowInfo(handle));
 
         Assert.True(window.IsMaximized);
         Assert.Equal(new Rectangle(10, 20, 300, 200), info?.RestoredArea);
@@ -105,7 +105,7 @@ public sealed class Win32WindowAdapterTests
     {
         WindowInfo? info = null;
 
-        WindowState window = ChangeHangingWindow(_ => { }, isMaximized, handle => info = _adapter.GetWindowInfo(handle));
+        WindowState window = ChangeHangingWindow(_ => { }, isMaximized, handle => info = Win32WindowAdapter.GetWindowInfo(handle));
 
         Assert.Equal(new WindowInfo("NEXA test", window.Bounds, StartBounds, isMaximized), info);
     }
@@ -113,8 +113,8 @@ public sealed class Win32WindowAdapterTests
     [Fact]
     public void AClosedWindow_HasNoInfo()
     {
-        Assert.Null(_adapter.GetWindowInfo(IntPtr.Zero));
-        Assert.Null(_adapter.GetWindowInfo(0x7FFFFFF1));
+        Assert.Null(Win32WindowAdapter.GetWindowInfo(IntPtr.Zero));
+        Assert.Null(Win32WindowAdapter.GetWindowInfo(0x7FFFFFF1));
     }
 
     /// <summary>
