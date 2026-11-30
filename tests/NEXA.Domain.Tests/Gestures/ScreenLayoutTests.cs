@@ -92,12 +92,6 @@ public class ScreenLayoutTests
         Assert.Equal(ScreenLayout.DefaultMonitor, Create(useAllMonitors).Area);
     }
 
-    [Fact]
-    public void ASingleMonitor_HasTheGivenSize()
-    {
-        Assert.Equal(new Rectangle(0, 0, 2560, 1440), ScreenLayout.CreateSingle(2560, 1440).Area);
-    }
-
     private ScreenLayout Create(bool useAllMonitors)
     {
         return new ScreenLayout(

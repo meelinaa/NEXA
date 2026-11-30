@@ -23,7 +23,7 @@ public class WindowGrabDetectorTests
 
     public WindowGrabDetectorTests()
     {
-        _detector = new WindowGrabDetector(ScreenLayout.CreateSingle(1920, 1080), time: _time);
+        _detector = new WindowGrabDetector(TestScreens.CreateSingle(1920, 1080), time: _time);
     }
 
     [Fact]

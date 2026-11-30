@@ -59,18 +59,6 @@ public sealed class ScreenLayout
     }
 
     /// <summary>
-    /// Creates a layout with a single monitor that never changes.
-    /// </summary>
-    /// <param name="width">The width of the monitor in pixels.</param>
-    /// <param name="height">The height of the monitor in pixels.</param>
-    /// <returns>The layout.</returns>
-    public static ScreenLayout CreateSingle(int width, int height)
-    {
-        Rectangle[] monitors = [new(0, 0, width, height)];
-        return new ScreenLayout(() => monitors);
-    }
-
-    /// <summary>
     /// Returns whether a usable monitor contains the position.
     /// </summary>
     /// <param name="position">The position on the desktop.</param>

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.Mouse;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.TestSupport;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -20,7 +21,7 @@ public class DwellClickDetectorTests
 
     public DwellClickDetectorTests()
     {
-        _detector = new DwellClickDetector(new ScreenCoordinateMapper(ScreenLayout.CreateSingle(1920, 1080)), _time);
+        _detector = new DwellClickDetector(new ScreenCoordinateMapper(TestScreens.CreateSingle(1920, 1080)), _time);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using System.Drawing;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.WindowGrab;
+using NEXA.TestSupport;
 using Xunit;
 
 namespace NEXA.Domain.Tests.Gestures;
@@ -16,7 +17,7 @@ public class WindowDockingTests
     private const int Height = 1000;
 
     private readonly FakeTimeProvider _time = new();
-    private readonly WindowSnapEngine _engine = new(ScreenLayout.CreateSingle(Width, Height));
+    private readonly WindowSnapEngine _engine = new(TestScreens.CreateSingle(Width, Height));
     private readonly WindowGrabState _state;
 
     public WindowDockingTests()

@@ -21,7 +21,7 @@ public class WindowSnapEngineTests
     public void Update_WhenMovedToTopLeftCorner_SnapsToQuarterScreenTopLeft()
     {
         // Arrange
-        WindowGrabDetector detector = new(ScreenLayout.CreateSingle(1920, 1080));
+        WindowGrabDetector detector = new(TestScreens.CreateSingle(1920, 1080));
         IInputSink inputSink = new FakeInputSink();
 
         detector.State.IsGrabbed = true;
@@ -48,7 +48,7 @@ public class WindowSnapEngineTests
     public void ProcessSnapping_ExactThresholdBoundary_EngagesSnap()
     {
         // Arrange
-        WindowSnapEngine engine = new(ScreenLayout.CreateSingle(1920, 1080));
+        WindowSnapEngine engine = new(TestScreens.CreateSingle(1920, 1080));
         WindowGrabState state = new(TimeProvider.System);
 
         // Act
@@ -65,7 +65,7 @@ public class WindowSnapEngineTests
     {
         // Arrange
         FakeTimeProvider time = new();
-        WindowGrabDetector detector = new(ScreenLayout.CreateSingle(1920, 1080), time: time);
+        WindowGrabDetector detector = new(TestScreens.CreateSingle(1920, 1080), time: time);
         IInputSink inputSink = new FakeInputSink();
 
         detector.State.IsGrabbed = true;
@@ -96,7 +96,7 @@ public class WindowSnapEngineTests
     public void ProcessSnapping_RightHalf_CalculatesExactHalfScreenDimensions()
     {
         // Arrange
-        WindowSnapEngine engine = new(ScreenLayout.CreateSingle(2560, 1440));
+        WindowSnapEngine engine = new(TestScreens.CreateSingle(2560, 1440));
         WindowGrabState state = new(TimeProvider.System);
 
         // Act
@@ -115,7 +115,7 @@ public class WindowSnapEngineTests
     public void ProcessSnapping_WithZeroDimensions_HandlesSafelyWithoutException()
     {
         // Arrange
-        WindowSnapEngine engine = new(ScreenLayout.CreateSingle(1920, 1080));
+        WindowSnapEngine engine = new(TestScreens.CreateSingle(1920, 1080));
         WindowGrabState state = new(TimeProvider.System);
 
         // Act & Assert

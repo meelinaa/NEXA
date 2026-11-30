@@ -14,7 +14,7 @@ namespace NEXA.Domain.Tests.Gestures;
 /// </summary>
 public class WindowResizeCoordinatorTests
 {
-    private readonly WindowResizeCoordinator _coordinator = new(ScreenLayout.CreateSingle(1920, 1080));
+    private readonly WindowResizeCoordinator _coordinator = new(TestScreens.CreateSingle(1920, 1080));
     private readonly WindowGrabState _state = new(TimeProvider.System)
     {
         InitialWindowBounds = new Rectangle(400, 300, 800, 600),
