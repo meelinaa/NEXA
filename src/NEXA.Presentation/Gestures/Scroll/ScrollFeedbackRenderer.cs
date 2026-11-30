@@ -1,5 +1,6 @@
 using System;
 using NEXA.Domain.Gestures.Scroll;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.Scroll;
@@ -39,8 +40,7 @@ public static class ScrollFeedbackRenderer
                 ? $"^ SCROLL UP (Speed: {detector.State.LastVelocity:+0.0;-0.0;0.0})"
                 : $"v SCROLL DOWN (Speed: {detector.State.LastVelocity:+0.0;-0.0;0.0})";
 
-            Cv2.PutText(frame, arrowText, new Point(Math.Max(10, x - 85), Math.Max(30, drawY)),
-                HersheyFonts.HersheySimplex, 0.52, color, 2, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, arrowText, new Point(Math.Max(10, x - 85), Math.Max(30, drawY)), 0.52, color, 2);
         }
     }
 }

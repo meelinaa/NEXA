@@ -19,6 +19,7 @@ public sealed class LogEntries : IDisposable
     private static readonly AsyncLocal<LogEntries?> Current = new();
 
     private readonly ConcurrentQueue<LogEvent> _entries = new();
+    private readonly LogEntries? _previous = Current.Value;
 
     private LogEntries()
     {
@@ -27,13 +28,22 @@ public sealed class LogEntries : IDisposable
     /// <summary>Gets all log entries since <see cref="Collect"/> was called.</summary>
     public IReadOnlyList<LogEvent> All => [.. _entries];
 
+    /// <summary>Gets the texts of all errors, with the messages of their exceptions.</summary>
+    public IReadOnlyList<string> Errors =>
+    [
+        .. from entry in _entries
+           where entry.Level >= LogEventLevel.Error
+           select $"{entry.RenderMessage(CultureInfo.InvariantCulture)} {entry.Exception?.Message}"
+    ];
+
     /// <summary>Gets the texts of all log entries.</summary>
     public IReadOnlyList<string> Messages => [.. _entries.Select(entry => entry.RenderMessage(CultureInfo.InvariantCulture))];
 
     /// <summary>
     /// Starts to collect the log entries of the current test.
     /// </summary>
-    /// <returns>The log entries. Disposing them ends the collection.</returns>
+    /// <returns>The log entries. Disposing them ends the collection. If the test was already collecting entries
+    /// before, this continues then.</returns>
     public static LogEntries Collect()
     {
         return Current.Value = new LogEntries();
@@ -42,7 +52,7 @@ public sealed class LogEntries : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        Current.Value = null;
+        Current.Value = _previous;
     }
 
     // The classes create their loggers when they are used for the first time, so this must run before all tests.

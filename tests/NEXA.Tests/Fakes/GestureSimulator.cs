@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Application.Abstractions;
@@ -31,6 +30,7 @@ public sealed class GestureSimulator : IDisposable
     /// </summary>
     public static readonly TimeSpan FrameTime = TimeSpan.FromSeconds(1.0 / 30.0);
 
+    private readonly LogEntries _log = LogEntries.Collect();
     private readonly ServiceProvider _services;
     private readonly GestureCoordinator _coordinator;
     private readonly IGestureArbitrator _arbitrator;
@@ -94,15 +94,14 @@ public sealed class GestureSimulator : IDisposable
     /// <param name="hands">The visible hands. The first one is the primary hand.</param>
     public void ShowFrame(params TrackedHand[] hands)
     {
-        bool[] enabledBefore = Controllers.Gestures.Select(gesture => gesture.Enabled).ToArray();
         Time.Advance(FrameTime);
 
         FrameContext context = new(_frame, [.. hands], Face);
         _coordinator.Process(context);
         _coordinator.Render(context);
 
-        // The coordinator switches a gesture off after repeated errors. That must not go unnoticed in a test.
-        Assert.Equal(enabledBefore, Controllers.Gestures.Select(gesture => gesture.Enabled));
+        // After an error, the coordinator only resets the gesture. That must not go unnoticed in a test.
+        Assert.Empty(_log.Errors);
     }
 
     /// <summary>
@@ -133,5 +132,6 @@ public sealed class GestureSimulator : IDisposable
     {
         _services.Dispose();
         _frame.Dispose();
+        _log.Dispose();
     }
 }

@@ -53,8 +53,7 @@ public static class MouseFeedbackRenderer
             Cv2.Circle(frame, pt, 4, arcColor, -1, LineTypes.AntiAlias);
 
             string pct = $"{(int)(dwellState.HoverProgress * 100)}%";
-            Cv2.PutText(frame, pct, new Point(pt.X + 26, pt.Y + 5),
-                HersheyFonts.HersheySimplex, 0.40, arcColor, 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, pct, new Point(pt.X + 26, pt.Y + 5), 0.40, arcColor);
         }
 
         // 2. Click Animation (Expanding ripple flash on dispatch)
@@ -64,8 +63,8 @@ public static class MouseFeedbackRenderer
             Point clickPt = lastClickPosition.ToPixel();
 
             Cv2.Circle(frame, clickPt, rippleRadius, new Scalar(0, 255, 255), 2, LineTypes.AntiAlias);
-            Cv2.PutText(frame, "* CLICK *", new Point(clickPt.X - 28, clickPt.Y - rippleRadius - 6),
-                HersheyFonts.HersheySimplex, 0.52, new Scalar(0, 255, 255), 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, "* CLICK *", new Point(clickPt.X - 28, clickPt.Y - rippleRadius - 6),
+                0.52, new Scalar(0, 255, 255));
         }
     }
 }

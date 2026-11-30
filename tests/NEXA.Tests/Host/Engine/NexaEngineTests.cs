@@ -15,6 +15,7 @@ namespace NEXA.Tests.Host.Engine;
 /// <summary>
 /// Tests the real main loop together with all gestures. Only the hardware, the recognition and the clock are simulated.
 /// </summary>
+[UnusualNumbers]
 public sealed class NexaEngineTests : IDisposable
 {
     private readonly EngineHarness _app = new();

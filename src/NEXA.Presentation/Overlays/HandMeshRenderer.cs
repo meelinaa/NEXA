@@ -143,7 +143,7 @@ public class HandMeshRenderer
 
         // Render metadata tag badge: "[Handedness] ([Confidence]%)  [Gesture]"
         string tagText = $"{hand.Handedness} ({hand.Confidence * 100:0}%)  {GetName(hand.Gesture)}";
-        Size textSize = Cv2.GetTextSize(tagText, HersheyFonts.HersheySimplex, 0.55, 1, out _);
+        Size textSize = OverlayText.GetSize(tagText, 0.55);
 
         int tagY = Math.Max(textSize.Height + 10, y - 8);
         Rect tagRect = new(x, tagY - textSize.Height - 6, textSize.Width + 12, textSize.Height + 8);
@@ -152,7 +152,7 @@ public class HandMeshRenderer
         {
             Cv2.Rectangle(frame, tagRect, new Scalar(15, 15, 20), -1);
             Cv2.Rectangle(frame, tagRect, boxColor, 1);
-            Cv2.PutText(frame, tagText, new Point(x + 6, tagY - 2), HersheyFonts.HersheySimplex, 0.55, new Scalar(255, 255, 255), 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, tagText, new Point(x + 6, tagY - 2), 0.55, new Scalar(255, 255, 255));
         }
     }
 

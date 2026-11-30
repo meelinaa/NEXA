@@ -83,8 +83,8 @@ public static class VirtualObjectRenderer
 
         // 4. Header Bar / Title
         string title = $"TEST WINDOW {statusTag}";
-        Cv2.PutText(frame, title, new Point(Math.Max(8, rect.Left + 8), Math.Max(22, rect.Top + 20)),
-            HersheyFonts.HersheySimplex, 0.40, new Scalar(255, 255, 255), 1, LineTypes.AntiAlias);
+        OverlayText.Draw(frame, title, new Point(Math.Max(8, rect.Left + 8), Math.Max(22, rect.Top + 20)),
+            0.40, new Scalar(255, 255, 255));
 
         string subText;
         if (grabState.Active)
@@ -100,7 +100,7 @@ public static class VirtualObjectRenderer
             subText = "Fist (2s): Grab | Pinch-L: Zoom";
         }
 
-        Cv2.PutText(frame, subText, new Point(Math.Max(8, rect.Left + 8), Math.Max(40, rect.Top + 38)),
-            HersheyFonts.HersheySimplex, 0.35, new Scalar(200, 200, 200), 1, LineTypes.AntiAlias);
+        OverlayText.Draw(frame, subText, new Point(Math.Max(8, rect.Left + 8), Math.Max(40, rect.Top + 38)),
+            0.35, new Scalar(200, 200, 200));
     }
 }

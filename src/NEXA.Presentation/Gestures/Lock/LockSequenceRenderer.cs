@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using NEXA.Application.Common;
 using NEXA.Domain.Gestures.Lock;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Presentation.Overlays;
@@ -44,8 +43,7 @@ public static class LockSequenceRenderer
             // Header text with remaining time
             double remainingSec = Math.Max(0.0, state.StepTimeoutSeconds - state.StepTimer.Elapsed.TotalSeconds);
             string headerText = $"LOCK PC: STEP {stepNum}/4 ({remainingSec:F1}s)";
-            Cv2.PutText(frame, TextSanitizer.ToSafeAscii(headerText), new Point(badgeX + 8, badgeY + 16),
-                HersheyFonts.HersheySimplex, 0.38, new Scalar(0, 220, 255), 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, headerText, new Point(badgeX + 8, badgeY + 16), 0.38, new Scalar(0, 220, 255));
 
             // 4 Milestone Step Dots / Boxes
             string[] stepLabels = ["[1:OPEN]", "[2:FIST]", "[3:OPEN]", "[4:FIST]"];
@@ -65,8 +63,7 @@ public static class LockSequenceRenderer
                 }
 
                 Cv2.Rectangle(frame, stepBox, boxColor, 1, LineTypes.AntiAlias);
-                Cv2.PutText(frame, TextSanitizer.ToSafeAscii(stepLabels[i]), new Point(boxX + 2, boxY + 12),
-                    HersheyFonts.HersheySimplex, 0.28, boxColor, 1, LineTypes.AntiAlias);
+                OverlayText.Draw(frame, stepLabels[i], new Point(boxX + 2, boxY + 12), 0.28, boxColor);
             }
 
             // Timeout countdown progress bar at bottom of badge
@@ -85,8 +82,8 @@ public static class LockSequenceRenderer
             Point center = new((int)state.LastHandPos.X, (int)state.LastHandPos.Y);
 
             Cv2.Circle(frame, center, animRadius, new Scalar(0, 0, 255), 3, LineTypes.AntiAlias);
-            Cv2.PutText(frame, TextSanitizer.ToSafeAscii("* PC LOCKED (WIN+L) *"), new Point(center.X - 85, center.Y - animRadius - 10),
-                HersheyFonts.HersheySimplex, 0.58, new Scalar(0, 0, 255), 2, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, "* PC LOCKED (WIN+L) *", new Point(center.X - 85, center.Y - animRadius - 10),
+                0.58, new Scalar(0, 0, 255), 2);
         }
     }
 }

@@ -17,6 +17,7 @@ namespace NEXA.Tests.EndToEnd;
 /// Tests how all gestures work together. Each test shows realistic hands to the complete gesture chain and checks
 /// the resulting Windows actions. Testing a single detector does not reveal when gestures block each other.
 /// </summary>
+[UnusualNumbers]
 public sealed class GestureChainTests : IDisposable
 {
     private static readonly WindowId Window = new(0x1000);

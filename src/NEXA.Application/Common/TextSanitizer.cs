@@ -8,7 +8,7 @@ namespace NEXA.Application.Common;
 /// <b>What it is:</b> A robust ASCII normalizer protecting OpenCvSharp from P/Invoke marshaling exceptions.
 /// </para>
 /// <para>
-/// <b>What it does:</b> Replaces German umlauts (ä, ö, ü, ß), typographical dashes (–, —), smart quotes, and unmappable Unicode glyphs with clean ASCII equivalents.
+/// <b>What it does:</b> Replaces German umlauts (ä, ö, ü, ß), dashes and the minus sign (–, —, −), smart quotes, and unmappable Unicode glyphs with clean ASCII equivalents.
 /// </para>
 /// <para>
 /// <b>Why it is used:</b> Prevents "System.ArgumentException: Cannot marshal: Encountered unmappable character" crashes when rendering window titles containing Unicode characters.
@@ -33,7 +33,7 @@ public static class TextSanitizer
             {
                 sb.Append(replacement);
             }
-            else if (c == '–' || c == '—')
+            else if (c == '–' || c == '—' || c == '−')
             {
                 sb.Append('-');
             }

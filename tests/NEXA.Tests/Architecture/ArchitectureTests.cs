@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using NEXA.Application.Gestures;
 using NEXA.Domain.Gestures;
 using NEXA.Infrastructure.Vision;
 using NEXA.Presentation.Overlays;
+using OpenCvSharp;
 using Xunit;
 
 namespace NEXA.Tests.Architecture;
@@ -18,6 +20,9 @@ namespace NEXA.Tests.Architecture;
 /// </summary>
 public class ArchitectureTests
 {
+    private const BindingFlags AllMembers =
+        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
     private static readonly Assembly Domain = typeof(ScreenCoordinateMapper).Assembly;
     private static readonly Assembly Application = typeof(GestureCoordinator).Assembly;
     private static readonly Assembly Infrastructure = typeof(ParallelVisionPipeline).Assembly;
@@ -54,15 +59,77 @@ public class ArchitectureTests
     [Fact]
     public void TheDomain_DoesNotUseWindowsHandles()
     {
-        const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
-
         IEnumerable<string> handles =
             from type in Domain.GetTypes()
-            from member in type.GetMembers(All)
-            where GetTypes(member).Any(used => used == typeof(IntPtr) || used == typeof(UIntPtr))
+            from member in type.GetMembers(AllMembers)
+            where GetTypes(member).SelectMany(GetParts).Any(part => part == typeof(IntPtr) || part == typeof(UIntPtr))
             select $"{type.Name}.{member.Name}";
 
         Assert.Empty(handles);
+    }
+
+    // A handle can also be a part of another type
+    [Theory]
+    [InlineData(typeof(IntPtr))]
+    [InlineData(typeof(IntPtr?))]
+    [InlineData(typeof(IntPtr[]))]
+    [InlineData(typeof((bool, IntPtr)))]
+    [InlineData(typeof(List<Dictionary<int, IntPtr[]>>))]
+    public void EveryPartOfAType_IsChecked(Type type)
+    {
+        Assert.Contains(typeof(IntPtr), GetParts(type));
+        Assert.Contains(typeof(IntPtr), GetParts(type.MakeByRefType())); // As in an out parameter
+    }
+
+    // OverlayText replaces all characters that OpenCV cannot draw. Some of them would cause an error.
+    [Fact]
+    public void OnlyOverlayText_DrawsTexts()
+    {
+        IEnumerable<string?> classes =
+            from type in Presentation.GetTypes()
+            from method in type.GetMembers(AllMembers).OfType<MethodBase>()
+            from called in GetCalledMethods(method)
+            where called.DeclaringType == typeof(Cv2) && called.Name is nameof(Cv2.PutText) or nameof(Cv2.GetTextSize)
+            select type.FullName;
+
+        Assert.Equal([typeof(OverlayText).FullName], classes.Distinct());
+    }
+
+    /// <summary>
+    /// Returns all static methods that a method calls.
+    /// </summary>
+    private static IEnumerable<MethodBase> GetCalledMethods(MethodBase method)
+    {
+        byte[] code = method.GetMethodBody()?.GetILAsByteArray() ?? [];
+        for (int i = 0; i + 4 < code.Length; i++)
+        {
+            // Other bytes can look like a call, but they hardly ever lead to one of the wanted methods
+            if (code[i] == OpCodes.Call.Value && TryFindMethod(method.Module, BitConverter.ToInt32(code, i + 1)) is { } called)
+            {
+                yield return called;
+            }
+        }
+    }
+
+    private static MethodBase? TryFindMethod(Module module, int token)
+    {
+        try
+        {
+            return module.ResolveMethod(token);
+        }
+        catch (Exception ex) when (ex is ArgumentException or BadImageFormatException)
+        {
+            return null; // Not a method, or a generic one
+        }
+    }
+
+    /// <summary>
+    /// Returns a type and all types that it consists of, for example the types inside a tuple.
+    /// </summary>
+    private static IEnumerable<Type> GetParts(Type type)
+    {
+        IEnumerable<Type> parts = type.HasElementType ? [type.GetElementType()!] : type.GetGenericArguments();
+        return parts.SelectMany(GetParts).Append(type);
     }
 
     private static IEnumerable<Type> GetTypes(MemberInfo member) => member switch

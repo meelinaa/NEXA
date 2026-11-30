@@ -1,5 +1,4 @@
 using System;
-using NEXA.Application.Common;
 using NEXA.Domain.Gestures.ShhhMute;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Presentation.Overlays;
@@ -43,8 +42,7 @@ public static class ShhhMuteRenderer
                 Cv2.Ellipse(frame, mouthPt, new Size(mouthR, mouthR), -90, 0, sweepAngle, chargeColor, 3, LineTypes.AntiAlias);
 
                 string holdText = $"[MICROPHONE: {(int)(state.HoldProgress * 100)}%]";
-                Cv2.PutText(frame, TextSanitizer.ToSafeAscii(holdText), new Point(mouthPt.X - 55, mouthPt.Y - mouthR - 8),
-                    HersheyFonts.HersheySimplex, 0.38, chargeColor, 1, LineTypes.AntiAlias);
+                OverlayText.Draw(frame, holdText, new Point(mouthPt.X - 55, mouthPt.Y - mouthR - 8), 0.38, chargeColor);
             }
         }
 
@@ -66,8 +64,8 @@ public static class ShhhMuteRenderer
             Cv2.Circle(frame, mouthCenter, animRadius, bannerColor, 2, LineTypes.AntiAlias);
 
             string statusText = state.IsMuted ? "* MICROPHONE MUTED *" : "* MICROPHONE ON *";
-            Cv2.PutText(frame, TextSanitizer.ToSafeAscii(statusText), new Point(mouthCenter.X - 110, mouthCenter.Y - animRadius - 10),
-                HersheyFonts.HersheySimplex, 0.52, bannerColor, 2, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, statusText, new Point(mouthCenter.X - 110, mouthCenter.Y - animRadius - 10),
+                0.52, bannerColor, 2);
         }
     }
 }

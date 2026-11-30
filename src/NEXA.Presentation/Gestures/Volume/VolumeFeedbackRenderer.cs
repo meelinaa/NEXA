@@ -52,6 +52,6 @@ public static class VolumeFeedbackRenderer
         string tagText = $"VOL: {volInt}% ({sign}{state.AngleDelta:F0} deg)";
 
         Point tagPos = new(center.X + radius + 10, center.Y + 6);
-        Cv2.PutText(frame, tagText, tagPos, HersheyFonts.HersheySimplex, 0.46, volColor, 1, LineTypes.AntiAlias);
+        OverlayText.Draw(frame, tagText, tagPos, 0.46, volColor);
     }
 }

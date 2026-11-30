@@ -1,6 +1,5 @@
 using System;
 using NEXA.Application.Abstractions;
-using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.CircleUndo;
 using NEXA.Domain.Tracking.Hand;
@@ -120,7 +119,7 @@ public class CircleUndoController : IHudStatusProvider, IGestureController
         else
             undoStatus = "Ready (turn a peace sign)";
 
-        return TextSanitizer.ToSafeAscii($"Undo/Redo (U): {undoStatus}");
+        return $"Undo/Redo (U): {undoStatus}";
     }
 
     /// <inheritdoc/>

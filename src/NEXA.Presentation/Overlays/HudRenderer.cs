@@ -11,7 +11,6 @@ namespace NEXA.Presentation.Overlays;
 /// </summary>
 public class HudRenderer
 {
-    private const HersheyFonts Font = HersheyFonts.HersheySimplex;
     private const double StatusFontScale = 0.36;
     private const int TextX = 20;
 
@@ -50,17 +49,17 @@ public class HudRenderer
         TranslucentBox.Fill(frame, Area, new Scalar(10, 10, 15), 0.7);
         Cv2.Rectangle(frame, Area, new Scalar(0, 220, 255), 1);
 
-        Cv2.PutText(frame, "NEXA HAND MOUSE & WINDOWS (ONNX)", new Point(TextX, 28),
-            Font, 0.48, new Scalar(0, 255, 255), 1, LineTypes.AntiAlias);
+        OverlayText.Draw(
+            frame, "NEXA HAND MOUSE & WINDOWS (ONNX)", new Point(TextX, 28), 0.48, new Scalar(0, 255, 255));
 
-        Cv2.PutText(frame, $"FPS: {fps:F1} | Hands: {handsCount} | Filter: {(smoothed ? "ON" : "OFF")}", new Point(TextX, 48),
-            Font, StatusFontScale, new Scalar(255, 255, 255), 1, LineTypes.AntiAlias);
+        string mainStatus = $"FPS: {fps:F1} | Hands: {handsCount} | Filter: {(smoothed ? "ON" : "OFF")}";
+        OverlayText.Draw(frame, mainStatus, new Point(TextX, 48), StatusFontScale, new Scalar(255, 255, 255));
 
         int y = 66;
         foreach (IHudStatusProvider provider in statusProviders)
         {
-            Cv2.PutText(frame, Shorten(provider.GetStatusText()), new Point(TextX, y),
-                Font, StatusFontScale, provider.GetStatusColor(), 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, Shorten(provider.GetStatusText()), new Point(TextX, y),
+                StatusFontScale, provider.GetStatusColor());
 
             y += 18;
         }
@@ -89,6 +88,6 @@ public class HudRenderer
     /// <returns>The width in pixels.</returns>
     internal static int GetWidth(string text)
     {
-        return Cv2.GetTextSize(text, Font, StatusFontScale, 1, out _).Width;
+        return OverlayText.GetSize(text, StatusFontScale).Width;
     }
 }

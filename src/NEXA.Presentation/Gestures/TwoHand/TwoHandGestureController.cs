@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using NEXA.Application.Abstractions;
-using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.TwoHand;
 using NEXA.Domain.Tracking.Hand;
@@ -132,7 +131,7 @@ public class TwoHandGestureController : IHudStatusProvider, IGestureController
         else
             twoHandStatus = "Ready (clap >|| / two Ls / release a window)";
 
-        return TextSanitizer.ToSafeAscii($"Two hands (T): {twoHandStatus}");
+        return $"Two hands (T): {twoHandStatus}";
     }
 
     /// <inheritdoc/>

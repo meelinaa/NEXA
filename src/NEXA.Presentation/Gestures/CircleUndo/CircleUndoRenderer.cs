@@ -1,5 +1,4 @@
 using System;
-using NEXA.Application.Common;
 using NEXA.Domain.Gestures.CircleUndo;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Presentation.Overlays;
@@ -52,8 +51,7 @@ public static class CircleUndoRenderer
             string badgeText = $"[PEACE: {actionHint} ({sign}{state.AngleDeltaDeg:F0} deg / {thresholdDeg:F0} deg)]";
 
             Point badgePos = new(Math.Max(10, wristPt.X - 85), Math.Max(25, wristPt.Y - radius - 10));
-            Cv2.PutText(frame, TextSanitizer.ToSafeAscii(badgeText), badgePos,
-                HersheyFonts.HersheySimplex, 0.40, dialColor, 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, badgeText, badgePos, 0.40, dialColor);
         }
 
         // 2. Action Triggered Pulse Animation
@@ -69,8 +67,8 @@ public static class CircleUndoRenderer
             Cv2.Circle(frame, center, animRadius, actionColor, 3, LineTypes.AntiAlias);
 
             string actionLabel = state.LastAction == "UNDO" ? "* UNDO (Ctrl+Z) *" : "* REDO (Ctrl+Y) *";
-            Cv2.PutText(frame, TextSanitizer.ToSafeAscii(actionLabel), new Point(center.X - 70, center.Y - animRadius - 8),
-                HersheyFonts.HersheySimplex, 0.54, actionColor, 2, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, actionLabel, new Point(center.X - 70, center.Y - animRadius - 8),
+                0.54, actionColor, 2);
         }
     }
 }

@@ -1,5 +1,4 @@
 using NEXA.Application.Abstractions;
-using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Volume;
 using NEXA.Domain.Tracking.Hand;
@@ -110,7 +109,7 @@ public class VolumeController : IHudStatusProvider, IGestureController
         else
             volStatus = "Ready (turn an L)";
 
-        return TextSanitizer.ToSafeAscii($"Volume (V): {volStatus}");
+        return $"Volume (V): {volStatus}";
     }
 
     /// <inheritdoc/>

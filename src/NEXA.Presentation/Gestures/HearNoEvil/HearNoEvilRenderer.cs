@@ -1,5 +1,4 @@
 using System;
-using NEXA.Application.Common;
 using NEXA.Domain.Gestures.HearNoEvil;
 using NEXA.Domain.Tracking.Face;
 using NEXA.Presentation.Overlays;
@@ -44,8 +43,7 @@ public static class HearNoEvilRenderer
             Cv2.Ellipse(frame, rightEarPt, new Size(earR, earR), -90, 0, sweepAngle, chargeColor, 3, LineTypes.AntiAlias);
 
             string holdText = $"[SPEAKERS: {(int)(state.HoldProgress * 100)}%]";
-            Cv2.PutText(frame, TextSanitizer.ToSafeAscii(holdText), new Point(leftEarPt.X - 45, leftEarPt.Y - earR - 8),
-                HersheyFonts.HersheySimplex, 0.38, chargeColor, 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, holdText, new Point(leftEarPt.X - 45, leftEarPt.Y - earR - 8), 0.38, chargeColor);
         }
 
         // 2. Speaker Sound Mute / Unmute State Change Banner Animation
@@ -69,16 +67,7 @@ public static class HearNoEvilRenderer
             TranslucentBox.Fill(frame, banner, new Scalar(15, 15, 20), 0.70);
             Cv2.Rectangle(frame, banner, bannerColor, 2, LineTypes.AntiAlias);
 
-            Cv2.PutText(
-                frame,
-                TextSanitizer.ToSafeAscii(bannerText),
-                new Point(boxX + 16, bannerY + 24),
-                HersheyFonts.HersheySimplex,
-                0.48,
-                bannerColor,
-                1,
-                LineTypes.AntiAlias
-            );
+            OverlayText.Draw(frame, bannerText, new Point(boxX + 16, bannerY + 24), 0.48, bannerColor);
         }
     }
 }

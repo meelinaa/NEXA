@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NEXA.Application.Abstractions;
-using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Domain.Tracking.Hand;
@@ -186,13 +185,13 @@ public class WindowGrabController : IHudStatusProvider, IGestureController
         else if (ResizeState.IsActive)
             winGrabStatus = $"Resize: {ResizeState.CurrentWidth}x{ResizeState.CurrentHeight} ({ResizeState.CurrentScale:F2}x)";
         else if (State.IsGrabbed)
-            winGrabStatus = $"Grabbed [{TextSanitizer.ToSafeAscii(State.CachedWindowTitle)}]";
+            winGrabStatus = $"Grabbed [{State.CachedWindowTitle}]";
         else if (State.HoldDurationSeconds > 0)
             winGrabStatus = $"Hold the fist ({State.HoldDurationSeconds:F1}s / {State.RequiredHoldSeconds:F1}s)";
         else
             winGrabStatus = "Ready (fist for 2s)";
 
-        return TextSanitizer.ToSafeAscii($"Window (G): {winGrabStatus}");
+        return $"Window (G): {winGrabStatus}";
     }
 
     /// <inheritdoc/>

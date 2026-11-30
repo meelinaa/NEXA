@@ -13,6 +13,7 @@ public class TextSanitizerTests
     [InlineData("ärger öl übung Straße", "aerger oel uebung Strasse")]
     [InlineData("42° – „Text“", "42 deg - \"Text\"")]
     [InlineData("Notes — “Draft”", "Notes - \"Draft\"")]
+    [InlineData("5 − 3", "5 - 3")]
     [InlineData("‘Test’ and it’s", "'Test' and it's")]
     [InlineData("Zeile 1\nZeile 2", "Zeile 1 Zeile 2")]
     [InlineData("A\r\nB\tC", "A  B C")]

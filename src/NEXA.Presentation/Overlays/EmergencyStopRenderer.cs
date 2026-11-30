@@ -1,4 +1,3 @@
-using NEXA.Application.Common;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Overlays;
@@ -24,9 +23,7 @@ public static class EmergencyStopRenderer
 
     private static void DrawCentered(Mat frame, string text, int y, double scale)
     {
-        string safeText = TextSanitizer.ToSafeAscii(text);
-        Size size = Cv2.GetTextSize(safeText, HersheyFonts.HersheySimplex, scale, 2, out _);
-        Cv2.PutText(frame, safeText, new Point((frame.Width - size.Width) / 2, y),
-            HersheyFonts.HersheySimplex, scale, Scalar.White, 2, LineTypes.AntiAlias);
+        Size size = OverlayText.GetSize(text, scale, 2);
+        OverlayText.Draw(frame, text, new Point((frame.Width - size.Width) / 2, y), scale, Scalar.White, 2);
     }
 }

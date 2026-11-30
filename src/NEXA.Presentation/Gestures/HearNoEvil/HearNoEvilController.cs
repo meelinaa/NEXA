@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using NEXA.Application.Abstractions;
-using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.HearNoEvil;
 using NEXA.Domain.Timing;
@@ -126,7 +125,7 @@ public class HearNoEvilController : IHudStatusProvider, IGestureController
         else
             soundStatus = State.IsSpeakerMuted ? "MUTED (hands at the ears)" : "On (hands at the ears)";
 
-        return TextSanitizer.ToSafeAscii($"Speakers (E): {soundStatus}");
+        return $"Speakers (E): {soundStatus}";
     }
 
     /// <inheritdoc/>

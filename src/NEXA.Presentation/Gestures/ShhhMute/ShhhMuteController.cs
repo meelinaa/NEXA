@@ -1,6 +1,5 @@
 using System;
 using NEXA.Application.Abstractions;
-using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.ShhhMute;
 using NEXA.Domain.Timing;
@@ -125,7 +124,7 @@ public class ShhhMuteController : IHudStatusProvider, IGestureController
         else
             muteStatus = State.IsMuted ? "MUTED (4 fingers at the mouth)" : "On (4 fingers at the mouth)";
 
-        return TextSanitizer.ToSafeAscii($"Microphone (X): {muteStatus}");
+        return $"Microphone (X): {muteStatus}";
     }
 
     /// <inheritdoc/>

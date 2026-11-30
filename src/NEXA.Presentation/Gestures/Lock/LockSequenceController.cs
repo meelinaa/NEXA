@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using NEXA.Application.Abstractions;
-using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Lock;
 using NEXA.Domain.Tracking.Hand;
@@ -112,7 +111,7 @@ public class LockSequenceController : IHudStatusProvider, IGestureController
         else
             lockStatus = "Ready (open-fist-open-fist)";
 
-        return TextSanitizer.ToSafeAscii($"Lock PC (L): {lockStatus}");
+        return $"Lock PC (L): {lockStatus}";
     }
 
     /// <inheritdoc/>

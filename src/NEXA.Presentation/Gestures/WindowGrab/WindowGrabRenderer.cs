@@ -1,5 +1,4 @@
 using System;
-using NEXA.Application.Common;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Presentation.Overlays;
 using OpenCvSharp;
@@ -42,8 +41,7 @@ public static class WindowGrabRenderer
 
             double remaining = Math.Max(0, state.RequiredHoldSeconds - state.HoldDurationSeconds);
             string holdText = $"HOLD {remaining:F1}s";
-            Cv2.PutText(frame, holdText, new Point(pt.X + 38, pt.Y + 5),
-                HersheyFonts.HersheySimplex, 0.42, new Scalar(0, 165, 255), 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, holdText, new Point(pt.X + 38, pt.Y + 5), 0.42, new Scalar(0, 165, 255));
         }
 
         // 2. Grabbed Window Corner-Bracket / Snap Dock Overlay
@@ -87,10 +85,10 @@ public static class WindowGrabRenderer
             }
 
             // Window metadata header badge
-            string rawTitle = TextSanitizer.ToSafeAscii(state.CachedWindowTitle);
-            string titleDisplay = rawTitle.Length > 18
-                ? string.Concat(rawTitle.AsSpan(0, 15), "...")
-                : rawTitle;
+            string title = state.CachedWindowTitle;
+            string titleDisplay = title.Length > 18
+                ? string.Concat(title.AsSpan(0, 15), "...")
+                : title;
 
             string tagText;
             if (state.IsSnapped)
@@ -118,8 +116,8 @@ public static class WindowGrabRenderer
                 tagText = $"GRABBED: [{titleDisplay}] ({bounds.X}, {bounds.Y})";
             }
 
-            Cv2.PutText(frame, TextSanitizer.ToSafeAscii(tagText), new Point(Math.Max(10, boxRect.Left + 8), Math.Max(25, boxRect.Top + 20)),
-                HersheyFonts.HersheySimplex, 0.44, new Scalar(255, 255, 255), 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, tagText, new Point(Math.Max(10, boxRect.Left + 8), Math.Max(25, boxRect.Top + 20)),
+                0.44, new Scalar(255, 255, 255));
         }
 
         // 3. Pinch-to-Scale Measurement Caliper on Resizing Hand
@@ -134,8 +132,7 @@ public static class WindowGrabRenderer
 
             Point midPt = new((pThumb.X + pIndex.X) / 2, (pThumb.Y + pIndex.Y) / 2);
             string scaleLabel = $"SCALE: {resizeState.CurrentScale:F2}x";
-            Cv2.PutText(frame, scaleLabel, new Point(midPt.X + 12, midPt.Y),
-                HersheyFonts.HersheySimplex, 0.44, new Scalar(0, 220, 255), 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, scaleLabel, new Point(midPt.X + 12, midPt.Y), 0.44, new Scalar(0, 220, 255));
         }
     }
 }

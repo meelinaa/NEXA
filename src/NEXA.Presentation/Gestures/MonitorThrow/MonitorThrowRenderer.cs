@@ -1,6 +1,7 @@
 using System;
 using NEXA.Domain.Gestures.MonitorThrow;
 using NEXA.Domain.Tracking.Hand;
+using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Gestures.MonitorThrow;
@@ -33,8 +34,7 @@ public static class MonitorThrowRenderer
             Cv2.Circle(frame, pPinky, 5, new Scalar(0, 255, 255), -1, LineTypes.AntiAlias);
 
             Point tagPt = new((pWrist.X + pPinky.X) / 2 + 15, (pWrist.Y + pPinky.Y) / 2);
-            Cv2.PutText(frame, "BLADE (MONITOR THROW)", tagPt,
-                HersheyFonts.HersheySimplex, 0.40, new Scalar(255, 100, 200), 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, "BLADE (MONITOR THROW)", tagPt, 0.40, new Scalar(255, 100, 200));
         }
 
         // 2. Holographic Monitor Transfer Animation
@@ -52,8 +52,8 @@ public static class MonitorThrowRenderer
                 : "<== MONITOR [Left] <==";
 
             int textX = isRight ? cx + spread - 30 : cx - spread - 100;
-            Cv2.PutText(frame, transferText, new Point(Math.Clamp(textX, 10, frame.Width - 250), Math.Max(35, cy)),
-                HersheyFonts.HersheySimplex, 0.65, arrowColor, 2, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, transferText, new Point(Math.Clamp(textX, 10, frame.Width - 250), Math.Max(35, cy)),
+                0.65, arrowColor, 2);
 
             if (isRight)
             {

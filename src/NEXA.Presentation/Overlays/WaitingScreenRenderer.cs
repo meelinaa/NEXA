@@ -1,7 +1,6 @@
 using System.Linq;
 using Net.Codecrete.QrCodeGenerator;
 using NEXA.Application.Abstractions;
-using NEXA.Application.Common;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Overlays;
@@ -102,7 +101,6 @@ public static class WaitingScreenRenderer
 
     private static void DrawText(Mat image, string text, int x, int y, double scale, Scalar color)
     {
-        Cv2.PutText(image, TextSanitizer.ToSafeAscii(text), new Point(x, y),
-            HersheyFonts.HersheySimplex, scale, color, 2, LineTypes.AntiAlias);
+        OverlayText.Draw(image, text, new Point(x, y), scale, color, 2);
     }
 }

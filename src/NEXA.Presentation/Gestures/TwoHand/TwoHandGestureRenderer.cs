@@ -1,5 +1,4 @@
 using System;
-using NEXA.Application.Common;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.TwoHand;
 using NEXA.Presentation.Overlays;
@@ -80,8 +79,8 @@ public static class TwoHandGestureRenderer
                 tagColor = frameColor;
             }
 
-            Cv2.PutText(frame, tagText, new Point(Math.Max(10, box.Left + 6), Math.Max(25, box.Top - 8)),
-                HersheyFonts.HersheySimplex, 0.40, tagColor, 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, tagText, new Point(Math.Max(10, box.Left + 6), Math.Max(25, box.Top - 8)),
+                0.40, tagColor);
         }
 
         // 2. White Flash Overlay Animation (~220ms on screenshot trigger)
@@ -99,28 +98,27 @@ public static class TwoHandGestureRenderer
 
             Cv2.Rectangle(frame, flashBox, new Scalar(255, 255, 255), 2, LineTypes.AntiAlias);
             string flashText = state.LastScreenshot.IsSaved ? "* SCREENSHOT SAVED *" : "* SCREENSHOT FAILED *";
-            Cv2.PutText(frame, flashText, new Point(flashBox.Left + 10, flashBox.Top + flashBox.Height / 2),
-                HersheyFonts.HersheySimplex, 0.52, new Scalar(0, 255, 255), 2, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, flashText, new Point(flashBox.Left + 10, flashBox.Top + flashBox.Height / 2),
+                0.52, new Scalar(0, 255, 255), 2);
         }
 
         // 3. Active 3.0s Window Status Banner (Top Center)
         if (state.IsWindowActive && inputSink.LastFocusedWindow != null)
         {
-            string rawTitle = TextSanitizer.ToSafeAscii(inputSink.LastFocusedTitle);
-            string winTitle = rawTitle.Length > 20
-                ? string.Concat(rawTitle.AsSpan(0, 17), "...")
-                : rawTitle;
+            string title = inputSink.LastFocusedTitle;
+            string winTitle = title.Length > 20
+                ? string.Concat(title.AsSpan(0, 17), "...")
+                : title;
 
-            string bannerText = TextSanitizer.ToSafeAscii($"[2-HAND READY ({state.RemainingWindowSeconds:F1}s): {winTitle}]");
-            Size textSize = Cv2.GetTextSize(bannerText, HersheyFonts.HersheySimplex, 0.44, 1, out _);
+            string bannerText = $"[2-HAND READY ({state.RemainingWindowSeconds:F1}s): {winTitle}]";
+            Size textSize = OverlayText.GetSize(bannerText, 0.44);
 
             int bannerX = Math.Max(10, (frame.Width - textSize.Width) / 2);
             Rect bannerRect = new(bannerX - 10, 12, textSize.Width + 20, textSize.Height + 14);
 
             TranslucentBox.Fill(frame, bannerRect, new Scalar(20, 20, 30), 0.75);
             Cv2.Rectangle(frame, bannerRect, new Scalar(0, 255, 120), 1, LineTypes.AntiAlias);
-            Cv2.PutText(frame, bannerText, new Point(bannerX, 28),
-                HersheyFonts.HersheySimplex, 0.44, new Scalar(0, 255, 120), 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, bannerText, new Point(bannerX, 28), 0.44, new Scalar(0, 255, 120));
         }
 
         // 4. Touch Link Line (Maximize Gesture Indicator)
@@ -134,8 +132,8 @@ public static class TwoHandGestureRenderer
             Cv2.Circle(frame, p2, 6, new Scalar(0, 255, 120), -1, LineTypes.AntiAlias);
 
             Point midPt = new((p1.X + p2.X) / 2, (p1.Y + p2.Y) / 2);
-            Cv2.PutText(frame, "SPREAD APART TO MAXIMIZE", new Point(midPt.X - 80, midPt.Y - 14),
-                HersheyFonts.HersheySimplex, 0.38, new Scalar(0, 220, 255), 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, "SPREAD APART TO MAXIMIZE", new Point(midPt.X - 80, midPt.Y - 14),
+                0.38, new Scalar(0, 220, 255));
         }
 
         // 5. Trigger Flash & Action Animation Banner
@@ -165,8 +163,8 @@ public static class TwoHandGestureRenderer
             Cv2.Circle(frame, center, animRadius, actionColor, 2, LineTypes.AntiAlias);
 
             string actionLabel = state.LastAction == "PLAY / PAUSE" ? "> || [PLAY / PAUSE]" : $"* {state.LastAction} *";
-            Cv2.PutText(frame, TextSanitizer.ToSafeAscii(actionLabel), new Point(center.X - 60, center.Y - animRadius - 8),
-                HersheyFonts.HersheySimplex, 0.60, actionColor, 2, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, actionLabel, new Point(center.X - 60, center.Y - animRadius - 8),
+                0.60, actionColor, 2);
         }
     }
 }
