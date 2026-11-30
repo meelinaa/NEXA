@@ -222,7 +222,9 @@ public class HandLandmarkEstimator : IHandLandmarkEstimator
         if (cropY + cropH > image.Height) cropH = image.Height - cropY;
         if (cropW <= 0 || cropH <= 0) return default;
 
-        Mat cropped = new Mat(image, new Rect(cropX, cropY, cropW, cropH)).Clone();
+        // The region keeps the memory of the whole image, even after the image has been released. Without "using", this
+        // added up to several gigabytes, because the garbage collector rarely runs.
+        using Mat region = new(image, new Rect(cropX, cropY, cropW, cropH));
 
         int sideLen = forRotation
             ? (int)Math.Ceiling(Math.Sqrt(cropW * cropW + cropH * cropH))
@@ -235,9 +237,9 @@ public class HandLandmarkEstimator : IHandLandmarkEstimator
         int right = padW - left;
         int bottom = padH - top;
 
+        // "Isolated" makes sure that the border does not show what is next to the region
         Mat padded = new();
-        Cv2.CopyMakeBorder(cropped, padded, top, bottom, left, right, BorderTypes.Constant, Scalar.All(0));
-        cropped.Dispose();
+        Cv2.CopyMakeBorder(region, padded, top, bottom, left, right, BorderTypes.Constant | BorderTypes.Isolated, Scalar.All(0));
 
         Rect2f finalBox = new(cropX, cropY, cropW, cropH);
         Point2f bias = new(cropX - left, cropY - top);
