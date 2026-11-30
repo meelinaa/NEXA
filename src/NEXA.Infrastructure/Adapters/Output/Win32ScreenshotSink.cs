@@ -53,10 +53,10 @@ public class Win32ScreenshotSink : IScreenshotSink
 
             if (result.IsSaved)
             {
-                string clipboardText = result.CopiedToClipboard ? "\nIn Zwischenablage kopiert!" : string.Empty;
+                string clipboardText = result.CopiedToClipboard ? "\nAlso copied to the clipboard" : string.Empty;
                 ShowWindowsToastNotification(
                     "N.E.X.A. Screenshot",
-                    $"Vollbild-Screenshot gespeichert:\n{Path.GetFileName(result.FilePath)}{clipboardText}");
+                    $"Screenshot saved:\n{Path.GetFileName(result.FilePath)}{clipboardText}");
             }
 
             return result;
@@ -208,7 +208,7 @@ public class Win32ScreenshotSink : IScreenshotSink
                     CreateNoWindow = true,
                     UseShellExecute = false
                 };
-                Process.Start(psi);
+                using Process? process = Process.Start(psi);
             }
             catch (Exception ex)
             {
