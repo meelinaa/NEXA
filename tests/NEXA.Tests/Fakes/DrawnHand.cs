@@ -28,10 +28,12 @@ public static class DrawnHand
     /// <param name="y">Vertical position of the palm center in pixels.</param>
     /// <param name="size">Distance between the wrist and the palm center in pixels.</param>
     /// <param name="isMirrored">Whether to draw the other hand.</param>
+    /// <param name="rotation">Clockwise rotation in degrees. It is applied before the hand is mirrored.</param>
     /// <returns>The 21 landmarks of the drawn hand.</returns>
-    public static Vector2[] Draw(Mat image, HandPose pose, float x, float y, float size = 110, bool isMirrored = false)
+    public static Vector2[] Draw(
+        Mat image, HandPose pose, float x, float y, float size = 110, bool isMirrored = false, double rotation = 0)
     {
-        Vector2[] points = HandPoses.Create(pose, x, y, size).SmoothedLandmarks2D;
+        Vector2[] points = HandPoses.Create(pose, x, y, size, rotation).SmoothedLandmarks2D;
         if (isMirrored)
         {
             points = Array.ConvertAll(points, point => point with { X = 2 * x - point.X });

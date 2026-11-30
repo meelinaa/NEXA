@@ -159,13 +159,50 @@ public class HandTrackManagerTests
         Assert.Equal(2, _hands.Count);
     }
 
-    // When clapping, the left and the right hand are very close together.
-    [Fact]
-    public void LeftAndRightHandVeryCloseTogether_BothCount()
+    // The model sometimes mixes up left and right, especially for small or blurry hands. A single hand counted as two
+    // then, which could even look like a clap.
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(74, 1)]
+    [InlineData(76, 2)]
+    public void AHandDetectedWithBothSides_CountsOnce(float distance, int expected)
     {
-        Update(CreateDetection(600, Left), CreateDetection(620, Right));
+        Update(CreateDetection(600, Right));
 
-        Assert.Equal(2, _hands.Count);
+        for (int i = 0; i < 5; i++)
+        {
+            Update(CreateDetection(600, Right, 0.95f), CreateDetection(600 + distance, Left));
+            Assert.Equal(expected, _hands.Count);
+            Assert.Equal("Right", _hands[0].Handedness);
+        }
+    }
+
+    // When clapping, the left and the right hand are very close together. Before, both were visible nearby.
+    [Theory]
+    [InlineData(199, 2)]
+    [InlineData(201, 1)]
+    public void KnownHandsThatMoveTogether_BothCount(float distance, int expected)
+    {
+        Update(CreateDetection(600 - distance, Left), CreateDetection(600 + distance, Right));
+
+        for (int i = 0; i < 5; i++)
+        {
+            Update(CreateDetection(590, Left), CreateDetection(610, Right));
+            Assert.Equal(expected, _hands.Count);
+        }
+    }
+
+    // While two hands touch, one can be hidden behind the other for a moment.
+    [Fact]
+    public void AHandThatIsHiddenWhileBothTouch_CountsAgain()
+    {
+        Update(CreateDetection(500, Left), CreateDetection(700, Right));
+        int[] ids = [.. _hands.Select(hand => hand.Id)];
+
+        Update(CreateDetection(600, Left));
+        Update(CreateDetection(600, Left), CreateDetection(610, Right));
+
+        Assert.Equal(ids, _hands.Select(hand => hand.Id));
     }
 
     [Fact]

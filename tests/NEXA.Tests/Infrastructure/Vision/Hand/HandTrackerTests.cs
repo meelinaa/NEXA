@@ -140,6 +140,38 @@ public sealed class HandTrackerTests : IDisposable
         Assert.Equal([35, 17.5, 8.75, 4.375, 4.375], errors.Select(error => Math.Round(error, 3)));
     }
 
+    // The first change is small, so nothing is searched. Only the second one looks like a movement, and NEXA goes back
+    // to the first position. This used to repeat forever, so a still hand kept jumping between three positions.
+    [Fact]
+    public void TheSameChangeAgain_IsNotAMovement()
+    {
+        ShowStillHand(600, 610, 630);
+
+        List<int> positions = [];
+        for (int i = 0; i < 12; i++)
+        {
+            ProcessFrame();
+            positions.Add(GetPosition(Assert.Single(_hands)));
+        }
+
+        Assert.Equal([600, 610, 600, 610, .. Enumerable.Repeat(630, 8)], positions);
+    }
+
+    // A real movement never repeats exactly, so only an almost identical change (up to 5 %) counts.
+    [Theory]
+    [InlineData(634, 634)]
+    [InlineData(636, 600)]
+    public void AChangeThatIsDifferentFromBefore_CanBeAMovement(int newPosition, int expected)
+    {
+        ShowStillHand(600, 610, 630);
+        ProcessFrames(4);
+
+        ShowStillHand(600, 610, newPosition);
+        ProcessFrame();
+
+        Assert.Equal(expected, GetPosition(Assert.Single(_hands)));
+    }
+
     [Fact]
     public void AMovementAfterASearch_IsSearchedAgain()
     {
@@ -210,6 +242,19 @@ public sealed class HandTrackerTests : IDisposable
         MoveHandTo(FakeHandModels.CreateHand(950)); // The hand stops
         MoveHandTo(FakeHandModels.CreateHand(950));
         Assert.Equal(0, _models.SearchCount);
+        Assert.Single(_models.Examined);
+    }
+
+    // The model sometimes mixes up both sides. At almost the same place, it is still the same hand.
+    [Fact]
+    public void AFastHandWithTheWrongSide_IsOnlyExaminedOnce()
+    {
+        MoveHandTo(FakeHandModels.CreateHand(300));
+        MoveHandTo(FakeHandModels.CreateHand(350));
+
+        MoveHandTo(FakeHandModels.CreateHand(390, isLeft: true));
+
+        Assert.Single(_hands);
         Assert.Single(_models.Examined);
     }
 
@@ -337,9 +382,7 @@ public sealed class HandTrackerTests : IDisposable
     [InlineData(true)]
     public void AHandThatMovesAwayFromTheOtherOne_DoesNotJumpToIt(bool isSearchBlind)
     {
-        _models.Hands.Add(FakeHandModels.CreateHand(600, isLeft: true));
-        _models.Hands.Add(FakeHandModels.CreateHand(660));
-        ProcessFrame();
+        ShowTouchingHands(600, 660);
         Dictionary<string, int> ids = _hands.ToDictionary(hand => hand.Handedness, hand => hand.Id);
 
         _models.Hands[0] = FakeHandModels.CreateHand(500, isLeft: true);
@@ -391,19 +434,92 @@ public sealed class HandTrackerTests : IDisposable
         }
     }
 
-    // The search can return the palm of the new hand first. It must not count as the palm of the known hand.
+    // The search can return the palms in any order. Each hand must get its own palm.
     [Theory]
-    [InlineData(true)]
     [InlineData(false)]
-    public void ASecondHandVeryCloseToTheFirst_IsFound(bool isNewHandFirst)
+    [InlineData(true)]
+    public void TwoHandsThatTouch_AreBothFollowed(bool isOrderReversed)
+    {
+        ShowTouchingHands(600, 660);
+        if (isOrderReversed)
+        {
+            _models.Hands.Reverse();
+        }
+
+        for (int i = 0; i < 10; i++)
+        {
+            ProcessFrame();
+
+            Assert.Equal(["Left", "Right"], _hands.Select(hand => hand.Handedness).Order());
+            Assert.Equal(2, _models.Examined.Count);
+        }
+    }
+
+    // It could also be the first hand, recognized with the wrong side.
+    [Theory]
+    [InlineData(70, 1)]
+    [InlineData(80, 2)]
+    public void ASecondHand_OnlyCountsIfItIsFarEnoughAway(float distance, int expected)
     {
         _models.Hands.Add(FakeHandModels.CreateHand(600));
         ProcessFrame();
 
-        _models.Hands.Insert(isNewHandFirst ? 0 : 1, FakeHandModels.CreateHand(640, isLeft: true));
-        ProcessFrames(5);
+        _models.Hands.Add(FakeHandModels.CreateHand(600 + distance, isLeft: true));
+        ProcessFrames(10);
 
-        Assert.Equal(["Left", "Right"], _hands.Select(hand => hand.Handedness).Order());
+        Assert.Equal(expected, _hands.Count);
+    }
+
+    // For small or blurry hands, the search can return a palm that is too far away. In this part of the image, the
+    // model then sees the other side. A single hand counted as two, which could even look like a clap.
+    [Theory]
+    [InlineData(95, 1)]
+    [InlineData(105, 2)]
+    public void APalmNextToItsHand_IsNotASecondHand(float distance, int expectedExaminations)
+    {
+        _models.ErrorShare = 0;
+        MoveHandTo(FakeHandModels.CreateHand(600));
+        int id = Assert.Single(_hands).Id;
+        _models.SearchResults = [FakeHandModels.CreatePalm(FakeHandModels.CreateHand(600 + distance))];
+        _models.SearchRange = 2;
+
+        int mostExaminations = 0;
+        for (int i = 0; i < 20; i++)
+        {
+            ProcessFrame();
+
+            TrackedHand hand = Assert.Single(_hands);
+            Assert.Equal((id, "Right"), (hand.Id, hand.Handedness));
+            mostExaminations = Math.Max(mostExaminations, _models.Examined.Count);
+        }
+
+        Assert.Equal(expectedExaminations, mostExaminations);
+    }
+
+    // The search misses the known hand and finds a new one next to it. The new hand must not take over.
+    [Theory]
+    [InlineData(true, 140, true)]
+    [InlineData(false, 140, false)] // The same side: It is the known hand
+    public void ANewHandNextToAnUncertainHand_DoesNotReplaceIt(bool isOtherSide, float distance, bool areBothVisible)
+    {
+        MoveHandTo(FakeHandModels.CreateHand(600));
+        int id = Assert.Single(_hands).Id;
+
+        _models.Hands.Clear();
+        _models.Hands.Add(FakeHandModels.CreateHand(600, confidence: 0.75f));
+        _models.Hands.Add(FakeHandModels.CreateHand(600 + distance, isLeft: isOtherSide));
+        _models.SearchResults = [FakeHandModels.CreatePalm(_models.Hands[1])];
+        ProcessFrame();
+
+        Assert.Equal(
+            areBothVisible ? [600, 600 + (int)distance] : [600 + (int)distance],
+            _hands.Select(GetPosition).Order());
+        Assert.Equal(id, _hands[0].Id);
+
+        // Only a hand that has really moved this far is searched again
+        _models.Hands[0].Confidence = 0.9f;
+        ProcessFrame();
+        Assert.Equal(areBothVisible ? 0 : 1, _models.SearchCount);
     }
 
     [Fact]
@@ -482,6 +598,45 @@ public sealed class HandTrackerTests : IDisposable
         using HandTracker tracker = new();
 
         Assert.Empty(tracker.ProcessFrame(_frame));
+    }
+
+    private static int GetPosition(TrackedHand hand)
+    {
+        return (int)Math.Round(hand.SmoothedLandmarks2D[9].X);
+    }
+
+    /// <summary>
+    /// Shows a still hand whose landmarks get better. The search always finds the first position. Each position then
+    /// leads to the next one.
+    /// </summary>
+    private void ShowStillHand(params int[] positions)
+    {
+        HandLandmarkResult[] steps = Array.ConvertAll(positions, x => FakeHandModels.CreateHand(x));
+
+        _models.Hands.Clear();
+        _models.Hands.Add(steps[0]);
+        _models.GetLandmarks = palm =>
+        {
+            HandLandmarkResult closest = steps.MinBy(step => Vector2.Distance(PalmPose.Of(step).Center, PalmPose.Of(palm).Center))!;
+            return palm.IsFromLandmarks ? steps[Math.Min(Array.IndexOf(steps, closest) + 1, steps.Length - 1)] : steps[0];
+        };
+    }
+
+    /// <summary>
+    /// Shows a left and a right hand that move together. At the end, they are still.
+    /// </summary>
+    private void ShowTouchingHands(float left, float right)
+    {
+        for (int distance = 100; distance >= 0; distance -= 10)
+        {
+            _models.Hands.Clear();
+            _models.Hands.Add(FakeHandModels.CreateHand(left - distance, isLeft: true));
+            _models.Hands.Add(FakeHandModels.CreateHand(right + distance));
+            ProcessFrame();
+        }
+
+        ProcessFrame();
+        Assert.Equal(2, _hands.Count);
     }
 
     private void MoveHandTo(HandLandmarkResult hand)

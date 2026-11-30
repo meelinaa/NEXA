@@ -10,7 +10,7 @@ namespace NEXA.Domain.Tracking.Hand;
 /// Follows every hand from frame to frame.
 /// <list type="bullet">
 /// <item>Each hand keeps its number and its own filters. With shared filters, the positions of two hands would mix.</item>
-/// <item>A hand that was detected twice only counts once.</item>
+/// <item>A hand that was detected twice only counts once, even if it looks like a left and a right hand.</item>
 /// <item>One hand controls the gestures with one hand. The control only moves to the other hand after the first one
 /// has been missing for a moment.</item>
 /// </list>
@@ -28,8 +28,15 @@ public sealed class HandTrackManager
     public static readonly TimeSpan MaxMissingTime = TimeSpan.FromMilliseconds(300);
 
     // All distances are multiples of the palm size (wrist to the base of the middle finger).
-    // Measured with test photos: duplicates are at most 1.06 apart, two real hands at least 1.66.
+    // Measured with test photos for the same side: duplicates are at most 1.06 apart, two real hands at least 1.66.
     private const double DuplicateDistance = 1.25;
+
+    // The model sometimes mixes up left and right, especially for small or blurry hands. With drawn hands, duplicates
+    // with different sides were at most 0.56 apart. A larger limit would lose real hands that are close together.
+    private const double OtherSideDuplicateDistance = 0.75;
+
+    // Before two hands touch, each of them is at most this far away from the middle between them.
+    private const double TouchingHandDistance = 2.0;
 
     // Even a very fast hand moves less than this between two frames.
     private const double MaxMovement = 4.0;
@@ -138,11 +145,32 @@ public sealed class HandTrackManager
         }
     }
 
-    // When clapping, two real hands are just as close together, but one is the left and one is the right hand.
-    private static bool IsDuplicate(HandLandmarkResult a, HandLandmarkResult b)
+    private bool IsDuplicate(HandLandmarkResult a, HandLandmarkResult b)
     {
         double size = Math.Max(GetPalmSize(a), GetPalmSize(b));
-        return a.Handedness == b.Handedness && Vector2.Distance(GetCenter(a), GetCenter(b)) < size * DuplicateDistance;
+        double distance = Vector2.Distance(GetCenter(a), GetCenter(b));
+        if (a.Handedness == b.Handedness)
+        {
+            return distance < size * DuplicateDistance;
+        }
+
+        // When clapping, a real left and right hand are just as close together. But both were already visible nearby.
+        Vector2 middle = (GetCenter(a) + GetCenter(b)) / 2f;
+        return distance < size * OtherSideDuplicateDistance && CountKnownHands(middle, size * TouchingHandDistance) < 2;
+    }
+
+    private int CountKnownHands(Vector2 position, double maxDistance)
+    {
+        int count = 0;
+        foreach (HandTrack track in _tracks)
+        {
+            if (track.IsActive && Vector2.Distance(track.Center, position) <= maxDistance)
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     private void MatchKnownHands(TimeSpan now)

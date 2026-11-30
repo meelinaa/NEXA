@@ -88,6 +88,31 @@ public sealed class HandTrackerModelTests : IDisposable
         }
     }
 
+    // The first two hands counted as two in every second frame. With camera noise, similar ones even triggered a clap.
+    // The landmarks of the other hands kept jumping between several positions.
+    [Theory]
+    [InlineData(HandPose.FourFingers, 50f, 260, true, 15)]
+    [InlineData(HandPose.FourFingers, 70f, 0, false, 9)]
+    [InlineData(HandPose.FourFingers, 60f, 0, true, 0)]
+    [InlineData(HandPose.FourFingers, 80f, 10, false, 0)]
+    public void AStillHand_IsOneHandThatDoesNotMove(HandPose pose, float size, double rotation, bool isMirrored, int blur)
+    {
+        DrawnHand.Draw(_image, pose, 640, 400, size, isMirrored, rotation);
+        if (blur > 0)
+        {
+            Cv2.GaussianBlur(_image, _image, new Size(blur, blur), 0);
+        }
+
+        // In the first frames, the examined part of the image still gets better
+        Vector2[] last = [];
+        for (int i = 0; i < 40; i++)
+        {
+            Vector2[] landmarks = Assert.Single(ProcessFrame()).RawResult.Landmarks2D;
+            Assert.True(i < 20 || landmarks.SequenceEqual(last), $"The hand has moved in frame {i}.");
+            last = landmarks;
+        }
+    }
+
     [Fact]
     public void WithCameraNoise_TheMainHandStaysTheSame()
     {
@@ -127,11 +152,11 @@ public sealed class HandTrackerModelTests : IDisposable
         Assert.True(_search.Count > 0);
     }
 
-    // At 0.1 palm sizes per frame, the hand is followed. At 0.6, it is searched in every frame.
+    // At 0.1 palm sizes per frame, the hand is followed. At 0.6, it is searched in almost every frame.
     [Theory]
-    [InlineData(0.1f, 12)]
-    [InlineData(0.6f, 30)]
-    public void AMovingHand_IsFollowedAccurately(float palmSizesPerFrame, int maxSearches)
+    [InlineData(0.1f, 1, 12)]
+    [InlineData(0.6f, 28, 30)]
+    public void AMovingHand_IsFollowedAccurately(float palmSizesPerFrame, int minSearches, int maxSearches)
     {
         const float size = 110;
         int id = 0;
@@ -149,10 +174,10 @@ public sealed class HandTrackerModelTests : IDisposable
             Assert.InRange(GetError(hand, expected, size), 0, 0.2);
         }
 
-        Assert.InRange(_search.Count, 1, maxSearches);
+        Assert.InRange(_search.Count, minSearches, maxSearches);
     }
 
-    // Calculating the part of the image to examine used to cause an error on the right and at the bottom.
+    // Its last position is at the edge of the image, so the part to examine can be completely outside.
     [Theory]
     [InlineData(60, 0)]
     [InlineData(-60, 0)]

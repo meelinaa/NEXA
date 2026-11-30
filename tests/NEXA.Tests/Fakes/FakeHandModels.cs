@@ -52,6 +52,16 @@ internal sealed class FakeHandModels : IPalmDetector, IHandLandmarkEstimator
     public float SearchError { get; set; }
 
     /// <summary>
+    /// Gets or sets how far the hand can be away from a palm of a search, in palm sizes.
+    /// </summary>
+    public float SearchRange { get; set; } = 0.75f;
+
+    /// <summary>
+    /// Gets or sets a function that returns the landmarks for a palm. By default, they depend on the visible hands.
+    /// </summary>
+    public Func<PalmDetectionResult, HandLandmarkResult?>? GetLandmarks { get; set; }
+
+    /// <summary>
     /// Gets or sets the number of searches.
     /// </summary>
     public int SearchCount { get; set; }
@@ -113,10 +123,15 @@ internal sealed class FakeHandModels : IPalmDetector, IHandLandmarkEstimator
             throw error;
         }
 
+        if (GetLandmarks != null)
+        {
+            return GetLandmarks(palm);
+        }
+
         PalmPose pose = PalmPose.Of(palm);
         IEnumerable<HandLandmarkResult> candidates = SimilarObject == null ? Hands : [.. Hands, SimilarObject];
         HandLandmarkResult? hand = candidates.MinBy(hand => Vector2.Distance(PalmPose.Of(hand).Center, pose.Center));
-        if (hand == null || !pose.IsSimilarTo(PalmPose.Of(hand), 0.75))
+        if (hand == null || !pose.IsSimilarTo(PalmPose.Of(hand), palm.IsFromLandmarks ? 0.75 : SearchRange))
         {
             return null;
         }

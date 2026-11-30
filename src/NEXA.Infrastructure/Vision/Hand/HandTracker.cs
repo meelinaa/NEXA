@@ -21,7 +21,7 @@ namespace NEXA.Infrastructure.Vision.Hand;
 /// <item>while no hand is known,</item>
 /// <item>while a known hand is missing,</item>
 /// <item>if a hand is uncertain, or has moved, turned or changed its size a lot since the previous frame,</item>
-/// <item>and otherwise every 100 ms, to find new hands.</item>
+/// <item>and otherwise in the first frame after 100 ms, to find new hands.</item>
 /// </list>
 /// </para>
 /// <para>
@@ -33,7 +33,7 @@ namespace NEXA.Infrastructure.Vision.Hand;
 public sealed class HandTracker : IDisposable
 {
     /// <summary>
-    /// The longest time between two searches for new hands.
+    /// After this time, the next frame is searched for new hands.
     /// </summary>
     internal static readonly TimeSpan SearchInterval = TimeSpan.FromMilliseconds(100);
 
@@ -62,10 +62,16 @@ public sealed class HandTracker : IDisposable
     private const double ReliableConfidence = 0.8;
 
     /// <summary>
-    /// A palm that is closer than this to a hand in the same frame belongs to this hand, in palm sizes. In test
-    /// photos, the average distance was 0.17.
+    /// A palm that is closer than this to a known hand belongs to this hand, in palm sizes. It is usually much closer
+    /// (0.17 on average in test photos), but not for small or blurry hands. Otherwise, the same hand would be examined
+    /// again as a new one.
     /// </summary>
-    private const double SamePalmDistance = 0.5;
+    private const double SamePalmDistance = 1.0;
+
+    /// <summary>
+    /// Two results that are closer than this show the same hand, in palm sizes.
+    /// </summary>
+    private const double SameHandDistance = 0.5;
 
     /// <summary>
     /// A fast hand can move this far between two frames, in palm sizes.
@@ -178,7 +184,7 @@ public sealed class HandTracker : IDisposable
         foreach (FoundHand known in knownHands)
         {
             // Fast hands would usually have to be examined again after a search, so they are searched first.
-            FoundHand? hand = known.IsFast ? null : Examine(frame, known.NextPalm, known.Pose);
+            FoundHand? hand = known.IsFast ? null : Examine(frame, known.NextPalm, known);
             if (hand is { IsReliable: true })
             {
                 _found.Add(hand);
@@ -207,27 +213,48 @@ public sealed class HandTracker : IDisposable
             TakeClosest(palms, hand.Pose, SamePalmDistance);
         }
 
-        // The new position of an uncertain hand can be wrong. For example, it can be on the other hand. So only its
-        // last position counts.
-        _uncertain.RemoveAll(hand =>
-            TakeClosest(palms, hand.Known.Pose, FastHandDistance) is { } palm && TryAdd(Choose(frame, palm, hand.Known, hand.Hand)));
+        _uncertain.RemoveAll(hand => FindAgain(frame, palms, hand.Known, hand.Hand));
 
-        // The remaining palms may belong to new hands, even if they are close to a known hand.
+        // The remaining palms may belong to new hands
         foreach (PalmDetectionResult palm in palms)
         {
-            TryAdd(Examine(frame, palm, lastPose: null));
+            if (Examine(frame, palm, known: null) is { } hand)
+            {
+                _found.Add(hand);
+            }
         }
 
         // The search often misses a fist or a hand at the edge of the image. Its old part of the image still shows it,
         // unless another hand is there by now.
         foreach ((FoundHand known, FoundHand? uncertain) in _uncertain)
         {
-            FoundHand? hand = known.IsFast ? Examine(frame, known.NextPalm, known.Pose) : uncertain;
-            if (hand != null && !_found.Exists(other => IsClose(other.Pose, hand.Pose, SamePalmDistance)))
+            FoundHand? hand = known.IsFast ? Examine(frame, known.NextPalm, known) : uncertain;
+            if (hand != null && !_found.Exists(other => IsClose(other.Pose, hand.Pose, SameHandDistance)))
             {
                 _found.Add(hand);
             }
         }
+    }
+
+    /// <summary>
+    /// Looks for an uncertain hand among the palms from a search.
+    /// </summary>
+    /// <returns><c>true</c> if it was found.</returns>
+    private bool FindAgain(Mat frame, List<PalmDetectionResult> palms, FoundHand known, FoundHand? followed)
+    {
+        // Its new position can be wrong. For example, it can be on the other hand. So only its last position counts.
+        PalmDetectionResult? palm = TakeClosest(palms, known.Pose, FastHandDistance);
+        FoundHand? hand = palm != null ? Choose(frame, palm, known, followed) : null;
+        if (hand == null)
+        {
+            return false;
+        }
+
+        // If it shows the other side somewhere else, it is another hand. The search may have missed the known one.
+        bool isOtherHand = hand.Landmarks.Handedness != known.Landmarks.Handedness &&
+                           !IsClose(known.Pose, hand.Pose, SameHandDistance);
+        _found.Add(isOtherHand ? hand with { LastPose = null } : hand);
+        return !isOtherHand;
     }
 
     /// <summary>
@@ -236,13 +263,20 @@ public sealed class HandTracker : IDisposable
     private FoundHand? Choose(Mat frame, PalmDetectionResult palm, FoundHand known, FoundHand? followed)
     {
         // After a search, landmarks can change a lot even if the hand is still, because they define a more suitable
-        // part of the image. Two searches in a row show whether the hand has really moved.
+        // part of the image. If two searches in a row find it at the same place, it has not moved. The same applies if
+        // this change was already rejected before, because a real movement never repeats exactly. Otherwise, the
+        // landmarks of a still hand could keep jumping between the same positions.
         PalmPose searchPose = PalmPose.Of(palm);
         bool isStill = known.SearchPose?.IsSimilarTo(searchPose, FastTolerance) == true;
+        bool isRepeated = followed != null && known.RejectedPose?.IsSimilarTo(followed.Pose, StillTolerance) == true;
 
-        return isStill && followed is { IsCertain: true }
-            ? followed with { LastPose = null, SearchPose = searchPose }
-            : Examine(frame, palm, known.Pose);
+        if ((isStill || isRepeated) && followed is { IsCertain: true })
+        {
+            return followed with { LastPose = null, SearchPose = searchPose };
+        }
+
+        FoundHand? hand = Examine(frame, palm, known);
+        return hand != null && followed != null ? hand with { RejectedPose = followed.Pose } : hand;
     }
 
     /// <summary>
@@ -266,23 +300,16 @@ public sealed class HandTracker : IDisposable
         return Vector2.Distance(hand.Center, other.Center) <= hand.Size * maxDistance;
     }
 
-    private bool TryAdd(FoundHand? hand)
-    {
-        if (hand != null)
-        {
-            _found.Add(hand);
-        }
-
-        return hand != null;
-    }
-
     /// <summary>
     /// Looks for a hand in the given part of the image, unless too many palms have already been examined in this frame.
     /// </summary>
-    private FoundHand? Examine(Mat frame, PalmDetectionResult palm, PalmPose? lastPose)
+    /// <param name="frame">The camera image.</param>
+    /// <param name="palm">Defines the part of the image.</param>
+    /// <param name="known">The same hand in the previous frame, if it was visible there.</param>
+    private FoundHand? Examine(Mat frame, PalmDetectionResult palm, FoundHand? known)
     {
         return _estimateCount++ < MaxEstimates && _landmarkEstimator?.Estimate(frame, palm) is { } landmarks
-            ? new FoundHand(landmarks, palm, lastPose)
+            ? new FoundHand(landmarks, palm) { LastPose = known?.Pose, RejectedPose = known?.RejectedPose }
             : null;
     }
 
@@ -309,8 +336,7 @@ public sealed class HandTracker : IDisposable
     /// </summary>
     /// <param name="Landmarks">The landmarks.</param>
     /// <param name="Palm">Defines the part of the image in which the hand was found.</param>
-    /// <param name="LastPose">Where the hand was in the previous frame, if it was visible there.</param>
-    private sealed record FoundHand(HandLandmarkResult Landmarks, PalmDetectionResult Palm, PalmPose? LastPose)
+    private sealed record FoundHand(HandLandmarkResult Landmarks, PalmDetectionResult Palm)
     {
         /// <summary>
         /// Gets the position, size and direction of the palm.
@@ -321,6 +347,16 @@ public sealed class HandTracker : IDisposable
         /// Gets where a search found the palm of this hand in the same frame, if it was needed.
         /// </summary>
         public PalmPose? SearchPose { get; init; } = Palm.IsFromLandmarks ? null : PalmPose.Of(Palm);
+
+        /// <summary>
+        /// Gets where the hand was in the previous frame, if it was visible there.
+        /// </summary>
+        public PalmPose? LastPose { get; init; }
+
+        /// <summary>
+        /// Gets where the hand would have been if the last large change had not been rejected, if there was one.
+        /// </summary>
+        public PalmPose? RejectedPose { get; init; }
 
         /// <summary>
         /// Gets a value indicating whether the hand has changed a lot since the previous frame.
