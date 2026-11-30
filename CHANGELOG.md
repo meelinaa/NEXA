@@ -11,11 +11,13 @@ There are no releases yet. The list starts after the first prototype (28 August 
 - **Error isolation:** An error in one gesture no longer affects the others. Errors in the recognition no longer end NEXA.
 - **Settings check:** NEXA reports invalid values, misspelled settings and invalid start options at startup.
 - **Multiple monitors:** With `UseAllMonitors` in `appsettings.json`, the pointer and held windows can use all monitors. Without it, they only use the primary one, as before.
-- **Tests:** More than 800 new tests. They include complete gesture sequences with real hand landmarks, drawn hands that the real models recognize, architecture tests, and the phone website in Chrome.
-- **CI and code analysis:** GitHub Actions builds without warnings, checks the formatting and runs the tests on Windows and Linux. Every build checks the recommended .NET rules and the code style.
+- **Tests:** More than 900 new tests. They include complete gesture sequences with real hand landmarks, drawn hands that the real models recognize, architecture tests, and the phone website in Chrome.
+- **CI and code analysis:** GitHub Actions builds without warnings, checks the formatting and runs the tests on Windows and Linux. A time limit stops tests that hang. Every build checks the recommended .NET rules and the code style.
 - **Project files:** Shared build settings, central package versions, code style rules and the MIT license.
 
 ### Changed
+- **.NET 11:** NEXA now uses .NET 11 and C# 15. It needs the .NET 11 SDK and an x64 processor with SSE4.2 and POPCNT. With .NET 10 and .NET 11, all models return exactly the same values. The tests now use xUnit v3.
+- **Start options:** If you choose more than one video source, NEXA explains the error. Before, it silently used one of them.
 - **Structure:** The projects are now in `src`, `tests` and `benchmarks`. Controllers and renderers are in the new `NEXA.Presentation` project. The gesture logic in `NEXA.Domain` only uses .NET, without OpenCV or Windows types.
 - **Gesture coordination:** A central coordinator decides which gesture may act. Before, gestures blocked each other, so scrolling, undo/redo and maximizing never worked in the app.
 - **Hand poses:** All gestures use the same rules for extended and folded fingers. Their limits are based on the public dataset HaGRIDv2 and cause far fewer accidental actions, but some real poses are recognized a little less often. If the wrong pose is recognized for up to 0.15 s, the volume, screenshot, undo/redo and microphone gestures continue.

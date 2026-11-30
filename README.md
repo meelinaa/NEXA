@@ -46,7 +46,7 @@
 
 ## 1. Overview & Capabilities
 
-N.E.X.A. is a local desktop application built with **C# 14 and .NET 10**. It turns a webcam or a phone camera into a touchless controller for Windows: you can move the mouse, scroll, manage windows, change the volume, take screenshots and lock the PC with hand gestures. A **Hexagonal Architecture (Ports & Adapters)** separates the gesture logic from the Windows APIs.
+N.E.X.A. is a local desktop application built with **C# 15 and .NET 11**. It turns a webcam or a phone camera into a touchless controller for Windows: you can move the mouse, scroll, manage windows, change the volume, take screenshots and lock the PC with hand gestures. A **Hexagonal Architecture (Ports & Adapters)** separates the gesture logic from the Windows APIs.
 
 ### Key Highlights
 - **Fully Local:** NEXA needs no cloud service and collects no telemetry. ONNX Runtime runs all four models on the CPU, so no GPU is required.
@@ -91,7 +91,7 @@ Ten controllers implement these gestures. With `--demo`, an eleventh one shows a
 
 ## 3. Architecture & Design Patterns
 
-NEXA is a **multi-project hexagonal solution (.NET 10)** that separates the gesture logic from the hardware and Windows adapters:
+NEXA is a **multi-project hexagonal solution (.NET 11)** that separates the gesture logic from the hardware and Windows adapters:
 
 ```mermaid
 graph TD
@@ -140,7 +140,7 @@ NEXA/
 `NEXA.Presentation` and `NEXA.Infrastructure` do not reference each other. Both depend only on `NEXA.Application` and `NEXA.Domain`, and `NEXA.Application` depends only on `NEXA.Domain`. The host `NEXA` connects all layers. Namespaces match the folder structure, and the feature folders use the same names in `NEXA.Domain/Gestures` and `NEXA.Presentation/Gestures`.
 
 ### Architectural Principles
-1. **Hexagonal Domain (`NEXA.Domain`):** Contains filters, regression, hand tracking, gesture state machines and the ports for Windows actions. It only uses .NET, for example `Vector2` and `Rectangle`. Windows handles are hidden behind `WindowId`. `NEXA.Application` only uses OpenCV's image type, without processing the images. Architecture tests check these rules and the dependencies between the layers.
+1. **Hexagonal Domain (`NEXA.Domain`):** Contains filters, regression, hand tracking, gesture state machines and the ports for Windows actions. It only uses .NET, for example `Vector2` and `Rectangle`. Windows handles are hidden behind `WindowId`. `NEXA.Application` only uses OpenCV's image type, without processing the images. Architecture tests check these rules, the dependencies between the layers, and which projects can use internal members.
 2. **Vertical Slices:** Most features (e.g. `Volume`, `Scroll`, `WindowGrab`, `HearNoEvil`) have a detector and a state class in `NEXA.Domain/Gestures/<Feature>`, and a controller and a renderer in `NEXA.Presentation/Gestures/<Feature>`.
 3. **Central Gesture Coordination (`GestureCoordinator`):** Controllers only contain their own logic. The coordinator decides which gesture may run, based on a fixed order and four priorities: one hand, pointer, two hands and exclusive. It calls `Suspend()` on blocked gestures, which discards everything in progress. Cooldowns keep running. It also checks the emergency stop before every gesture.
 4. **Controllable Time:** Gestures measure time with `TimeProvider`. Tests can therefore simulate several seconds in a fraction of a second, without waiting.
@@ -153,7 +153,7 @@ NEXA/
 
 | Component | Selected Technology | Technical Justification |
 | :--- | :--- | :--- |
-| **Runtime & Language** | **C# 14 / .NET 10** | Modern language features, `Span<T>` for memory access without copies, and the built-in `TimeProvider`. |
+| **Runtime & Language** | **C# 15 / .NET 11** | Union types and closed class hierarchies, so that the compiler reports missing cases. `Span<T>` for memory access without copies, and the built-in `TimeProvider`. Preview features are not used. |
 | **Computer Vision** | **OpenCvSharp4** | OpenCV bindings for capturing, transforming and displaying images, with direct access to the image data. |
 | **Deep Learning Inference** | **Microsoft.ML.OnnxRuntime (CPU)** | Runs the models locally and needs no GPU. All sessions use the same settings. `EnableGpuAcceleration` requires the separate DirectML package. Without it, NEXA logs a warning and uses the CPU. |
 | **Vision Models** | **MediaPipe Palm + HandPose + BlazeFace + Face Mesh** | Compact models for real-time recognition on standard PCs. |
@@ -163,11 +163,11 @@ NEXA/
 | **Phone Receiver** | **ASP.NET Core Kestrel** | An HTTPS server that needs no admin rights. Browsers only allow websites to use the camera over HTTPS. |
 | **QR Code** | **Net.Codecrete.QrCodeGenerator** | A small library without further dependencies. A test reads the QR code back with OpenCV. |
 | **Dependency Injection** | **Microsoft.Extensions.DependencyInjection** | Connects the ports to the adapters. The registrations are validated at startup. |
-| **Unit Testing** | **xUnit, FakeTimeProvider and fake adapters** | More than 950 tests that need neither a camera nor sound devices. Complete gesture sequences run with realistic hand landmarks and a simulated clock. |
+| **Unit Testing** | **xUnit v3, FakeTimeProvider and fake adapters** | More than 1,000 tests, including those in Chrome. None of them needs a camera or sound devices. Complete gesture sequences run with realistic hand landmarks and a simulated clock. |
 | **Browser Testing** | **PuppeteerSharp and Chrome** | Checks the phone website in a browser without a window and with a simulated camera. PuppeteerSharp uses the installed Chrome, so the tests do not need to download a browser. Without Chrome, these tests are skipped. On GitHub, they would fail. |
 | **Benchmarking** | **BenchmarkDotNet** | Measures the recognition, filters, coordinate mapping and regression. |
-| **Code Analysis** | **.NET analyzers and `.editorconfig`** | The recommended rules of .NET 10 and the style rules apply to all projects. Four rules do not apply to tests or benchmarks, and one name is an exception. The reasons are in the code. |
-| **Continuous Integration** | **GitHub Actions** | Builds without warnings, including those from the code analysis, and checks the formatting. All tests run on Windows, and the logic tests also run on Linux. |
+| **Code Analysis** | **.NET analyzers and `.editorconfig`** | The recommended rules of .NET 11 and the style rules apply to all projects. Four rules do not apply to tests or benchmarks, and one name is an exception. The reasons are in the code. |
+| **Continuous Integration** | **GitHub Actions** | Builds without warnings, including those from the code analysis, and checks the formatting. All tests run on Windows, and the logic tests also run on Linux. A time limit stops tests that hang. |
 
 ---
 
@@ -175,7 +175,8 @@ NEXA/
 
 ### Prerequisites
 - **Operating System:** Windows 10 (Build 19041+) or Windows 11 (64-bit).
-- **SDK and Runtimes:** [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). It includes the .NET 10 and ASP.NET Core 10 runtimes. A newer SDK can also build NEXA, but these two runtimes must be installed as well.
+- **Processor:** An x64 processor with SSE4.2 and POPCNT (x86-64-v2), which .NET 11 requires.
+- **SDK and Runtimes:** [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0). It includes the .NET 11 and ASP.NET Core 11 runtimes. A newer SDK can also build NEXA, but these two runtimes must be installed as well.
 - **Camera:** A USB webcam, a network video stream or a phone in the same network. A GPU is not required.
 
 ### Quick Start
@@ -210,7 +211,7 @@ NEXA/
    dotnet run --project src/NEXA -- --demo
    ```
 
-   The video source is selected at startup. If no frames arrive for 3 seconds, a webcam or a stream is opened again. NEXA ends cleanly when you press `Q` or `ESC` in its window, close the window or the console, or press `Ctrl + C` in the console.
+   The video source is selected at startup. You can only choose one of `--cam`, `--url` and `--phone`. If no frames arrive for 3 seconds, a webcam or a stream is opened again. NEXA ends cleanly when you press `Q` or `ESC` in its window, close the window or the console, or press `Ctrl + C` in the console.
 
 4. **Run Automated Test Suite:**
    ```bash
@@ -262,6 +263,8 @@ While the camera feed window is focused, use the following hotkeys to toggle fea
 
 ## 7. Technical Highlights
 
+- **The Compiler Finds Missing Cases (C# 15):** The video source is a [union type](src/NEXA/Startup/VideoSource.cs), so there can only be one: a webcam, a network stream or a phone. Before, several could be set, and NEXA silently used one of them. The actions with both hands are a [closed class hierarchy](src/NEXA.Domain/Gestures/TwoHand/TwoHandAction.cs), and only actions for windows have a window. Before, maximizing without a window was possible, but did nothing. If a `switch` expression misses a case, the compiler names it, and the CI fails.
+- **Checked Matrix Access:** With an [extension indexer](src/NEXA.Infrastructure/Vision/MatrixExtensions.cs) of C# 15, calculations use `matrix[0, 2]`, although the class belongs to OpenCvSharp. OpenCvSharp checks neither the type of the values nor the position. With an image or a wrong position, it would return meaningless numbers, and writing could even crash the process. The indexer rejects both.
 - **Always the Newest Frame:** If processing takes longer than the camera needs for a frame, unread frames would pile up and add delay. A separate thread therefore reads the camera and skips outdated frames. Three images are swapped instead of copied (triple buffering), so new frames need no new image memory.
 - **Protected Phone Receiver:** The images control the mouse, so nobody else may send any. The receiver checks the access code, the origin of the website and the host name, only accepts images from the first phone, and only listens at one private address. It limits the file size and reads the image size before decoding, because even a small file can need several gigabytes of memory. The tests send allowed and forbidden requests to the real HTTPS server. They also compare its certificate with the fingerprint that NEXA shows. Other tests open the website in Chrome with a simulated camera, for example to restart the camera while an image is being sent. At this point, an earlier version stopped sending images but still said "Connected".
 - **Programs That Hang Do Not Block NEXA:** `SetWindowPos`, `ShowWindow` and `BringWindowToTop` normally wait until the other program responds. A test program called them for a window that hung for 3 seconds, and each call took the full 3 seconds. NEXA uses the asynchronous variants, which returned after at most 0.2 ms. Windows makes the change as soon as the program responds again. Only `SetForegroundWindow` still took about 0.1 s.
@@ -282,7 +285,7 @@ While the camera feed window is focused, use the following hotkeys to toggle fea
 
 ## 8. Performance
 
-All values were measured on an AMD Ryzen 9 9950X3D (16 cores, 32 threads) with Windows 11, .NET 10 and ONNX Runtime 1.29 on the CPU. Other PCs will give different results.
+All values were measured on an AMD Ryzen 9 9950X3D (16 cores, 32 threads) with Windows 11 and ONNX Runtime 1.29 on the CPU. They were measured with .NET 10. NEXA now uses .NET 11, which is [equally fast](#net-10-and-net-11). Other PCs will give different results.
 
 ### Recognition
 A still image with two hands and one face, measured with BenchmarkDotNet. Camera, display and Windows actions are not included:
@@ -342,6 +345,21 @@ This test used the real models and a real window. The camera was simulated, and 
 | 60 FPS | Two hands | 43.0 FPS, 19.8 ms old | **60.0 FPS, 5.4 ms old** |
 
 Each value is the median of three runs. The images are photos, so the hands do not move and NEXA mostly follows them instead of searching. With moving hands, it takes longer: When the current loop still searched in every frame, the same images were 9.9 to 13.5 ms old. With 60 FPS and two hands, the previous loop could not process every frame, mainly because of `WaitKey(1)`. Slower PCs have not been measured.
+
+### .NET 10 and .NET 11
+The values above were measured with .NET 10 on a quiet PC. After the move to .NET 11, both versions were compared with the NEXA defaults, using a separate program that is not part of this repository. Other programs were running on the PC, so even normal benchmark runs of the same version differed by up to 52 %. Both versions therefore processed short parts of the same benchmarks in turns, in random order. Only neighboring measurements were compared, 300 pairs per benchmark:
+
+| Benchmark | Time With .NET 11 Compared to .NET 10 (95 % Confidence Interval) |
+| :--- | ---: |
+| Two hands and one face, in parallel | +0.4 % (+0.1 to +0.9 %) |
+| Two hands and one face, one after another | -0.1 % (-0.5 to +0.4 %) |
+| Hand tracking, calm hands | +0.4 % (-0.3 to +0.9 %) |
+| Hand tracking, fast hands | -0.4 % (-0.9 to +0.1 %) |
+| Drawing a semi-transparent box | -0.1 % (-0.3 to +0.1 %) |
+
+As a check, .NET 10 was also compared with itself (150 pairs). The differences were just as small, from -0.6 to +0.5 %, so both versions are equally fast within this accuracy. This was to be expected, because ONNX Runtime and OpenCV do most of the work in native code.
+
+The recognition also stays the same: For 240 drawn images, all four models return exactly the same 1,534,333 values with both versions. As a check, one factor was changed by the smallest possible step. This changed 701 of 720 hands.
 
 ### Hand Poses
 NEXA uses the same rules for all gestures to decide whether a finger is extended or folded ([`HandShape`](src/NEXA.Domain/Tracking/Hand/HandShape.cs)). Their limits were set with 16,476 hands from the validation data of [HaGRIDv2](https://github.com/hukenovs/hagrid), a public dataset for hand gestures. After that, they were checked once with 16,315 hands of other people from its test data:
