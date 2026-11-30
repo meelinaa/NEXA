@@ -25,7 +25,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="NEXA.Tests" />
-    <InternalsVisibleTo Include="NEXA.Benchmarks" />
   </ItemGroup>
 
   <ItemGroup>

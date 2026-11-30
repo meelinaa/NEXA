@@ -11,9 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="NEXA" />
     <InternalsVisibleTo Include="NEXA.Tests" />
-    <InternalsVisibleTo Include="NEXA.Benchmarks" />
   </ItemGroup>
 
 </Project>

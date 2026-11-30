@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using NEXA.Application.Gestures;
 using NEXA.Domain.Gestures;
@@ -69,6 +70,16 @@ public class ArchitectureTests
     {
         Assert.Equal(["NEXA.Application", "NEXA.Domain"], GetNexaReferences(Infrastructure));
         Assert.Equal(["NEXA.Application", "NEXA.Domain"], GetNexaReferences(Presentation));
+    }
+
+    // Only the presentation and the host change settings or the state of a gesture in the domain. Tests may use more.
+    [Fact]
+    public void InternalMembers_AreOnlyVisibleWhereTheyAreNeeded()
+    {
+        Assert.Equal(["NEXA", "NEXA.Presentation"], GetFriends(Domain));
+        Assert.Empty(GetFriends(Application));
+        Assert.Empty(GetFriends(Infrastructure));
+        Assert.Empty(GetFriends(Presentation));
     }
 
     // Window handles only exist on Windows. The domain uses WindowId instead.
@@ -156,6 +167,18 @@ public class ArchitectureTests
         ConstructorInfo constructor => constructor.GetParameters().Select(parameter => parameter.ParameterType),
         _ => []
     };
+
+    /// <summary>
+    /// Returns the names of all projects of the app that can use the internal members of the assembly.
+    /// </summary>
+    private static string[] GetFriends(Assembly assembly)
+    {
+        return assembly.GetCustomAttributes<InternalsVisibleToAttribute>()
+            .Select(attribute => attribute.AssemblyName)
+            .Where(name => !name.EndsWith("Tests", StringComparison.Ordinal) && name != "NEXA.Benchmarks")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+    }
 
     private static string[] GetNexaReferences(Assembly assembly)
     {
