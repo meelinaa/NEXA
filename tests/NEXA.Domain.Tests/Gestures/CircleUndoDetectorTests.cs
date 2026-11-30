@@ -28,6 +28,7 @@ public class CircleUndoDetectorTests
         Assert.Equal(CircleUndoAction.None, Update(HandPose.Peace, 0));
 
         Assert.Equal(expected, Update(HandPose.Peace, rotation));
+        Assert.Equal(expected, _detector.State.LastAction);
     }
 
     // If the hand points to the left, its angle jumps from 180 to -180 degrees. Without a correction, a small turn to

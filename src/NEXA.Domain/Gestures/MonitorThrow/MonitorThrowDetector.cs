@@ -114,7 +114,7 @@ public class MonitorThrowDetector
                     ? MonitorThrowDirection.Right
                     : MonitorThrowDirection.Left;
 
-                State.LastDirection = dir == MonitorThrowDirection.Right ? "RIGHT" : "LEFT";
+                State.LastDirection = dir;
                 State.SinceLastThrow.Restart();
                 State.LastSwipeCenter = palmCenter;
                 State.History.Clear();

@@ -30,8 +30,10 @@ public class MonitorThrowDetectorTests
     {
         Assert.Null(Update(HandPose.EdgeOn, 500));
         Assert.Null(Update(HandPose.EdgeOn, 500 + movement));
+        Assert.Null(_detector.State.LastDirection);
 
         Assert.Equal(expected, Update(HandPose.EdgeOn, 500 + 2 * movement)?.Direction);
+        Assert.Equal(expected, _detector.State.LastDirection);
     }
 
     // Within 250 ms, there are 9 frames with 8 movements of the given length.

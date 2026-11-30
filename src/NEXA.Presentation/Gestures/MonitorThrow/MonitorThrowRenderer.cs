@@ -43,7 +43,7 @@ public static class MonitorThrowRenderer
             int cx = (int)state.LastSwipeCenter.X;
             int cy = (int)state.LastSwipeCenter.Y;
 
-            bool isRight = state.LastDirection == "RIGHT";
+            bool isRight = state.LastDirection == MonitorThrowDirection.Right;
             int spread = (int)(progress * 70);
             Scalar arrowColor = new(0, 255, 255); // Vibrant Yellow/Cyan
 

@@ -60,13 +60,15 @@ public static class CircleUndoRenderer
             int animRadius = (int)(20 + progress * 55);
             Point center = new((int)state.LastActionCenter.X, (int)state.LastActionCenter.Y);
 
-            Scalar actionColor = state.LastAction == "UNDO"
+            bool wasUndo = state.LastAction == CircleUndoAction.Undo;
+
+            Scalar actionColor = wasUndo
                 ? new Scalar(0, 220, 255) // Cyan
                 : new Scalar(255, 160, 0); // Amber
 
             Cv2.Circle(frame, center, animRadius, actionColor, 3, LineTypes.AntiAlias);
 
-            string actionLabel = state.LastAction == "UNDO" ? "* UNDO (Ctrl+Z) *" : "* REDO (Ctrl+Y) *";
+            string actionLabel = wasUndo ? "* UNDO (Ctrl+Z) *" : "* REDO (Ctrl+Y) *";
             OverlayText.Draw(frame, actionLabel, new Point(center.X - 70, center.Y - animRadius - 8),
                 0.54, actionColor, 2);
         }

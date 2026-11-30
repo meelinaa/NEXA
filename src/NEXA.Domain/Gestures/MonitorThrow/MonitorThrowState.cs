@@ -49,9 +49,9 @@ public class MonitorThrowState(TimeProvider time)
     public Queue<(double X, double Y, TimeSpan Time)> History { get; } = new();
 
     /// <summary>
-    /// Direction string ("LEFT" or "RIGHT") of the most recently executed monitor throw.
+    /// The direction of the most recent throw, or <c>null</c> if there was none.
     /// </summary>
-    public string LastDirection { get; internal set; } = string.Empty;
+    public MonitorThrowDirection? LastDirection { get; internal set; }
 
     /// <summary>
     /// Gets a value indicating whether the last throw has moved the window. With only one monitor, for example, it

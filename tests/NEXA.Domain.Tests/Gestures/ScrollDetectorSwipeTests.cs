@@ -27,10 +27,12 @@ public class ScrollDetectorSwipeTests
     }
 
     [Theory]
-    [InlineData(-20, "DOWN", -1)] // Moving the hand up scrolls down
-    [InlineData(20, "UP", 1)]
-    public void AFastSwipe_Scrolls(float pixelsPerFrame, string direction, int sign)
+    [InlineData(-20, ScrollDirection.Down, -1)]
+    [InlineData(20, ScrollDirection.Up, 1)]
+    public void AFastSwipe_Scrolls(float pixelsPerFrame, ScrollDirection direction, int sign)
     {
+        Assert.Null(_detector.LastSwipeDirection);
+
         Move(pixelsPerFrame, frames: 4);
 
         Assert.Equal(direction, _detector.LastSwipeDirection);
@@ -190,7 +192,7 @@ public class ScrollDetectorSwipeTests
 
         Move(-20, frames: 12);
 
-        Assert.Equal("DOWN", _detector.LastSwipeDirection);
+        Assert.Equal(ScrollDirection.Down, _detector.LastSwipeDirection);
         Assert.Equal(-_detector.LastInitialVelocity, _detector.State.MomentumVelocity);
     }
 

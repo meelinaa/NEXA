@@ -61,9 +61,9 @@ public class CircleUndoState(TimeProvider time)
     public bool IsActive => IsTracking || InCooldown;
 
     /// <summary>
-    /// Action label ("UNDO" or "REDO") of the most recently dispatched action.
+    /// The most recent action.
     /// </summary>
-    public string LastAction { get; internal set; } = string.Empty;
+    public CircleUndoAction LastAction { get; internal set; }
 
     /// <summary>
     /// 2D coordinate where the action was executed.

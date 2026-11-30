@@ -28,7 +28,7 @@ public static class ScrollFeedbackRenderer
             int x = (int)detector.LastSwipePoint.X;
             int y = (int)detector.LastSwipePoint.Y;
 
-            bool isUp = detector.LastSwipeDirection == "UP";
+            bool isUp = detector.LastSwipeDirection == ScrollDirection.Up;
             Scalar color = detector.LastInitialVelocity >= 100
                 ? new Scalar(0, 100, 255)  // High velocity: Orange/Red
                 : new Scalar(0, 240, 255); // Normal velocity: Cyan/Yellow

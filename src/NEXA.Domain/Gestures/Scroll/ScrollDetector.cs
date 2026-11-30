@@ -77,9 +77,9 @@ public class ScrollDetector
     private const int InvalidGestureTolerance = 3;
 
     /// <summary>
-    /// Direction string ("UP" or "DOWN") of the most recently triggered swipe.
+    /// The direction of the most recent swipe, or <c>null</c> if there was none.
     /// </summary>
-    public string LastSwipeDirection { get; private set; } = "";
+    public ScrollDirection? LastSwipeDirection { get; private set; }
 
     /// <summary>
     /// 2D image coordinates of the palm center when the swipe was initiated.
@@ -288,7 +288,7 @@ public class ScrollDetector
                 State.MomentumVelocity = newVelocity;
             }
 
-            LastSwipeDirection = isMovingUp ? "DOWN" : "UP";
+            LastSwipeDirection = isMovingUp ? ScrollDirection.Down : ScrollDirection.Up;
             LastSwipePoint = palmCenter;
             State.SinceLastSwipe.Restart();
             State.SinceMomentumUpdate.Restart();

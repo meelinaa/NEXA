@@ -113,7 +113,7 @@ public class CircleUndoDetector
         // 5. Check Thresholds: Tilt Left (<= -42°) -> UNDO | Tilt Right (>= +42°) -> REDO
         if (delta <= -TriggerAngleThresholdDeg)
         {
-            State.LastAction = "UNDO";
+            State.LastAction = CircleUndoAction.Undo;
             State.LastActionCenter = tipCenter;
             State.SinceLastAction.Restart();
             State.Reset();
@@ -121,7 +121,7 @@ public class CircleUndoDetector
         }
         else if (delta >= TriggerAngleThresholdDeg)
         {
-            State.LastAction = "REDO";
+            State.LastAction = CircleUndoAction.Redo;
             State.LastActionCenter = tipCenter;
             State.SinceLastAction.Restart();
             State.Reset();
