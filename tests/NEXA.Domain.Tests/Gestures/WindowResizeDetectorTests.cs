@@ -11,6 +11,22 @@ namespace NEXA.Domain.Tests.Gestures;
 /// </summary>
 public class WindowResizeDetectorTests
 {
+    // The smallest size is larger than this monitor. This used to cause an error.
+    [Fact]
+    public void OnAVerySmallMonitor_TheWindowFillsIt()
+    {
+        WindowResizeDetector detector = new();
+        TrackedHand hand = HandPoses.Create(HandPose.L);
+
+        for (int i = 0; i < 60; i++)
+        {
+            detector.Update(hand, 800, 600, 200, 100);
+        }
+
+        Assert.Equal(200, detector.State.CurrentWidth, 5.0);
+        Assert.Equal(100, detector.State.CurrentHeight, 5.0);
+    }
+
     // [R]IGHT-BICEP: Verifies that widening the thumb-index aperture continuously magnifies window dimensions above baseline.
     [Fact]
     public void Update_WithWiderFingerAperture_ScalesWindowDimensionsUp()

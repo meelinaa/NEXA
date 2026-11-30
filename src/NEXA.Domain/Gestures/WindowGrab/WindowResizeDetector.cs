@@ -103,8 +103,8 @@ public class WindowResizeDetector
         double rawTargetHeight = State.BaseHeight * targetScale;
 
         // Clamp to sensible physical window bounds (min 320x240, max monitor dimensions)
-        double clampedWidth = Math.Clamp(rawTargetWidth, 320.0, screenWidth);
-        double clampedHeight = Math.Clamp(rawTargetHeight, 240.0, screenHeight);
+        double clampedWidth = Math.Clamp(rawTargetWidth, Math.Min(320.0, screenWidth), screenWidth);
+        double clampedHeight = Math.Clamp(rawTargetHeight, Math.Min(240.0, screenHeight), screenHeight);
 
         // Adaptive exponential smoothing for jitter-free window boundary scaling
         double diffW = clampedWidth - State.SmoothedWidth;

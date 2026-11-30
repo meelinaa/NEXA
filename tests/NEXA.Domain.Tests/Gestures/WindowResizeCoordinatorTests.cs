@@ -99,7 +99,6 @@ public class WindowResizeCoordinatorTests
         Rectangle[] monitors = [new(0, 0, 1920, 1080), new(-1000, 0, 1000, 600)];
         WindowResizeCoordinator coordinator = new(new ScreenLayout(() => monitors, useAllMonitors: true));
         TrackedHand hand = HandPoses.Create(HandPose.L);
-        _state.CurrentTargetX = x;
         coordinator.Update(_state, hand, x, 0);
 
         hand.SmoothedLandmarks2D[4] = new Vector2(-5000, 0);
@@ -110,5 +109,21 @@ public class WindowResizeCoordinatorTests
 
         Assert.InRange(_state.WindowSize.Width, maxWidth - 5, maxWidth);
         Assert.InRange(_state.WindowSize.Height, maxHeight - 5, maxHeight);
+    }
+
+    // The window used to shrink to the size of the other monitor, even if the second hand did not move.
+    [Fact]
+    public void ACornerOnASmallerMonitor_DoesNotLimitTheSize()
+    {
+        Rectangle[] monitors = [new(0, 0, 1920, 1080), new(-500, 0, 500, 400)];
+        WindowResizeCoordinator coordinator = new(new ScreenLayout(() => monitors, useAllMonitors: true));
+        (_state.CurrentTargetX, _state.CurrentTargetY) = (-100, 100);
+
+        for (int i = 0; i < 60; i++)
+        {
+            coordinator.Update(_state, HandPoses.Create(HandPose.L), -100, 100);
+        }
+
+        Assert.Equal(new Size(800, 600), _state.WindowSize);
     }
 }

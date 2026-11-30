@@ -78,17 +78,25 @@ public class WindowDockingTests
         Assert.False(_state.IsSnapped);
     }
 
-    // A wide window can also reach the edge when the hand is further away.
+    // The window can also reach the edge when the hand is further away. Only the hand used to count for undocking,
+    // so the window undocked again after a moment, even if the hand did not move.
     [Theory]
-    [InlineData(100, 500, WindowSnapType.LeftHalf)]
-    [InlineData(1900, 500, WindowSnapType.RightHalf)]
-    [InlineData(1000, 50, WindowSnapType.TopHalf)]
-    [InlineData(1000, 950, WindowSnapType.BottomHalf)]
-    public void TheCenterOfTheWindow_AlsoDocks(int centerX, int centerY, WindowSnapType expected)
+    [InlineData(100, 500, WindowSnapType.LeftHalf, 321, 500)]
+    [InlineData(1900, 500, WindowSnapType.RightHalf, 1679, 500)]
+    [InlineData(1000, 50, WindowSnapType.TopHalf, 1000, 161)]
+    [InlineData(1000, 950, WindowSnapType.BottomHalf, 1000, 839)]
+    public void TheCenterOfTheWindow_AlsoDocksAndUndocks(int x, int y, WindowSnapType expected, int awayX, int awayY)
     {
-        _engine.Update(_state, new Point(1000, 500), new Rectangle(centerX - 300, centerY - 200, 600, 400));
-
+        MoveCenter(x, y);
         Assert.Equal(expected, _state.ActiveSnap);
+
+        _time.Advance(WindowGrabState.SnapLockDuration);
+        MoveCenter(x, y);
+        MoveCenter(Closer(awayX, x), Closer(awayY, y));
+        Assert.Equal(expected, _state.ActiveSnap);
+
+        MoveCenter(awayX, awayY);
+        Assert.False(_state.IsSnapped);
     }
 
     [Fact]
@@ -119,15 +127,33 @@ public class WindowDockingTests
         Assert.Equal(new Rectangle(areaX, areaY, areaWidth, areaHeight), _state.SnapBounds);
     }
 
-    // Otherwise, a window would dock on its way to the next monitor.
+    // Otherwise, a window would dock on its way to the next monitor. The second monitor is on the left or above.
     [Theory]
-    [InlineData(-1)]
-    [InlineData(0)]
-    public void WhereTwoMonitorsTouch_NothingIsDocked(int x)
+    [InlineData(-1, 500, -Width, 0)]
+    [InlineData(0, 500, -Width, 0)]
+    [InlineData(1000, -1, 0, -Height)]
+    [InlineData(1000, 0, 0, -Height)]
+    public void WhereTwoMonitorsTouch_NothingIsDocked(int x, int y, int otherX, int otherY)
     {
-        MoveBetweenTwoMonitors(new Point(x, 500));
+        MoveBetweenTwoMonitors(new Point(x, y), new Rectangle(otherX, otherY, Width, Height));
 
         Assert.False(_state.IsSnapped);
+    }
+
+    // If the monitors have different sizes, the hand can be next to them. The window used to dock and undock again
+    // and again there.
+    [Fact]
+    public void BelowASmallerMonitor_TheWindowStaysDocked()
+    {
+        Rectangle smaller = new(-Width, 0, Width, 500);
+        Point hand = new(-1000, 800);
+        MoveBetweenTwoMonitors(hand, smaller);
+        _time.Advance(WindowGrabState.SnapLockDuration);
+
+        Assert.Null(MoveBetweenTwoMonitors(hand, smaller));
+
+        Assert.Equal(WindowSnapType.BottomHalf, _state.ActiveSnap);
+        Assert.Equal(new Rectangle(-Width, 250, Width, 250), _state.SnapBounds);
     }
 
     [Fact]
@@ -143,17 +169,25 @@ public class WindowDockingTests
         Assert.False(_state.IsSnapped);
     }
 
-    private Point? MoveBetweenTwoMonitors(Point hand)
+    private Point? MoveBetweenTwoMonitors(Point hand, Rectangle? second = null)
     {
-        Rectangle[] monitors = [new(0, 0, Width, Height), new(-Width, 0, Width, Height)];
+        Rectangle[] monitors = [new(0, 0, Width, Height), second ?? new(-Width, 0, Width, Height)];
         WindowSnapEngine engine = new(new ScreenLayout(() => monitors, useAllMonitors: true));
 
-        return engine.Update(_state, hand, new Rectangle(hand.X - 300, 300, 600, 400));
+        return engine.Update(_state, hand, new Rectangle(hand.X - 300, hand.Y - 25, 600, 400));
     }
 
     private static int Closer(int away, int hand)
     {
         return away - Math.Sign(away - hand);
+    }
+
+    /// <summary>
+    /// Moves the center of the window, while the hand stays in the middle of the screen.
+    /// </summary>
+    private void MoveCenter(int x, int y)
+    {
+        _engine.Update(_state, new Point(1000, 500), new Rectangle(x - 300, y - 200, 600, 400));
     }
 
     /// <summary>

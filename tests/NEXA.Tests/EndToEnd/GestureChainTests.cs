@@ -527,6 +527,32 @@ public sealed class GestureChainTests : IDisposable
         Assert.Equal(new Rectangle(0, 0, 960, 1080), _simulator.Input.Windows[Window].Area);
     }
 
+    // Most of these windows reach the edge with their center, before the hand does. They used to undock again after
+    // 10 frames, even if the hand did not move.
+    [Theory]
+    [InlineData(640, 0, 4, WindowSnapType.BottomHalf)]
+    [InlineData(640, 0, -4, WindowSnapType.TopHalf)]
+    [InlineData(1000, -4, 0, WindowSnapType.LeftHalf)]
+    [InlineData(280, 4, 0, WindowSnapType.RightHalf)]
+    public void ADockedWindow_StaysDockedWhileTheHandIsStill(float x, float moveX, float moveY, WindowSnapType expected)
+    {
+        WindowGrabState state = _simulator.Controllers.WindowGrab.State;
+        float y = 360;
+        GrabWindow(x);
+        for (int i = 0; i < 180 && !state.IsSnapped; i++)
+        {
+            x += moveX;
+            y += moveY;
+            _simulator.ShowFrame(HandPoses.Create(HandPose.Fist, x, y));
+        }
+
+        for (int i = 0; i < 60; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.Fist, x, y));
+            Assert.Equal(expected, state.ActiveSnap);
+        }
+    }
+
     // The window used to move with every frame while its size was being changed.
     [Fact]
     public void SecondHandWithoutMovement_DoesNotMoveTheWindow()
@@ -758,10 +784,10 @@ public sealed class GestureChainTests : IDisposable
         _simulator.Controllers.TwoHand.Detector.NotifyFistReleased();
     }
 
-    private void GrabWindow()
+    private void GrabWindow(float x = 640)
     {
         _simulator.Input.WindowAtEveryPosition = Window;
-        _simulator.ShowFor(2.2, HandPoses.Create(HandPose.Fist));
+        _simulator.ShowFor(2.2, HandPoses.Create(HandPose.Fist, x));
         Assert.True(_simulator.Controllers.WindowGrab.State.IsGrabbed);
         Assert.Equal("WindowGrab", _simulator.ActiveGesture);
     }

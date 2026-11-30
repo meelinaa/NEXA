@@ -57,7 +57,10 @@ public class WindowResizeCoordinator
         }
         else
         {
-            UpdateSize(grabState, secondaryHand);
+            // Only a corner of the window may be on another monitor
+            Size initialSize = grabState.InitialWindowBounds.Size;
+            Point center = new(targetX + initialSize.Width / 2, targetY + initialSize.Height / 2);
+            UpdateSize(grabState, secondaryHand, _screens.GetMonitorAt(center));
         }
 
         // The window grows and shrinks around its center. The starting point of the drag must not change here.
@@ -82,9 +85,8 @@ public class WindowResizeCoordinator
         Detector.Reset();
     }
 
-    private void UpdateSize(WindowGrabState grabState, TrackedHand secondaryHand)
+    private void UpdateSize(WindowGrabState grabState, TrackedHand secondaryHand, Rectangle monitor)
     {
-        Rectangle monitor = _screens.GetMonitorAt(new Point(grabState.CurrentTargetX, grabState.CurrentTargetY));
         (bool shouldResize, int newWidth, int newHeight) = Detector.Update(
             secondaryHand,
             grabState.WindowSize.Width,

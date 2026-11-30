@@ -18,7 +18,7 @@ public class WindowSnapEngine(ScreenLayout screens)
     public const double SnapEdgeRatio = 0.05;
 
     /// <summary>
-    /// To undock a window, the hand has to move this far away from the edge, as a share of the monitor size (16.0%).
+    /// To undock a window, both have to be further away from the edge than this, as a share of the monitor size (16.0%).
     /// </summary>
     public const double UnsnapRatio = 0.16;
 
@@ -31,25 +31,31 @@ public class WindowSnapEngine(ScreenLayout screens)
     /// <returns>The new position of the window if it was undocked; otherwise, <c>null</c>.</returns>
     public Point? Update(WindowGrabState state, Point hand, Rectangle window)
     {
+        // For each edge, the hand or the center of the window counts, whichever is closer. This must be the same for
+        // docking and undocking. Otherwise, a window would undock again even if the hand does not move.
+        Point center = new(window.X + window.Width / 2, window.Y + window.Height / 2);
+        Rectangle reach = Rectangle.FromLTRB(
+            Math.Min(hand.X, center.X), Math.Min(hand.Y, center.Y), Math.Max(hand.X, center.X), Math.Max(hand.Y, center.Y));
+
+        Rectangle monitor = screens.GetMonitorAt(hand);
         if (!state.IsSnapped)
         {
-            Dock(state, hand, window);
+            Dock(state, hand, reach, monitor);
             return null;
         }
 
         // At first, the window stays docked
-        if (state.SnapLockTimer.Elapsed < WindowGrabState.SnapLockDuration || !IsAway(state, hand))
+        if (state.SnapLockTimer.Elapsed < WindowGrabState.SnapLockDuration ||
+            (monitor == state.SnapMonitor && !IsAway(state, reach)))
         {
             return null;
         }
 
-        return Undock(state, hand);
+        return Undock(state, hand, monitor);
     }
 
-    private void Dock(WindowGrabState state, Point hand, Rectangle window)
+    private void Dock(WindowGrabState state, Point hand, Rectangle reach, Rectangle monitor)
     {
-        Rectangle monitor = screens.GetMonitorAt(hand);
-        Point center = new(window.X + window.Width / 2, window.Y + window.Height / 2);
         int marginX = (int)Math.Max(50.0, monitor.Width * SnapEdgeRatio);
         int marginY = (int)Math.Max(50.0, monitor.Height * SnapEdgeRatio);
 
@@ -57,10 +63,10 @@ public class WindowSnapEngine(ScreenLayout screens)
         int x = Math.Clamp(hand.X, monitor.Left, monitor.Right - 1);
         int y = Math.Clamp(hand.Y, monitor.Top, monitor.Bottom - 1);
 
-        bool isLeft = Math.Min(hand.X, center.X) <= monitor.Left + marginX && !screens.Contains(new Point(monitor.Left - 1, y));
-        bool isRight = Math.Max(hand.X, center.X) >= monitor.Right - marginX && !screens.Contains(new Point(monitor.Right, y));
-        bool isTop = Math.Min(hand.Y, center.Y) <= monitor.Top + marginY && !screens.Contains(new Point(x, monitor.Top - 1));
-        bool isBottom = Math.Max(hand.Y, center.Y) >= monitor.Bottom - marginY && !screens.Contains(new Point(x, monitor.Bottom));
+        bool isLeft = reach.Left <= monitor.Left + marginX && !screens.Contains(new Point(monitor.Left - 1, y));
+        bool isRight = reach.Right >= monitor.Right - marginX && !screens.Contains(new Point(monitor.Right, y));
+        bool isTop = reach.Top <= monitor.Top + marginY && !screens.Contains(new Point(x, monitor.Top - 1));
+        bool isBottom = reach.Bottom >= monitor.Bottom - marginY && !screens.Contains(new Point(x, monitor.Bottom));
 
         WindowSnapType zone = (isLeft, isRight, isTop, isBottom) switch
         {
@@ -105,18 +111,18 @@ public class WindowSnapEngine(ScreenLayout screens)
         };
     }
 
-    private static bool IsAway(WindowGrabState state, Point hand)
+    private static bool IsAway(WindowGrabState state, Rectangle reach)
     {
         Rectangle monitor = state.SnapMonitor;
         int marginX = (int)Math.Max(120.0, monitor.Width * UnsnapRatio);
         int marginY = (int)Math.Max(120.0, monitor.Height * UnsnapRatio);
 
-        bool isAwayFromLeft = hand.X > monitor.Left + marginX;
-        bool isAwayFromRight = hand.X < monitor.Right - marginX;
-        bool isAwayFromTop = hand.Y > monitor.Top + marginY;
-        bool isAwayFromBottom = hand.Y < monitor.Bottom - marginY;
+        bool isAwayFromLeft = reach.Left > monitor.Left + marginX;
+        bool isAwayFromRight = reach.Right < monitor.Right - marginX;
+        bool isAwayFromTop = reach.Top > monitor.Top + marginY;
+        bool isAwayFromBottom = reach.Bottom < monitor.Bottom - marginY;
 
-        return !monitor.Contains(hand) || state.ActiveSnap switch
+        return state.ActiveSnap switch
         {
             WindowSnapType.LeftHalf => isAwayFromLeft,
             WindowSnapType.RightHalf => isAwayFromRight,
@@ -130,9 +136,8 @@ public class WindowSnapEngine(ScreenLayout screens)
         };
     }
 
-    private Point Undock(WindowGrabState state, Point hand)
+    private static Point Undock(WindowGrabState state, Point hand, Rectangle monitor)
     {
-        Rectangle monitor = screens.GetMonitorAt(hand);
         Size size = state.WindowSize.IsEmpty ? new Size(monitor.Width / 2, monitor.Height / 2) : state.WindowSize;
 
         state.ActiveSnap = WindowSnapType.None;
