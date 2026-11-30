@@ -131,7 +131,8 @@ NEXA/
 ├── tests/
 │   ├── NEXA.Domain.Tests/       # Logic tests that also run on Linux
 │   ├── NEXA.Tests/              # Tests of all other layers, plus EndToEnd/ and Fakes/
-│   └── NEXA.TestSupport/        # Fakes and hand poses for both test projects
+│   ├── NEXA.BrowserTests/       # Tests of the phone website in Chrome
+│   └── NEXA.TestSupport/        # Fakes and hand poses that several projects use
 └── benchmarks/
     └── NEXA.Benchmarks/         # BenchmarkDotNet suite
 ```
@@ -163,6 +164,7 @@ NEXA/
 | **QR Code** | **Net.Codecrete.QrCodeGenerator** | A small library without further dependencies. A test reads the QR code back with OpenCV. |
 | **Dependency Injection** | **Microsoft.Extensions.DependencyInjection** | Connects the ports to the adapters. The registrations are validated at startup. |
 | **Unit Testing** | **xUnit, FakeTimeProvider and fake adapters** | More than 550 tests that need neither a camera nor sound devices. Complete gesture sequences run with realistic hand landmarks and a simulated clock. |
+| **Browser Testing** | **PuppeteerSharp and Chrome** | Checks the phone website in a browser without a window and with a simulated camera. PuppeteerSharp uses the installed Chrome, so the tests do not need to download a browser. Without Chrome, these tests are skipped. On GitHub, they would fail. |
 | **Benchmarking** | **BenchmarkDotNet** | Measures the recognition, filters, coordinate mapping and regression. |
 | **Continuous Integration** | **GitHub Actions** | Builds without warnings, runs all tests on Windows and the logic tests on Linux. |
 
@@ -260,7 +262,7 @@ While the camera feed window is focused, use the following hotkeys to toggle fea
 ## 7. Technical Highlights
 
 - **Always the Newest Frame:** If processing takes longer than the camera needs for a frame, unread frames would pile up and add delay. A separate thread therefore reads the camera and skips outdated frames. Three images are swapped instead of copied (triple buffering), so new frames need no new image memory.
-- **Protected Phone Receiver:** The images control the mouse, so nobody else may send any. The receiver checks the access code, the origin of the website and the host name, only accepts images from the first phone, and only listens at one private address. It limits the file size and reads the image size before decoding, because even a small file can need several gigabytes of memory. The tests send allowed and forbidden requests to the real HTTPS server. They also compare its certificate with the fingerprint that NEXA shows.
+- **Protected Phone Receiver:** The images control the mouse, so nobody else may send any. The receiver checks the access code, the origin of the website and the host name, only accepts images from the first phone, and only listens at one private address. It limits the file size and reads the image size before decoding, because even a small file can need several gigabytes of memory. The tests send allowed and forbidden requests to the real HTTPS server. They also compare its certificate with the fingerprint that NEXA shows. Other tests open the website in Chrome with a simulated camera, for example to restart the camera while an image is being sent. At this point, an earlier version stopped sending images but still said "Connected".
 - **Programs That Hang Do Not Block NEXA:** `SetWindowPos`, `ShowWindow` and `BringWindowToTop` normally wait until the other program responds. A test program called them for a window that hung for 3 seconds, and each call took the full 3 seconds. NEXA uses the asynchronous variants, which returned after at most 0.2 ms. Windows makes the change as soon as the program responds again. Only `SetForegroundWindow` still took about 0.1 s.
 - **Reading Keys Without Waiting:** `WaitKey(1)` from OpenCV took about 15 ms on the test PC, because Windows rounds such a short pause up. NEXA processes the window messages itself instead. Showing an image and reading the keys now takes less than 1 ms.
 - **Speed-Adaptive 1€ Filter:** A standard low-pass filter adds a noticeable delay during fast hand movements. The $1\text{€}$ filter adjusts its cutoff frequency to the current speed. A still hand stays steady, while a fast one is followed with little delay.

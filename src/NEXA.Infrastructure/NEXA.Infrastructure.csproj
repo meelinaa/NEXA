@@ -28,6 +28,7 @@
     <InternalsVisibleTo Include="NEXA.Presentation" />
     <InternalsVisibleTo Include="NEXA" />
     <InternalsVisibleTo Include="NEXA.Tests" />
+    <InternalsVisibleTo Include="NEXA.BrowserTests" />
     <InternalsVisibleTo Include="NEXA.Benchmarks" />
   </ItemGroup>
 
