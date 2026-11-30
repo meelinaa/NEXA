@@ -313,23 +313,54 @@ public sealed class GestureChainTests : IDisposable
                 HandPoses.CreateAtFingertip(pose, right, 300, size, rotation: -25));
         }
 
+        _simulator.ShowFor(
+            2,
+            HandPoses.CreateAtFingertip(pose, 520, 300, size, rotation: 25),
+            HandPoses.CreateAtFingertip(pose, 760, 300, size, rotation: -25));
+
         Assert.Equal(new Rectangle(0, 0, 1920, 1080), _simulator.Input.Windows[Window].Area);
+        Assert.Equal(1, _simulator.Input.MaximizeCount);
     }
 
+    // The palm size is about 108 pixels. Within 300 ms (9 frames), both hands must move down by at least 40 % of it,
+    // and at least 1.3 times as far down as to the side.
     [Theory]
-    [InlineData(HandPose.Open)]
-    [InlineData(HandPose.Fist)]
-    public void MovingBothHandsDown_MinimizesTheWindow(HandPose pose)
+    [InlineData(HandPose.Open, 18, 18, 0, true)]
+    [InlineData(HandPose.Fist, 18, 18, 0, true)]
+    [InlineData(HandPose.Open, 5, 5, 0, true)]
+    [InlineData(HandPose.Open, 4, 4, 0, false)]
+    [InlineData(HandPose.Open, 18, 0, 0, false)]
+    [InlineData(HandPose.Open, 0, 18, 0, false)]
+    [InlineData(HandPose.Open, -18, -18, 0, false)]
+    [InlineData(HandPose.Open, 18, 18, 13, true)]
+    [InlineData(HandPose.Open, 18, 18, 15, false)]
+    public void MovingBothHandsStraightDown_MinimizesTheWindow(
+        HandPose pose, float leftPerFrame, float rightPerFrame, float sidewaysPerFrame, bool isMinimized)
     {
         FocusWindow();
         _simulator.Face = CreateFace(640, 60);
-        for (int i = 0; i < 14; i++)
+        for (int i = 0; i < 18; i++)
         {
-            float y = 300 + 18 * Math.Max(0, i - 5);
-            _simulator.ShowFrame(HandPoses.Create(pose, 560, y), HandPoses.Create(pose, 740, y));
+            int moved = Math.Max(0, i - 5);
+            _simulator.ShowFrame(
+                HandPoses.Create(pose, 500 + sidewaysPerFrame * moved, 300 + leftPerFrame * moved),
+                HandPoses.Create(pose, 680 + sidewaysPerFrame * moved, 300 + rightPerFrame * moved));
         }
 
-        Assert.Equal(-32000, _simulator.Input.Windows[Window].Area.X);
+        Assert.Equal(isMinimized, _simulator.Input.Windows[Window].Area.X == -32000);
+    }
+
+    [Fact]
+    public void MovingOnlyOneVisibleHandDown_DoesNothing()
+    {
+        FocusWindow();
+        _simulator.Face = CreateFace(640, 60);
+        for (int i = 0; i < 18; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.Open, 560, 300 + 18 * Math.Max(0, i - 5)));
+        }
+
+        Assert.Equal(new Rectangle(100, 100, 800, 600), _simulator.Input.Windows[Window].Area);
     }
 
     [Fact]

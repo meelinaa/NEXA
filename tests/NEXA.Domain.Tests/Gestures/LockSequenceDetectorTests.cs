@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.Lock;
 using NEXA.Domain.Tracking.Hand;
@@ -112,6 +114,38 @@ public class LockSequenceDetectorTests
         detector.Update(fists);
 
         Assert.Equal(LockSequenceStep.Idle, detector.State.CurrentStep);
+    }
+
+    // Otherwise, the PC could be locked again right after the user has signed in.
+    [Fact]
+    public void WithinThreeSeconds_ThePcIsOnlyLockedOnce()
+    {
+        FakeTimeProvider time = new();
+        LockSequenceDetector detector = new(time);
+
+        Assert.Equal(1, CountLocks(detector, time, attempts: 4)); // Each attempt takes 0.7 seconds
+
+        time.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(1, CountLocks(detector, time, attempts: 1));
+    }
+
+    private static int CountLocks(LockSequenceDetector detector, FakeTimeProvider time, int attempts)
+    {
+        List<TrackedHand> open = [CreateOpenHand(400), CreateOpenHand(600)];
+        List<TrackedHand> fists = [CreateFistHand(400), CreateFistHand(600)];
+        List<TrackedHand>[] attempt = [open, open, fists, fists, open, open, fists];
+        int locks = 0;
+
+        for (int i = 0; i < attempts; i++)
+        {
+            foreach (List<TrackedHand> hands in attempt.Append(fists))
+            {
+                locks += detector.Update(hands) ? 1 : 0;
+                time.Advance(TimeSpan.FromMilliseconds(87.5));
+            }
+        }
+
+        return locks;
     }
 
     private static TrackedHand CreateOpenHand(float x)

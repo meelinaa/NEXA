@@ -39,6 +39,28 @@ public class WindowGrabDetectorTests
         Assert.Equal(_detector.State.InitialWindowBounds, _detector.State.CurrentBounds);
     }
 
+    // For example, above the desktop or the taskbar. The time then starts over, so a fist that is moved across a
+    // window does not hold it by accident.
+    [Fact]
+    public void WithoutAWindowBelowTheHand_NothingIsHeld()
+    {
+        WindowId window = _inputSink.LastFocusedWindow!.Value;
+        _inputSink.LastFocusedWindow = null;
+        WindowInfo before = _inputSink.Windows[window];
+
+        Update(TimeSpan.FromSeconds(3), HandPose.Fist);
+        Assert.False(_detector.State.IsGrabbed);
+        Assert.Null(_detector.State.TargetWindow);
+        Assert.Equal(before, _inputSink.Windows[window]);
+
+        _inputSink.WindowAtEveryPosition = window;
+        Update(FrameTime, HandPose.Fist);
+        Assert.False(_detector.State.IsGrabbed);
+
+        Update(TimeSpan.FromSeconds(2), HandPose.Fist);
+        Assert.Equal(window, _detector.State.TargetWindow);
+    }
+
     [Fact]
     public void OpeningTheHandTooEarly_StartsOver()
     {

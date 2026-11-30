@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.Scroll;
 using NEXA.TestSupport;
@@ -43,6 +45,52 @@ public class ScrollDetectorSwipeTests
 
         Assert.Equal(0, _detector.State.MomentumVelocity);
         Assert.True(_detector.State.History.Count <= 9, $"{_detector.State.History.Count} values are older than 250 ms.");
+    }
+
+    // The hand moves fast enough, but stops after 0.1 seconds.
+    [Theory]
+    [InlineData(0.24, false)]
+    [InlineData(0.27, true)]
+    public void ASwipeThatIsTooShort_DoesNotScroll(double palmSizes, bool isSwipe)
+    {
+        float pixels = (float)(palmSizes * HandPoses.Create(HandPose.Open).PalmSize);
+
+        Move(0, frames: 1);
+        Move(pixels / 3, frames: 3);
+        bool hasScrolled = _detector.State.MomentumVelocity != 0;
+        Assert.True(Math.Abs(_detector.State.LastVelocity) > SwipeState.MinSpeed);
+        Move(0, frames: 10);
+
+        Assert.Equal((isSwipe, isSwipe), (hasScrolled, _detector.State.MomentumVelocity != 0));
+    }
+
+    // Scrolling continues after a swipe, gets slower and ends by itself.
+    [Theory]
+    [InlineData(-20)]
+    [InlineData(20)]
+    public void TheMomentum_FadesOut(float pixelsPerFrame)
+    {
+        Move(pixelsPerFrame, frames: 4);
+        int sign = Math.Sign(pixelsPerFrame);
+        List<int> deltas = [];
+        double last = Math.Abs(_detector.State.MomentumVelocity);
+
+        for (int i = 0; i < 60 && _detector.State.HasActiveMomentum; i++)
+        {
+            _time.Advance(FrameTime);
+            deltas.Add(_detector.UpdateMomentum()?.WheelDelta ?? 0);
+
+            double current = Math.Abs(_detector.State.MomentumVelocity);
+            Assert.True(current < last);
+            last = current;
+        }
+
+        Assert.False(_detector.State.HasActiveMomentum);
+        Assert.Null(_detector.UpdateMomentum());
+        Assert.Equal(0, _detector.State.MomentumVelocity);
+        Assert.All(deltas, delta => Assert.Equal(0, delta % 120));
+        Assert.True(deltas.Sum() * sign >= 360, $"The swipe scrolled by {deltas.Sum()}.");
+        Assert.True(deltas[..5].Sum() * sign > deltas[5..].Sum() * sign, "Most of the scrolling happens at the beginning.");
     }
 
     [Fact]

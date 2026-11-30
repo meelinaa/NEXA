@@ -32,40 +32,32 @@ using ExitHandler exit = new();
 
 try
 {
-    Console.ForegroundColor = ConsoleColor.Cyan;
-    Console.WriteLine("==========================================================");
-    Console.WriteLine("  N.E.X.A. - Neural Extended Augmented Reality Platform  ");
-    Console.WriteLine("==========================================================");
-    Console.ResetColor();
-
-    // 1. Read the settings and the start options
-    NexaConfiguration configuration = ConfigurationLoader.Load(AppContext.BaseDirectory);
-    CommandLineOptions commandLine = CommandLineOptions.Parse(args);
-
-    // 2. Build the container. The validation reports services that cannot be created right away.
-    ServiceCollection services = new();
-    services.AddNexaServices(configuration, commandLine);
-
-    using ServiceProvider serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
+    return AppRunner.Run(() =>
     {
-        ValidateOnBuild = true,
-        ValidateScopes = true
+        Console.ForegroundColor = ConsoleColor.Cyan;
+        Console.WriteLine("==========================================================");
+        Console.WriteLine("  N.E.X.A. - Neural Extended Augmented Reality Platform  ");
+        Console.WriteLine("==========================================================");
+        Console.ResetColor();
+
+        // 1. Read the settings and the start options
+        NexaConfiguration configuration = ConfigurationLoader.Load(AppContext.BaseDirectory);
+        CommandLineOptions commandLine = CommandLineOptions.Parse(args);
+
+        // 2. Build the container. The validation reports services that cannot be created right away.
+        ServiceCollection services = new();
+        services.AddNexaServices(configuration, commandLine);
+
+        using ServiceProvider serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true
+        });
+
+        // 3. Run the engine until the user exits
+        NexaEngine engine = serviceProvider.GetRequiredService<NexaEngine>();
+        return engine.Run(exit.Token);
     });
-
-    // 3. Run the engine until the user exits
-    NexaEngine engine = serviceProvider.GetRequiredService<NexaEngine>();
-    bool finishedNormally = engine.Run(exit.Token);
-
-    return finishedNormally ? 0 : 1;
-}
-catch (Exception ex)
-{
-    Console.ForegroundColor = ConsoleColor.Red;
-    Console.WriteLine($"[FATAL ERROR] {ex.Message}");
-    Console.ResetColor();
-    Log.Fatal(ex, "NEXA terminated unexpectedly.");
-
-    return 1;
 }
 finally
 {

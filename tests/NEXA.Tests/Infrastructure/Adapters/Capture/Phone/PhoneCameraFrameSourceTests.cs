@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using NEXA.Application.Abstractions;
 using NEXA.Infrastructure.Adapters.Capture.Phone;
+using NEXA.Tests.Fakes;
 using OpenCvSharp;
 using Xunit;
 
@@ -27,12 +28,14 @@ public sealed class PhoneCameraFrameSourceTests : IDisposable
 
     // An earlier version showed an address that only worked on this PC, even though the phone could not reach it.
     [Fact]
-    public void WithoutALocalNetwork_TheSourceCannotBeOpened()
+    public void WithoutALocalNetwork_AnErrorIsShown()
     {
+        using LogEntries log = LogEntries.Collect();
         using PhoneCameraFrameSource source = new(() => null);
 
         Assert.False(source.Open());
         Assert.Null(source.ConnectInfo);
+        Assert.Contains("same network as the phone", Assert.Single(log.Messages));
     }
 
     // This address belongs to no network adapter, so the server cannot start there.

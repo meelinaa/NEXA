@@ -60,13 +60,15 @@ public class CommandLineOptionsTests
     }
 
     [Theory]
-    [InlineData("--cam")]
-    [InlineData("--cam", "abc")]
-    [InlineData("--cam", "-1")]
-    [InlineData("--url")]
-    [InlineData("--url", "--phone")]
-    public void Parse_WithMissingOrInvalidValue_ReportsAnError(params string[] args)
+    [InlineData("The option --cam needs a value.", "--cam")]
+    [InlineData("'abc' is not a valid camera index. Use a number such as 0 or 1.", "--cam", "abc")]
+    [InlineData("'-1' is not a valid camera index. Use a number such as 0 or 1.", "--cam", "-1")]
+    [InlineData("The option --url needs a value.", "--url")]
+    [InlineData("The option --url needs a value.", "--url", "--phone")]
+    public void Parse_WithMissingOrInvalidValue_ExplainsTheError(string expectedMessage, params string[] args)
     {
-        Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(args));
+        ArgumentException error = Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(args));
+
+        Assert.Equal(expectedMessage, error.Message);
     }
 }

@@ -5,7 +5,9 @@ using NEXA.Application.Abstractions;
 using NEXA.Application.Gestures;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Arbitration;
+using NEXA.Tests.Fakes;
 using OpenCvSharp;
+using Serilog.Events;
 using Xunit;
 
 namespace NEXA.Tests.Application.Gestures;
@@ -105,8 +107,9 @@ public sealed class GestureCoordinatorTests : IDisposable
     }
 
     [Fact]
-    public void AnError_DoesNotAffectOtherGestures()
+    public void AnError_IsLoggedAndDoesNotAffectOtherGestures()
     {
+        using LogEntries log = LogEntries.Collect();
         StubGesture broken = new("Broken") { ProcessError = new InvalidOperationException(), IsEngaged = true };
         StubGesture working = new("Working");
         GestureCoordinator coordinator = Create(broken, working);
@@ -117,6 +120,11 @@ public sealed class GestureCoordinatorTests : IDisposable
         Assert.Equal(1, broken.SuspendCount);
         Assert.Null(_arbitrator.ActiveGesture);
         Assert.True(broken.Enabled);
+
+        LogEvent entry = Assert.Single(log.All);
+        Assert.Equal(LogEventLevel.Error, entry.Level);
+        Assert.Same(broken.ProcessError, entry.Exception);
+        Assert.Contains("Broken", entry.RenderMessage());
     }
 
     [Fact]

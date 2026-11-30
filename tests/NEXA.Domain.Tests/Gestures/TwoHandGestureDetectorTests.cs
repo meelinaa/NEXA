@@ -118,17 +118,27 @@ public class TwoHandGestureDetectorTests
         Assert.Equal(TwoHandAction.Maximize, decision?.Action);
     }
 
-    [Fact]
-    public void Maximize_WhenTheFingersMoveApartTooSlowly_DoesNotTrigger()
+    // The fingertips may touch for any length of time, but then they must move apart within 600 ms.
+    [Theory]
+    [InlineData(100, 599, true)]
+    [InlineData(100, 601, false)]
+    [InlineData(100, 799, false)]
+    [InlineData(100, 801, false)]
+    [InlineData(599, 100, true)]
+    [InlineData(601, 100, true)]
+    [InlineData(799, 100, true)]
+    [InlineData(801, 100, true)]
+    public void Maximize_OnlyTheTimeAfterTheTouchIsLimited(int touchTime, int separationTime, bool isTriggered)
     {
         FakeTimeProvider time = new();
         TwoHandGestureDetector detector = CreateReadyDetector(time, out FakeInputSink inputSink);
-        detector.Update(CreatePointingHands(10), inputSink);
-        detector.Update(CreatePointingHands(10), inputSink);
+        Assert.Null(detector.Update(CreatePointingHands(10), inputSink));
+        time.Advance(TimeSpan.FromMilliseconds(touchTime));
+        Assert.Null(detector.Update(CreatePointingHands(10), inputSink));
 
-        time.Advance(TimeSpan.FromMilliseconds(700));
+        time.Advance(TimeSpan.FromMilliseconds(separationTime));
 
-        Assert.Null(detector.Update(CreatePointingHands(200), inputSink));
+        Assert.Equal(isTriggered, detector.Update(CreatePointingHands(200), inputSink) != null);
     }
 
     [Fact]
