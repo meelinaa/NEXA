@@ -6,6 +6,7 @@ using NEXA.Domain.Gestures.Volume;
 using NEXA.Infrastructure.Adapters.Output;
 using NEXA.Infrastructure.Adapters.Output.Native;
 using NEXA.Presentation.Gestures.Volume;
+using NEXA.Tests.Fakes;
 using NEXA.TestSupport;
 using Xunit;
 
@@ -181,6 +182,30 @@ public class Win32AudioSinkTests
 
         Assert.Equal([AudioDeviceType.Speakers], _opened);
         Assert.True(_speakers.IsMuted);
+    }
+
+    // NEXA tries to open a missing device every 2 seconds. Once it has worked, a new error is logged again.
+    [Fact]
+    public void ADeviceThatKeepsFailing_IsOnlyLoggedOnce()
+    {
+        using LogEntries log = LogEntries.Collect();
+        Win32AudioSink sink = CreateSink();
+        _missing.Add(AudioDeviceType.Speakers);
+
+        for (int i = 0; i < 3; i++)
+        {
+            sink.GetMasterVolume();
+            _time.Advance(Win32AudioSink.RetryInterval + TimeSpan.FromMilliseconds(1));
+        }
+
+        Assert.Single(log.All);
+
+        _missing.Clear();
+        sink.GetMasterVolume();
+        _speakers.FailuresLeft = int.MaxValue;
+        sink.GetMasterVolume();
+
+        Assert.Equal(2, log.All.Count);
     }
 
     // It can be read, but not changed. Opening it again for every frame would slow down NEXA.

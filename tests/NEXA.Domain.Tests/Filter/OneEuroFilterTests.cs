@@ -49,16 +49,19 @@ public class OneEuroFilterTests
         Assert.True(GetShareOfAStep(100) > GetShareOfAStep(1) * 1.5);
     }
 
+    // The old speed must be gone, too. Otherwise, the second value would be smoothed less.
     [Fact]
-    public void AfterAReset_TheNextValueIsNotChanged()
+    public void AfterAReset_TheFilterWorksLikeANewOne()
     {
+        OneEuroFilter newFilter = new(freq: 30, minCutoff: 1.2, beta: 0.05);
         _filter.Filter(100, 0);
         _filter.Filter(300, FrameTime);
 
         _filter.Reset();
 
-        Assert.Equal(900, _filter.Filter(900, 2 * FrameTime));
-        Assert.Equal(900, _filter.Filter(900, 3 * FrameTime), 9); // The old speed is gone, too
+        Assert.Equal(900, _filter.Filter(900, 5));
+        Assert.Equal(900, newFilter.Filter(900, 5));
+        Assert.Equal(newFilter.Filter(910, 5 + FrameTime), _filter.Filter(910, 5 + FrameTime));
     }
 
     // Without a check, the filter would divide by zero. The result would be NaN, and it would never recover.

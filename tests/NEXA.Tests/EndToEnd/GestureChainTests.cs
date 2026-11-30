@@ -269,14 +269,16 @@ public sealed class GestureChainTests : IDisposable
         Assert.Equal(start, _simulator.Audio.GetMasterVolume());
     }
 
-    // The test object used to take over when the hand was half closed.
+    // The test object also reacts to a held fist, and then to the L. If it kept the control, the volume would not work.
     [Fact]
     public void TheDemoObject_DoesNotBlockTheVolume()
     {
         using GestureSimulator simulator = new(showDemoObject: true);
         float start = simulator.Audio.GetMasterVolume();
 
-        simulator.ShowFor(0.3, HandPoses.Create(HandPose.HalfClosed));
+        simulator.ShowFor(2.5, HandPoses.Create(HandPose.Fist));
+        Assert.True(simulator.Controllers.VirtualObject!.GrabState.Active);
+
         simulator.ShowFor(0.3, HandPoses.Create(HandPose.L));
         simulator.ShowFor(1, HandPoses.Create(HandPose.L, rotation: 30));
 
@@ -332,6 +334,8 @@ public sealed class GestureChainTests : IDisposable
     [InlineData(HandPose.Open, 4, 4, 0, false)]
     [InlineData(HandPose.Open, 18, 0, 0, false)]
     [InlineData(HandPose.Open, 0, 18, 0, false)]
+    [InlineData(HandPose.Open, 18, 1, 0, false)] // A hand is never completely still
+    [InlineData(HandPose.Open, 1, 18, 0, false)]
     [InlineData(HandPose.Open, -18, -18, 0, false)]
     [InlineData(HandPose.Open, 18, 18, 13, true)]
     [InlineData(HandPose.Open, 18, 18, 15, false)]

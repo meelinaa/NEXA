@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using System.Text.Json;
 using NEXA.Application.Gestures;
 using NEXA.Domain.Gestures;
 using NEXA.Infrastructure.Vision;
@@ -33,6 +34,21 @@ public class ArchitectureTests
     public void TheDomain_OnlyUsesDotNet()
     {
         Assert.Empty(GetReferences(Domain));
+    }
+
+    // The assembly does not show packages and projects that are never used, but .NET lists them for each project.
+    [Fact]
+    public void TheDomain_HasNoPackagesOrOtherProjects()
+    {
+        using JsonDocument file = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "NEXA.Tests.deps.json")));
+        IEnumerable<JsonProperty> projects = file.RootElement.GetProperty("targets").EnumerateObject()
+            .SelectMany(target => target.Value.EnumerateObject());
+
+        JsonProperty domain = Assert.Single(projects, project => project.Name.StartsWith("NEXA.Domain/", StringComparison.Ordinal));
+        JsonProperty application = Assert.Single(projects, project => project.Name.StartsWith("NEXA.Application/", StringComparison.Ordinal));
+
+        Assert.False(domain.Value.TryGetProperty("dependencies", out _));
+        Assert.True(application.Value.TryGetProperty("dependencies", out _)); // Makes sure that this name is correct
     }
 
     [Fact]

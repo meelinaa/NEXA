@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.Lock;
 using NEXA.Domain.Tracking.Hand;
@@ -14,6 +13,8 @@ namespace NEXA.Domain.Tests.Gestures;
 /// </summary>
 public class LockSequenceDetectorTests
 {
+    private static readonly TimeSpan FrameTime = TimeSpan.FromMilliseconds(87.5);
+
     [Fact]
     public void TwoHands_FourStageSequence_OpenFistOpenFist_TriggersLock()
     {
@@ -116,33 +117,35 @@ public class LockSequenceDetectorTests
         Assert.Equal(LockSequenceStep.Idle, detector.State.CurrentStep);
     }
 
-    // Otherwise, the PC could be locked again right after the user has signed in.
-    [Fact]
-    public void WithinThreeSeconds_ThePcIsOnlyLockedOnce()
+    // Otherwise, the PC could be locked again right after the user has signed in. The first frame only counts after
+    // three seconds, and without it, the hands are not open for long enough.
+    [Theory]
+    [InlineData(2.99, 0)]
+    [InlineData(3.01, 1)]
+    public void ThePc_CanOnlyBeLockedAgainAfterThreeSeconds(double seconds, int expectedLocks)
     {
         FakeTimeProvider time = new();
         LockSequenceDetector detector = new(time);
+        Assert.Equal(1, CountLocks(detector, time));
 
-        Assert.Equal(1, CountLocks(detector, time, attempts: 4)); // Each attempt takes 0.7 seconds
+        time.Advance(TimeSpan.FromSeconds(seconds) - FrameTime);
 
-        time.Advance(TimeSpan.FromSeconds(1));
-        Assert.Equal(1, CountLocks(detector, time, attempts: 1));
+        Assert.Equal(expectedLocks, CountLocks(detector, time));
     }
 
-    private static int CountLocks(LockSequenceDetector detector, FakeTimeProvider time, int attempts)
+    /// <summary>
+    /// Shows the gesture once. The PC can only be locked in the last frame.
+    /// </summary>
+    private static int CountLocks(LockSequenceDetector detector, FakeTimeProvider time)
     {
         List<TrackedHand> open = [CreateOpenHand(400), CreateOpenHand(600)];
         List<TrackedHand> fists = [CreateFistHand(400), CreateFistHand(600)];
-        List<TrackedHand>[] attempt = [open, open, fists, fists, open, open, fists];
         int locks = 0;
 
-        for (int i = 0; i < attempts; i++)
+        foreach (List<TrackedHand> hands in new[] { open, open, fists, fists, open, open, fists, fists })
         {
-            foreach (List<TrackedHand> hands in attempt.Append(fists))
-            {
-                locks += detector.Update(hands) ? 1 : 0;
-                time.Advance(TimeSpan.FromMilliseconds(87.5));
-            }
+            time.Advance(FrameTime);
+            locks += detector.Update(hands) ? 1 : 0;
         }
 
         return locks;

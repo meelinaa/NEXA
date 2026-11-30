@@ -26,10 +26,11 @@ public class OnnxModelStressTests
     // Without "using", the garbage collector could free the session options while the native code still used them.
     // This crashed the whole process, so this test does not fail normally. Instead, the test run is aborted.
     //
-    // Three things make the crash happen reliably:
-    // 1. Many loads, because the variable only stops protecting the options once .NET has optimized the method.
-    // 2. Frequent garbage collections, with short breaks. Without breaks, the crash did not occur.
-    // 3. New options on another thread, which overwrite the freed memory.
+    // Four things make the crash happen reliably. Without any of them, this test would not find the bug:
+    // 1. Release mode, as in the CI. In Debug mode, .NET does not optimize the method.
+    // 2. Many loads, because the variable only stops protecting the options once .NET has optimized the method.
+    // 3. Frequent garbage collections, with short breaks. Without breaks, the crash did not occur.
+    // 4. New options on another thread, which overwrite the freed memory.
     [Fact]
     public void LoadingAModelManyTimes_DoesNotCrashTheProcess()
     {

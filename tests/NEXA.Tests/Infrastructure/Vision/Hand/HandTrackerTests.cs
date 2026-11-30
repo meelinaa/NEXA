@@ -172,6 +172,23 @@ public sealed class HandTrackerTests : IDisposable
         Assert.Equal(expected, GetPosition(Assert.Single(_hands)));
     }
 
+    // If the hand is uncertain in its old part of the image, this part no longer fits.
+    [Theory]
+    [InlineData(0.79f, 600)]
+    [InlineData(0.81f, 620)]
+    public void WhileAHandIsStill_OnlyACertainChangeCounts(float confidence, int expected)
+    {
+        HandLandmarkResult hand = FakeHandModels.CreateHand(600);
+        _models.Hands.Add(hand);
+        _models.GetLandmarks = palm => palm.IsFromLandmarks ? FakeHandModels.CreateHand(620, confidence: confidence) : hand;
+        ProcessFrame();
+
+        ProcessFrame();
+
+        Assert.Equal(1, _models.SearchCount);
+        Assert.Equal(expected, GetPosition(Assert.Single(_hands)));
+    }
+
     [Fact]
     public void AMovementAfterASearch_IsSearchedAgain()
     {
@@ -399,6 +416,7 @@ public sealed class HandTrackerTests : IDisposable
     [Theory]
     [InlineData(630, 0.9f)] // Something else looks like the hand, but it has moved too far
     [InlineData(605, 0.79f)] // It is at the same place, but uncertain
+    [InlineData(540, 0.9f)] // It is on the other side. From there, the hand would be too far away.
     public void ASimilarObjectAtTheOldPosition_DoesNotCountIfTheSearchFindsTheHand(float x, float confidence)
     {
         MoveHandTo(FakeHandModels.CreateHand(600));
