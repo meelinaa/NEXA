@@ -17,8 +17,10 @@ namespace NEXA.Tests.Infrastructure.Vision.Hand;
 [Collection(NonParallelTests.Name)]
 public class HandLandmarkEstimatorMemoryTests
 {
+    private const int MaxAttempts = 5;
+
     // A part of an image keeps the memory of the whole image. If it is not released, only the garbage collector frees
-    // this memory. It rarely runs, so NEXA used up to 3 GB in a test. Here, it does not run at all.
+    // this memory. It rarely runs, so NEXA used up to 3 GB in a test. It would hide the problem, so it must not run here.
     [Fact]
     public void ChangingImagesAndHandSizes_DoNotNeedMoreAndMoreMemory()
     {
@@ -27,17 +29,55 @@ public class HandLandmarkEstimatorMemoryTests
         PalmDetectionResult large = PalmDetectionResult.FromLandmarks(FakeHandModels.CreateHand(640, 360, size: 120));
         Examine(estimator, small, large, frames: 5);
 
-        Assert.True(GC.TryStartNoGCRegion(50_000_000));
+        long? growth = null;
+        for (int i = 0; i < MaxAttempts && growth == null; i++)
+        {
+            growth = MeasureGrowth(() => Examine(estimator, small, large, frames: 100));
+        }
+
+        Assert.True(growth.HasValue, "The garbage collector ran in every attempt.");
+        Assert.InRange(growth.Value, long.MinValue, 100_000_000);
+    }
+
+    /// <summary>
+    /// Measures how much memory an action needs.
+    /// </summary>
+    /// <returns>The additional memory in bytes, or <c>null</c> if the garbage collector could not be kept from running.</returns>
+    private static long? MeasureGrowth(Action action)
+    {
+        if (!GC.TryStartNoGCRegion(50_000_000))
+        {
+            return null;
+        }
+
+        long growth;
+        bool isValid;
         try
         {
             long before = GetMemory();
-            Examine(estimator, small, large, frames: 100);
-
-            Assert.InRange(GetMemory() - before, long.MinValue, 100_000_000);
+            action();
+            growth = GetMemory() - before;
         }
         finally
         {
+            isValid = TryEndNoGCRegion();
+        }
+
+        return isValid ? growth : null;
+    }
+
+    // .NET leaves this mode as soon as the garbage collector runs, and ending it then fails. This happened in a
+    // complete test run while the PC had little free memory.
+    private static bool TryEndNoGCRegion()
+    {
+        try
+        {
             GC.EndNoGCRegion();
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
         }
     }
 
