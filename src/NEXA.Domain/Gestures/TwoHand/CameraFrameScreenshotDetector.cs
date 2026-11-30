@@ -70,7 +70,6 @@ public static class CameraFrameScreenshotDetector
         state.LastCapturedFrameRect = frame;
         state.SinceLastScreenshot.Restart(); // 2.0s cooldown
         state.IsCameraFrameActive = false;
-        state.LastAction = "SCREENSHOT";
         state.SinceLastFeedback.Restart();
         state.LastFeedbackCenter = new Vector2(frame.X + frame.Width / 2f, frame.Y + frame.Height / 2f);
         ResetHold(state);

@@ -57,7 +57,6 @@ public static class TwoHandMinimizeDetector
                 if (isBothDownward && isPrimarilyVertical && isSideBySide)
                 {
                     state.SinceLastTrigger.Restart();
-                    state.LastAction = "MINIMIZE";
                     state.SinceLastFeedback.Restart();
                     state.LastFeedbackCenter = (palm1 + palm2) / 2f;
 

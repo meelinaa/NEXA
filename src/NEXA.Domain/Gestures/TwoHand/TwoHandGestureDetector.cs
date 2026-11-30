@@ -45,8 +45,15 @@ public class TwoHandGestureDetector
     /// </summary>
     /// <param name="hands">The list of active tracked hands.</param>
     /// <param name="inputSink">The output adapter holding the focused window.</param>
-    /// <returns>A <see cref="TwoHandGestureDecision"/> if an action was triggered; otherwise, <c>null</c>.</returns>
-    public TwoHandGestureDecision? Update(List<TrackedHand>? hands, IInputSink inputSink)
+    /// <returns>The triggered action, or <c>null</c> if there was none.</returns>
+    public TwoHandAction? Update(List<TrackedHand>? hands, IInputSink inputSink)
+    {
+        TwoHandAction? action = Detect(hands, inputSink);
+        State.LastAction = action ?? State.LastAction;
+        return action;
+    }
+
+    private TwoHandAction? Detect(List<TrackedHand>? hands, IInputSink inputSink)
     {
         if (!Enabled || hands == null || hands.Count != 2)
         {
@@ -64,7 +71,7 @@ public class TwoHandGestureDetector
         {
             ResetTouchState();
             State.DownwardHistory.Clear();
-            return new TwoHandGestureDecision(TwoHandAction.PlayPause);
+            return new PlayPauseAction();
         }
 
         // 2. Gesture: Camera-Frame Screenshot (Dual "L" Hands + 2.0s Hold)
@@ -72,7 +79,7 @@ public class TwoHandGestureDetector
         {
             ResetTouchState();
             State.DownwardHistory.Clear();
-            return new TwoHandGestureDecision(TwoHandAction.Screenshot);
+            return new ScreenshotAction();
         }
 
         // Gating for window actions (Maximize / Minimize)
@@ -92,14 +99,14 @@ public class TwoHandGestureDetector
         if (TwoHandMaximizeDetector.Update(hand1, hand2, State, avgPalmSize))
         {
             State.DownwardHistory.Clear();
-            return new TwoHandGestureDecision(TwoHandAction.Maximize, window);
+            return new MaximizeAction(window);
         }
 
         // 4. Gesture: Minimize (Dual Synchronous Fast Downward Swipe)
         if (TwoHandMinimizeDetector.Update(hand1, hand2, State, avgPalmSize))
         {
             ResetTouchState();
-            return new TwoHandGestureDecision(TwoHandAction.Minimize, window);
+            return new MinimizeAction(window);
         }
 
         return null;

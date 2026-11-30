@@ -71,7 +71,6 @@ public static class TwoHandMaximizeDetector
         }
 
         state.SinceLastTrigger.Restart();
-        state.LastAction = "MAXIMIZE";
         state.SinceLastFeedback.Restart();
         state.LastFeedbackCenter = (index1 + index2) / 2f;
 

@@ -78,10 +78,10 @@ public class TwoHandGestureController : IHudStatusProvider, IGestureController
     /// <param name="hands">The list of active tracked hands.</param>
     public void Update(List<TrackedHand>? hands)
     {
-        TwoHandGestureDecision? decision = Detector.Update(hands, _inputSink);
-        if (decision != null)
+        TwoHandAction? action = Detector.Update(hands, _inputSink);
+        if (action != null)
         {
-            _actionExecutor.Execute(decision, State);
+            _actionExecutor.Execute(action, State);
         }
     }
 
@@ -124,8 +124,8 @@ public class TwoHandGestureController : IHudStatusProvider, IGestureController
             twoHandStatus = GetScreenshotText(State.LastScreenshot);
         else if (State.IsCameraFrameActive)
             twoHandStatus = "Camera frame (hold together for 2s)";
-        else if (State.InCooldown)
-            twoHandStatus = $"Cooldown ({State.LastAction})";
+        else if (State is { InCooldown: true, LastAction: { } lastAction })
+            twoHandStatus = $"Cooldown ({lastAction.Name})";
         else if (State.IsWindowActive)
             twoHandStatus = $"Window ({State.RemainingWindowSeconds:F1}s)";
         else

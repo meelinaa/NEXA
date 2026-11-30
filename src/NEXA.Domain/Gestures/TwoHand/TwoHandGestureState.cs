@@ -205,9 +205,9 @@ public class TwoHandGestureState
     // --- Visual Feedback & Telemetry ---
 
     /// <summary>
-    /// Action label ("MAXIMIZE", "MINIMIZE", "SCREENSHOT", or "PLAY / PAUSE") of the most recently executed gesture.
+    /// The most recent action, or <c>null</c> if there has not been one yet.
     /// </summary>
-    public string LastAction { get; internal set; } = string.Empty;
+    public TwoHandAction? LastAction { get; internal set; }
 
     /// <summary>
     /// Measures the time since the last executed action, for the floating AR animation.

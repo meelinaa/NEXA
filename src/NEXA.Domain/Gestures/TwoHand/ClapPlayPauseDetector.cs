@@ -41,7 +41,6 @@ public static class ClapPlayPauseDetector
                     state.SinceLastPlayPause.Restart();
                     state.ConsecutiveClapFrames = 0;
                     state.LastMediaFeedbackCenter = (palm1 + palm2) / 2f;
-                    state.LastAction = "PLAY / PAUSE";
                     state.SinceLastFeedback.Restart();
                     state.LastFeedbackCenter = state.LastMediaFeedbackCenter;
 

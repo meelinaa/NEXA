@@ -8,7 +8,7 @@ namespace NEXA.Presentation.Gestures.TwoHand;
 /// <summary>
 /// Domain executor executing physical OS window sizing, desktop screenshot captures, and media playback actions triggered by two-hand gestures.
 /// <para>
-/// <b>What it is:</b> Hardware and OS command dispatcher for two-hand gesture decisions.
+/// <b>What it is:</b> Hardware and OS command dispatcher for actions with both hands.
 /// </para>
 /// </summary>
 public class TwoHandActionExecutor
@@ -34,27 +34,21 @@ public class TwoHandActionExecutor
     }
 
     /// <summary>
-    /// Executes the OS action specified in the given gesture decision.
+    /// Executes an action.
     /// </summary>
-    /// <param name="decision">The decision returned by the gesture detector.</param>
-    /// <param name="state">The two-hand gesture state container for storing output file paths.</param>
-    public void Execute(TwoHandGestureDecision decision, TwoHandGestureState state)
+    /// <param name="action">The action returned by the gesture detector.</param>
+    /// <param name="state">The two-hand gesture state container for storing the result of a screenshot.</param>
+    public void Execute(TwoHandAction action, TwoHandGestureState state)
     {
-        if (decision is { Action: TwoHandAction.Maximize, Window: { } windowToMaximize })
+        // The compiler only reports missing actions in a switch expression, not in a switch statement
+        Action execute = action switch
         {
-            _inputSink.MaximizeWindow(windowToMaximize);
-        }
-        else if (decision is { Action: TwoHandAction.Minimize, Window: { } windowToMinimize })
-        {
-            _inputSink.MinimizeWindow(windowToMinimize);
-        }
-        else if (decision.Action == TwoHandAction.Screenshot)
-        {
-            state.LastScreenshot = _screenshotSink.CapturePrimaryScreen(ScreenshotDirectory);
-        }
-        else if (decision.Action == TwoHandAction.PlayPause)
-        {
-            _inputSink.SendMediaPlayPause();
-        }
+            PlayPauseAction => _inputSink.SendMediaPlayPause,
+            ScreenshotAction => () => state.LastScreenshot = _screenshotSink.CapturePrimaryScreen(ScreenshotDirectory),
+            MaximizeAction maximize => () => _inputSink.MaximizeWindow(maximize.Window),
+            MinimizeAction minimize => () => _inputSink.MinimizeWindow(minimize.Window)
+        };
+
+        execute();
     }
 }

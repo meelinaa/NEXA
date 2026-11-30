@@ -15,6 +15,8 @@ namespace NEXA.Domain.Tests.Gestures;
 /// </summary>
 public class TwoHandGestureDetectorTests
 {
+    private static readonly WindowId Window = new(12345);
+
     [Fact]
     public void TwoHand_MaximizeGesture_TriggersSuccessfully()
     {
@@ -43,10 +45,9 @@ public class TwoHandGestureDetectorTests
 
         h1.SmoothedLandmarks2D[8] = new Vector2(500, 300);
         h2.SmoothedLandmarks2D[8] = new Vector2(720, 300);
-        TwoHandGestureDecision? maxDecision = testTwoHand.Update(twoHandsList, inputSink);
+        TwoHandAction? action = testTwoHand.Update(twoHandsList, inputSink);
 
-        Assert.NotNull(maxDecision);
-        Assert.Equal(TwoHandAction.Maximize, maxDecision.Action);
+        Assert.Equal(new MaximizeAction(inputSink.LastFocusedWindow!.Value), action);
         Assert.True(testTwoHand.State.InCooldown, "Cooldown should be active after trigger.");
     }
 
@@ -63,10 +64,9 @@ public class TwoHandGestureDetectorTests
         time.Advance(TimeSpan.FromSeconds(1.9));
         Assert.Null(testScreenDetector.Update(dualLHands, inputSink));
         time.Advance(TimeSpan.FromSeconds(0.2));
-        TwoHandGestureDecision? screenDecision = testScreenDetector.Update(dualLHands, inputSink);
+        TwoHandAction? action = testScreenDetector.Update(dualLHands, inputSink);
 
-        Assert.NotNull(screenDecision);
-        Assert.Equal(TwoHandAction.Screenshot, screenDecision.Action);
+        Assert.Equal(new ScreenshotAction(), action);
         Assert.True(testScreenDetector.State.IsScreenshotBlocked, "Screenshot cooldown should engage.");
     }
 
@@ -79,10 +79,9 @@ public class TwoHandGestureDetectorTests
         List<TrackedHand> dualPalmHands = [HandPoses.Create(HandPose.Open, 500), HandPoses.Create(HandPose.Open, 515)];
 
         testPlayPauseDetector.Update(dualPalmHands, inputSink);
-        TwoHandGestureDecision? playPauseDecision = testPlayPauseDetector.Update(dualPalmHands, inputSink);
+        TwoHandAction? action = testPlayPauseDetector.Update(dualPalmHands, inputSink);
 
-        Assert.NotNull(playPauseDecision);
-        Assert.Equal(TwoHandAction.PlayPause, playPauseDecision.Action);
+        Assert.Equal(new PlayPauseAction(), action);
         Assert.True(testPlayPauseDetector.State.IsMediaPlayPauseInCooldown, "Play/Pause cooldown should engage.");
     }
 
@@ -98,7 +97,22 @@ public class TwoHandGestureDetectorTests
         Assert.Null(detector.Update(CreatePointingHands(22), inputSink));
         Assert.Null(detector.Update(CreatePointingHands(38), inputSink));
         Assert.Null(detector.Update(CreatePointingHands(45), inputSink));
-        Assert.Equal(TwoHandAction.Maximize, detector.Update(CreatePointingHands(58), inputSink)?.Action);
+        Assert.Equal(new MaximizeAction(Window), detector.Update(CreatePointingHands(58), inputSink));
+    }
+
+    // The HUD and the animation show the last action for a moment.
+    [Fact]
+    public void TheLastAction_StaysKnownUntilTheNextOne()
+    {
+        TwoHandGestureDetector detector = CreateReadyDetector(new FakeTimeProvider(), out FakeInputSink inputSink);
+        Assert.Null(detector.State.LastAction);
+
+        detector.Update(CreatePointingHands(10), inputSink);
+        detector.Update(CreatePointingHands(10), inputSink);
+        detector.Update(CreatePointingHands(200), inputSink);
+        Assert.Null(detector.Update([], inputSink));
+
+        Assert.Equal(new MaximizeAction(Window), detector.State.LastAction);
     }
 
     [Fact]
@@ -113,9 +127,7 @@ public class TwoHandGestureDetectorTests
             time.Advance(TimeSpan.FromMilliseconds(33));
         }
 
-        TwoHandGestureDecision? decision = detector.Update(CreatePointingHands(200), inputSink);
-
-        Assert.Equal(TwoHandAction.Maximize, decision?.Action);
+        Assert.Equal(new MaximizeAction(Window), detector.Update(CreatePointingHands(200), inputSink));
     }
 
     // The fingertips may touch for any length of time, but then they must move apart within 600 ms.
@@ -158,7 +170,7 @@ public class TwoHandGestureDetectorTests
 
     private static TwoHandGestureDetector CreateReadyDetector(FakeTimeProvider time, out FakeInputSink inputSink)
     {
-        inputSink = new FakeInputSink { LastFocusedWindow = new WindowId(12345) };
+        inputSink = new FakeInputSink { LastFocusedWindow = Window };
         TwoHandGestureDetector detector = new(time: time);
         detector.NotifyFistReleased();
         return detector;

@@ -137,34 +137,16 @@ public static class TwoHandGestureRenderer
         }
 
         // 5. Trigger Flash & Action Animation Banner
-        if (state.SinceLastFeedback.TryGetProgress(FeedbackDuration, out float progress))
+        if (state.LastAction is { } action && state.SinceLastFeedback.TryGetProgress(FeedbackDuration, out float progress))
         {
             int animRadius = (int)(20 + progress * 50);
             Point center = new((int)state.LastFeedbackCenter.X, (int)state.LastFeedbackCenter.Y);
 
-            Scalar actionColor;
-            if (state.LastAction == "MAXIMIZE")
-            {
-                actionColor = new Scalar(0, 255, 120); // Green
-            }
-            else if (state.LastAction == "SCREENSHOT")
-            {
-                actionColor = new Scalar(255, 255, 255); // White
-            }
-            else if (state.LastAction == "PLAY / PAUSE")
-            {
-                actionColor = new Scalar(0, 220, 255); // Cyan
-            }
-            else
-            {
-                actionColor = new Scalar(0, 100, 255); // Red / Orange
-            }
+            Cv2.Circle(frame, center, animRadius, action.Color, 2, LineTypes.AntiAlias);
 
-            Cv2.Circle(frame, center, animRadius, actionColor, 2, LineTypes.AntiAlias);
-
-            string actionLabel = state.LastAction == "PLAY / PAUSE" ? "> || [PLAY / PAUSE]" : $"* {state.LastAction} *";
+            string actionLabel = action is PlayPauseAction ? $"> || [{action.Name}]" : $"* {action.Name} *";
             OverlayText.Draw(frame, actionLabel, new Point(center.X - 60, center.Y - animRadius - 8),
-                0.60, actionColor, 2);
+                0.60, action.Color, 2);
         }
     }
 }
