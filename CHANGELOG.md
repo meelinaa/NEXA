@@ -10,13 +10,20 @@ There are no releases yet. The list starts after the first prototype (28 August 
 - **Emergency stop:** `Ctrl + Alt + P` stops all gestures in every program.
 - **Error isolation:** An error in one gesture no longer affects the others. Errors in the recognition no longer end NEXA.
 - **Settings check:** NEXA reports invalid values, misspelled settings and invalid start options at startup.
-- **Tests and CI:** More than 400 new tests, including complete gesture sequences with real hand landmarks. GitHub Actions builds without warnings, checks the formatting and runs the tests on Windows and Linux.
+- **Multiple monitors:** With `UseAllMonitors` in `appsettings.json`, the pointer and held windows can use all monitors. Without it, they only use the primary one, as before.
+- **Tests:** More than 800 new tests. They include complete gesture sequences with real hand landmarks, drawn hands that the real models recognize, architecture tests, and the phone website in Chrome.
+- **CI and code analysis:** GitHub Actions builds without warnings, checks the formatting and runs the tests on Windows and Linux. Every build checks the recommended .NET rules and the code style.
 - **Project files:** Shared build settings, central package versions, code style rules and the MIT license.
 
 ### Changed
-- **Structure:** The projects are now in `src`, `tests` and `benchmarks`. Controllers and renderers are in the new `NEXA.Presentation` project.
+- **Structure:** The projects are now in `src`, `tests` and `benchmarks`. Controllers and renderers are in the new `NEXA.Presentation` project. The gesture logic in `NEXA.Domain` only uses .NET, without OpenCV or Windows types.
 - **Gesture coordination:** A central coordinator decides which gesture may act. Before, gestures blocked each other, so scrolling, undo/redo and maximizing never worked in the app.
-- **Speed:** A separate thread reads the camera, and NEXA only processes the newest frame. Hands and face are recognized in parallel with fewer threads per model.
+- **Hand poses:** All gestures use the same rules for extended and folded fingers. Their limits are based on the public dataset HaGRIDv2 and cause far fewer accidental actions, but some real poses are recognized a little less often. If the wrong pose is recognized for up to 0.15 s, the volume, screenshot, undo/redo and microphone gestures continue.
+- **Distance to the camera:** Distances and speeds in the camera image are now relative to the size of the hand or the face.
+- **Hand tracking:** NEXA follows known hands and only searches the whole image when it has to. Calm hands jitter less and are recognized faster. Fast hands take as long as before.
+- **Speed:** A separate thread reads the camera, and NEXA only processes the newest frame. Hands and face are recognized in parallel with fewer threads per model. Semi-transparent overlays only change their own area instead of copying the whole image.
+- **Memory:** NEXA releases the examined parts of the image immediately. Before, they could use several gigabytes for a while.
+- **Language:** All texts are now in English.
 - **Programs that hang:** They no longer block NEXA.
 - **Closing NEXA:** Closing its window or the console now ends NEXA cleanly.
 
@@ -25,7 +32,15 @@ There are no releases yet. The list starts after the first prototype (28 August 
 - If no frames arrive for more than half a second, all gestures start over.
 - A webcam or a stream is opened again after 3 seconds without frames.
 - Screenshots show the whole primary screen at full resolution, and errors are reported. Two peace signs no longer take a screenshot.
-- If the speakers or the microphone stop responding, NEXA opens the device again and repeats the action. The other device is not affected.
+- NEXA no longer depends on the regional format of Windows. With some formats, such as Persian, Saudi Arabian or Swedish, drawing texts caused errors that could even end NEXA.
+- A half-closed hand no longer starts to scroll.
+- Maximized windows are restored before they are moved. After a monitor throw, they are maximized again.
+- Minimized windows can no longer be thrown to another monitor, because only their placeholder moved. The arrow only appears if a window was really moved.
+- Docked windows no longer undock while the hand is still.
+- After undocking, a window immediately follows the hand. Before, it was in the wrong place for a moment.
+- NEXA uses the new device when Windows changes the default speakers or microphone, including devices that are connected later. If a device stops responding, NEXA opens it again and repeats the action, unless this would change the volume. The other device is not affected.
+- If something else changes the volume during the volume gesture, the gesture starts over with the new value. Otherwise, headphones could suddenly play at the volume of the speakers.
+- Long window titles no longer extend beyond the HUD.
 - Loading a model no longer crashes the process. The session options could be freed while native code still used them.
 
 ### Security

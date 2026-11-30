@@ -50,11 +50,11 @@ N.E.X.A. is a local desktop application built with **C# 14 and .NET 10**. It tur
 
 ### Key Highlights
 - **Fully Local:** NEXA needs no cloud service and collects no telemetry. ONNX Runtime runs all four models on the CPU, so no GPU is required.
-- **Measured Performance:** On the test PC, the recognition of a frame with two hands and one face takes about 8 ms. With the ONNX Runtime defaults, it took 45 ms and used far more CPU cores ([details](#8-performance)).
+- **Measured Performance:** On the test PC, the recognition of a still image with two hands and one face takes about 8 ms. With the ONNX Runtime defaults, it took 44 ms and used far more CPU cores ([details](#8-performance)).
 - **Emergency Stop:** `Ctrl + Alt + P` stops all gestures, no matter which program is active. They stay off until you press `P` in the NEXA window.
 - **Phone as a Camera:** Scan a QR code, and the phone sends its camera images over HTTPS. A random access code protects the connection, and only one phone can connect per start ([setup](#phone-camera)).
 - **Gesture Coordination:** Only one gesture can act at a time. Two-hand gestures can interrupt one-hand gestures, and nothing can interrupt a window that is being held. Interrupted gestures start over, so they never continue with outdated values.
-- **Stable Hand Tracking:** NEXA follows known hands and rarely has to search the whole image for them. This makes them steadier. Every hand keeps its own ID and its own **$1\text{€}$ filters**. Duplicate detections are merged, and control does not jump between hands.
+- **Stable Hand Tracking:** NEXA follows calm hands instead of searching the whole image in every frame. This makes them steadier. Every hand keeps its own ID and its own **$1\text{€}$ filters**. A hand that is detected twice only counts once, and control does not jump between hands.
 - **Error Isolation:** An error in one gesture does not affect the others. After repeated errors, only that gesture is switched off. Errors in the recognition do not end NEXA either.
 - **Validated Settings:** `appsettings.json` is checked at startup. Invalid values and misspelled settings are reported instead of being ignored.
 
@@ -77,7 +77,7 @@ All gestures use landmarks from the camera image. Distances and speeds in this i
 | **Media Control** | **Clap** | Bring both open palms together. | Play/Pause (`VK_MEDIA_PLAY_PAUSE`). | Animated circle. |
 | **Maximize** | **Touch fingertips, then pull them apart** | Touch with both index fingers and pull them apart within $0.6\text{s}$. Up to $3\text{s}$ after releasing a held window. | Maximizes the window (`ShowWindowAsync`). | Line between the fingertips, then an animated circle. |
 | **Minimize** | **Move both hands down** | Both hands move at the same time. Up to $3\text{s}$ after releasing a held window. | Minimizes the window (`ShowWindowAsync`). | Animated circle. |
-| **Monitor Throw** | **Swipe sideways with the edge of the hand** | Needs a window that was held before. | Moves this window to the next monitor. A maximized window stays maximized. | Highlighted hand edge and an arrow. |
+| **Monitor Throw** | **Swipe sideways with the edge of the hand** | Needs a window that was held before. | Moves this window to the next monitor. A maximized window stays maximized, and a minimized one is ignored. | Highlighted hand edge and an arrow. |
 | **Lock PC** | **Open → Fist → Open → Fist with both hands** | Each step must be visible for 2 frames in a row and follow within $0.8\text{s}$. | `LockWorkStation`. | Steps with a countdown bar. |
 | **Undo / Redo** | **Turn a peace sign** | Turn the hand by at least $42^\circ$. | Left: `Ctrl + Z`, right: `Ctrl + Y`. | Dial with the angle. |
 | **Microphone Mute** | **Four fingers in front of the mouth** | $2.0\text{s}$ with a visible face. $5.0\text{s}$ cooldown. | Toggles the default microphone. | Progress ring at the mouth and a status message. |
@@ -163,7 +163,7 @@ NEXA/
 | **Phone Receiver** | **ASP.NET Core Kestrel** | An HTTPS server that needs no admin rights. Browsers only allow websites to use the camera over HTTPS. |
 | **QR Code** | **Net.Codecrete.QrCodeGenerator** | A small library without further dependencies. A test reads the QR code back with OpenCV. |
 | **Dependency Injection** | **Microsoft.Extensions.DependencyInjection** | Connects the ports to the adapters. The registrations are validated at startup. |
-| **Unit Testing** | **xUnit, FakeTimeProvider and fake adapters** | More than 550 tests that need neither a camera nor sound devices. Complete gesture sequences run with realistic hand landmarks and a simulated clock. |
+| **Unit Testing** | **xUnit, FakeTimeProvider and fake adapters** | More than 950 tests that need neither a camera nor sound devices. Complete gesture sequences run with realistic hand landmarks and a simulated clock. |
 | **Browser Testing** | **PuppeteerSharp and Chrome** | Checks the phone website in a browser without a window and with a simulated camera. PuppeteerSharp uses the installed Chrome, so the tests do not need to download a browser. Without Chrome, these tests are skipped. On GitHub, they would fail. |
 | **Benchmarking** | **BenchmarkDotNet** | Measures the recognition, filters, coordinate mapping and regression. |
 | **Code Analysis** | **.NET analyzers and `.editorconfig`** | The recommended rules of .NET 10 and the style rules apply to all projects. Four rules do not apply to tests or benchmarks, and one name is an exception. The reasons are in the code. |
@@ -175,7 +175,7 @@ NEXA/
 
 ### Prerequisites
 - **Operating System:** Windows 10 (Build 19041+) or Windows 11 (64-bit).
-- **Runtime:** [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or higher. It includes the ASP.NET Core runtime for the phone receiver.
+- **SDK and Runtimes:** [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). It includes the .NET 10 and ASP.NET Core 10 runtimes. A newer SDK can also build NEXA, but these two runtimes must be installed as well.
 - **Camera:** A USB webcam, a network video stream or a phone in the same network. A GPU is not required.
 
 ### Quick Start
@@ -267,11 +267,14 @@ While the camera feed window is focused, use the following hotkeys to toggle fea
 - **Programs That Hang Do Not Block NEXA:** `SetWindowPos`, `ShowWindow` and `BringWindowToTop` normally wait until the other program responds. A test program called them for a window that hung for 3 seconds, and each call took the full 3 seconds. NEXA uses the asynchronous variants, which returned after at most 0.2 ms. Windows makes the change as soon as the program responds again. Only `SetForegroundWindow` still took about 0.1 s.
 - **Reading Keys Without Waiting:** `WaitKey(1)` from OpenCV took about 15 ms on the test PC, because Windows rounds such a short pause up. NEXA processes the window messages itself instead. Showing an image and reading the keys now takes less than 1 ms.
 - **Speed-Adaptive 1€ Filter:** A standard low-pass filter adds a noticeable delay during fast hand movements. The $1\text{€}$ filter adjusts its cutoff frequency to the current speed. A still hand stays steady, while a fast one is followed with little delay.
-- **Following Instead of Searching:** The landmarks of a known hand show which part of the next image to examine. NEXA only searches the whole image while no hand is known or one is missing, if a hand is uncertain or has moved a lot, and otherwise every 100 ms. While a hand is still, the same part is examined again. Otherwise, the landmarks and this part would keep changing each other: In a photo, they moved by up to 3.7 pixels per frame. [Measurements with real videos](#hand-tracking) led to these rules.
-- **Tracking Across Frames:** The `HandTrackManager` matches new detections to known hands by distance and side. If the hand in control is missing for up to 300 ms, the other hand does not take over. The rule for duplicates is based on test photos: duplicates were at most 1.06 palm sizes apart, real pairs of hands at least 1.66.
+- **Following Instead of Searching:** The landmarks of a known hand show which part of the next image to examine. NEXA only searches the whole image while no hand is known or one is missing, if a hand is uncertain or has moved a lot, and otherwise in the first frame after 100 ms (every fourth frame at 30 FPS). While a hand is still, the same part is examined again. Otherwise, the landmarks and this part would keep changing each other: In a photo, they moved by up to 3.7 pixels per frame. [Measurements with real videos](#hand-tracking) led to these rules.
+- **Tracking Across Frames:** The `HandTrackManager` matches new detections to known hands by distance and side. If the hand in control is missing for up to 300 ms, the other known hand does not take over. The rules for duplicates are based on measurements:
+  - **Same side:** In test photos, duplicates were at most 1.06 palm sizes apart, real pairs of hands at least 1.66.
+  - **Different sides:** The model sometimes mixes up left and right. A single hand could then count as two, which can even look like a clap. With drawn hands, these duplicates were at most 0.56 palm sizes apart. Two touching hands can be just as close, so they only count as two if both were visible nearby before.
 - **Relative Window Movement:** A held window moves relative to the position where it was grabbed, so it does not jump to the hand. Its size is stored separately and changes around its center.
 - **State Machines with Time Limits:** Gestures with several steps, such as locking the PC, only count consecutive frames. Each transition has a time limit ($0.8\text{s}$ for the PC lock), and cooldowns prevent repeated actions.
-- **Native Memory Safety:** Loading a model many times could crash the process. Once .NET had optimized the loading method, the garbage collector could free the session options while the native code still used them. A missing `using` was the cause. In 10 complete test runs, the new stress test found no crash with `using`, while 9 of 10 runs without it were aborted.
+- **Native Memory:** Loading a model many times could crash the process. Once .NET had optimized the loading method, the garbage collector could free the session options while the native code still used them. A missing `using` was the cause. A stress test shows the problem in Release mode: With `using`, 10 of 10 complete runs of `NEXA.Tests` passed. Without it, all 10 crashed. Another missing `using` wasted memory: A part of an image keeps the memory of the whole image until it is released. The garbage collector rarely did this, because it only sees a small .NET object. In a test with 1,500 frames, the process grew to about 3 GB. Now it needs about 200 MB, and all landmarks are exactly the same.
+- **Independent of the Windows Region:** Depending on the region, .NET writes numbers with characters that OpenCV cannot draw. With the Persian region, this ended the app with the first frame. NEXA now always uses the same number format. A single class draws all texts and replaces such characters, and an architecture test makes sure that no other class draws text. The tests use these characters on purpose.
 - **Realistic Gesture Tests:** Hand landmarks detected in public MediaPipe test photos, along with poses derived from them, run through the same dependency injection setup as in the app. Fakes replace the Windows adapters. These tests reveal when gestures block each other, which tests of a single detector cannot show.
 - **Tests from the Image to the Action:** The real models recognize simple drawn hands, even their gestures. Two tests show such images to the real main loop and check that the cursor moves and the PC is locked. Only the hardware and Windows are replaced. One of these tests found an endless loop in the hand tracking that the tests with simulated models had missed.
 
@@ -282,19 +285,19 @@ While the camera feed window is focused, use the following hotkeys to toggle fea
 All values were measured on an AMD Ryzen 9 9950X3D (16 cores, 32 threads) with Windows 11, .NET 10 and ONNX Runtime 1.29 on the CPU. Other PCs will give different results.
 
 ### Recognition
-One frame with two hands and one face, measured with BenchmarkDotNet. Camera, display and Windows actions are not included:
+A still image with two hands and one face, measured with BenchmarkDotNet. Camera, display and Windows actions are not included:
 
 | Threads per Model | Spinning | One After Another | Hands and Face in Parallel |
 | :---: | :---: | ---: | ---: |
-| ONNX Runtime default | on (default) | 46.5 ms | 45.1 ms |
-| ONNX Runtime default | off | 12.9 ms | 11.0 ms |
-| 2 | on | 9.8 ms | 7.9 ms |
-| **2 (NEXA default)** | **off (NEXA default)** | 10.1 ms | **8.2 ms** |
+| ONNX Runtime default | on (default) | 46.4 ms | 44.3 ms |
+| ONNX Runtime default | off | 13.0 ms | 10.5 ms |
+| 2 | on | 9.4 ms | 7.7 ms |
+| **2 (NEXA default)** | **off (NEXA default)** | 9.7 ms | **7.8 ms** |
 
-All variants allocated about 15 KB of managed memory per frame.
+All variants allocated 14 to 15 KB of managed memory per frame.
 
 - **Why fewer threads are faster:** By default, each model creates threads for all physical cores. After each run, these threads keep checking for new work ("spinning") and slow down the other models.
-- **Hands and face in parallel:** With the NEXA defaults, this reduced the time from 10.1 to 8.2 ms. With the ONNX Runtime defaults, the difference was smaller than the variation (standard deviation of about 6 ms).
+- **Hands and face in parallel:** With the NEXA defaults, this reduced the time from 9.7 to 7.8 ms. With the ONNX Runtime defaults, the difference was smaller than the variation (standard deviation of about 7 ms).
 - **CPU load:** In an earlier test with three photos and the models running one after another, the NEXA defaults used 2–3 logical cores. The ONNX Runtime defaults used 24–27. Turning off spinning hardly affected the speed, but roughly halved the CPU load with two threads.
 - **Memory:** The indexer of `DenseTensor` allocates an array for every single value. With test photos, this added up to 16–18 MB per frame. Writing directly to the buffer reduced this to about 20 KB.
 
@@ -309,22 +312,22 @@ Two drawn hands, measured with BenchmarkDotNet for a 30 FPS camera. Searching th
 
 | Movement per Frame | Search in Every Frame | NEXA |
 | :--- | ---: | ---: |
-| 0.02 palm sizes (calm) | 7.9 ms | **5.1 ms** |
-| 0.3 palm sizes (fast) | 7.5 ms | 7.5 ms |
+| 0.02 palm sizes (calm) | 7.7 ms | **4.9 ms** |
+| 0.3 palm sizes (fast) | 7.4 ms | 7.4 ms |
 
-The rules were developed with 14 freely licensed videos from [Wikimedia Commons](https://commons.wikimedia.org/) (28,120 frames, mostly sign language). After that, the final version was checked once with 12 other videos (5,901 frames):
+The rules were developed with 14 freely licensed videos from [Wikimedia Commons](https://commons.wikimedia.org/) (28,120 frames, mostly sign language). Another 12 videos (5,901 frames) were only used to check them, never for tuning: once before and once after the last fixes, with almost the same results. The final results are:
 
 | Measured per Frame | Search in Every Frame | NEXA |
 | :--- | ---: | ---: |
-| Hands in all frames | 4,621 | **4,970** |
-| Average error (99th percentile) | 0.0433 (0.192) palm sizes | 0.0435 (0.194) palm sizes |
-| Jitter of calm hands | 0.039 palm sizes | **0.013 palm sizes** |
-| Time | 4.9 ms | 5.0 ms |
+| Hands in all frames | 4,621 | **4,974** |
+| Average error (99th percentile) | 0.0433 (0.192) palm sizes | 0.0434 (0.194) palm sizes |
+| Jitter of calm hands | 0.039 palm sizes | **0.012 palm sizes** |
+| Time | 4.5 ms | 4.6 ms |
 
 - **Error:** The exact positions are unknown. Each hand that both methods found in every fourth frame was therefore compared with an average: its landmarks from 16 slightly different parts of the image, half of them based on each method.
 - **Jitter:** How far the landmarks deviate from a straight movement over three frames (median). Only hands that both methods followed without a gap and that moved less than 0.05 palm sizes per frame count. In the other 14 videos, NEXA reduced the jitter from 0.034 to 0.024.
 - **Time:** In these videos, the hands often move fast or no hand is visible, so NEXA searches in 91 % of the frames.
-- **Additional hands:** NEXA keeps more blurry hands, fists and hands at the edge of the image. In samples, 50 of 61 additional hands were real. The others were feet in a video about weaving (9), a face and a head. In the scenes that were checked frame by frame, the search itself had first reported a hand there. NEXA then followed it for some frames.
+- **Additional hands:** NEXA keeps more blurry hands, fists and hands at the edge of the image. In samples, 49 of 61 additional hands were real and in the right place. The others were feet in a video about weaving (9), a face, a head, and a blurry hand whose landmarks were partly on the face. In the scenes that were checked frame by frame, the search itself had first reported a hand there. NEXA then followed it for some frames.
 
 NEXA does not contain any of these videos.
 
@@ -333,12 +336,12 @@ This test used the real models and a real window. The camera was simulated, and 
 
 | Camera | Image | Previous Main Loop | Current Main Loop |
 | :---: | :--- | ---: | ---: |
-| 30 FPS | One hand | 30.0 FPS, 12.5 ms old | 30.0 FPS, 11.0 ms old |
-| 30 FPS | Two hands | 30.0 FPS, 13.9 ms old | 30.0 FPS, 13.5 ms old |
-| 60 FPS | One hand | 57.4 FPS, 16.4 ms old | **60.0 FPS, 9.9 ms old** |
-| 60 FPS | Two hands | 39.4 FPS, 20.7 ms old | **60.0 FPS, 12.7 ms old** |
+| 30 FPS | One hand | 30.0 FPS, 12.1 ms old | 30.0 FPS, 4.5 ms old |
+| 30 FPS | Two hands | 30.0 FPS, 13.6 ms old | 30.0 FPS, 6.4 ms old |
+| 60 FPS | One hand | 59.2 FPS, 16.1 ms old | **60.0 FPS, 4.2 ms old** |
+| 60 FPS | Two hands | 43.0 FPS, 19.8 ms old | **60.0 FPS, 5.4 ms old** |
 
-The test PC is fast enough for a 30 FPS camera, so the difference is small there. With 60 FPS, the previous loop could not process every frame, mainly because of `WaitKey(1)`. Slower PCs have not been measured.
+Each value is the median of three runs. The images are photos, so the hands do not move and NEXA mostly follows them instead of searching. With moving hands, it takes longer: When the current loop still searched in every frame, the same images were 9.9 to 13.5 ms old. With 60 FPS and two hands, the previous loop could not process every frame, mainly because of `WaitKey(1)`. Slower PCs have not been measured.
 
 ### Hand Poses
 NEXA uses the same rules for all gestures to decide whether a finger is extended or folded ([`HandShape`](src/NEXA.Domain/Tracking/Hand/HandShape.cs)). Their limits were set with 16,476 hands from the validation data of [HaGRIDv2](https://github.com/hukenovs/hagrid), a public dataset for hand gestures. After that, they were checked once with 16,315 hands of other people from its test data:
@@ -352,7 +355,7 @@ NEXA uses the same rules for all gestures to decide whether a finger is extended
 | Peace sign | Undo / Redo | 99.2 → 97.7 % | Hands without a gesture: 10.5 → **0.3 %** |
 | Four fingers, folded thumb | Microphone | 76.0 → **99.0 %** | Claw-like hands: 49.6 → **3.1 %** |
 
-The first values come from the previous rules, when most of these gestures had their own limits. They compared the fingertips with the base of the fingers and used limits of 1.05 to 1.30. The best limit for this ratio would have been 1.59. Comparing the fingertips with the middle joints works better. The new rules miss some real poses a little more often, but cause far fewer accidental actions. Short interruptions of up to 0.15 s no longer cancel these gestures (except the clap and the PC lock).
+The first values come from the previous rules, when most of these gestures had their own limits. They compared the fingertips with the base of the fingers and used limits of 1.05 to 1.30. The best limit for this ratio would have been 1.59. Comparing the fingertips with the middle joints works better. The new rules miss some real poses a little more often, but cause far fewer accidental actions. If the wrong pose is recognized for up to 0.15 s, these gestures continue (except the clap and the PC lock). If the hand itself is missing, they start over.
 
 Only the hand landmarks, which MediaPipe had detected in the photos, and the image sizes were used. They show single moments, not movements. NEXA does not contain any data from the dataset.
 
@@ -364,7 +367,8 @@ Only the hand landmarks, which MediaPipe had detected in the photos, and the ima
 - **Phone Camera:** The website and the receiver were tested together in desktop Chrome with a simulated camera, but not yet with a real phone or Safari. If you confirm the certificate warning without comparing the fingerprint, an attacker in the same network could intercept the connection and send their own images. NEXA recognizes the phone by its IP address, so it has to be restarted if this address changes. A device that keeps opening new connections can keep the phone from connecting. After a crash, signing out or shutting down, the private key of the certificate can stay in the Windows user profile. The certificate expires after 7 days.
 - **Multiple Monitors:** By default, the pointer and held windows only use the primary monitor. With `UseAllMonitors` in `appsettings.json`, they use all of them. The same hand movement then covers a larger area, so the pointer becomes less precise. This setting was only tested with simulated monitors.
 - **Display Scaling:** Screenshots always use the full resolution. Mouse and window positions use the scaled coordinates that Windows provides.
-- **Occlusion:** If one hand covers the other, the models can briefly lose a hand or confuse both hands.
+- **Occlusion:** If one hand covers the other, the models can briefly lose a hand or confuse both hands. In one of the 26 test videos, a fist that moved behind an open hand was therefore counted as a clap. Real claps have not been tested yet, so it is not clear how reliably they are recognized. Two hands that touch when they appear only count as two once they have moved apart.
+- **Wrong Hands:** The models sometimes take feet, faces or heads for a hand. NEXA can then follow them for a few frames.
 
 ---
 
