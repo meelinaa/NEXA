@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using PuppeteerSharp;
 using Xunit;
@@ -33,7 +34,7 @@ public sealed class ChromeFixture : IAsyncLifetime
     public IBrowser Browser => _browser ?? throw new InvalidOperationException("Chrome is not running.");
 
     /// <inheritdoc/>
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         if (SkipReason != null)
         {
@@ -49,7 +50,7 @@ public sealed class ChromeFixture : IAsyncLifetime
     }
 
     /// <inheritdoc/>
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         if (_browser != null)
         {
@@ -63,8 +64,16 @@ public sealed class ChromeFixture : IAsyncLifetime
 /// </summary>
 public sealed class ChromeFactAttribute : FactAttribute
 {
-    /// <inheritdoc/>
-    public override string? Skip => ChromeFixture.SkipReason;
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ChromeFactAttribute"/> class.
+    /// </summary>
+    /// <param name="sourceFilePath">The file of the test. The compiler sets this value.</param>
+    /// <param name="sourceLineNumber">The line of the test. The compiler sets this value.</param>
+    public ChromeFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
+    {
+        Skip = ChromeFixture.SkipReason;
+    }
 }
 
 /// <summary>
@@ -72,6 +81,14 @@ public sealed class ChromeFactAttribute : FactAttribute
 /// </summary>
 public sealed class ChromeTheoryAttribute : TheoryAttribute
 {
-    /// <inheritdoc/>
-    public override string? Skip => ChromeFixture.SkipReason;
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ChromeTheoryAttribute"/> class.
+    /// </summary>
+    /// <param name="sourceFilePath">The file of the test. The compiler sets this value.</param>
+    /// <param name="sourceLineNumber">The line of the test. The compiler sets this value.</param>
+    public ChromeTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
+    {
+        Skip = ChromeFixture.SkipReason;
+    }
 }

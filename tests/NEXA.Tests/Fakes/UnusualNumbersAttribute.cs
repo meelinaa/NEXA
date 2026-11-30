@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 using System.Reflection;
-using Xunit.Sdk;
+using Xunit.v3;
 
 namespace NEXA.Tests.Fakes;
 
@@ -18,7 +18,7 @@ public sealed class UnusualNumbersAttribute : BeforeAfterTestAttribute
     private CultureInfo? _previous;
 
     /// <inheritdoc/>
-    public override void Before(MethodInfo methodUnderTest)
+    public override void Before(MethodInfo methodUnderTest, IXunitTest test)
     {
         _previous = CultureInfo.CurrentCulture;
 
@@ -29,7 +29,7 @@ public sealed class UnusualNumbersAttribute : BeforeAfterTestAttribute
     }
 
     /// <inheritdoc/>
-    public override void After(MethodInfo methodUnderTest)
+    public override void After(MethodInfo methodUnderTest, IXunitTest test)
     {
         CultureInfo.CurrentCulture = _previous!;
     }

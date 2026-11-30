@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using NEXA.Infrastructure.Adapters.Output.Native;
@@ -102,8 +103,11 @@ public class DefaultAudioDeviceWatcherTests
     {
         private static readonly string? Reason = GetReason();
 
-        /// <inheritdoc/>
-        public override string? Skip => Reason;
+        public SpeakersFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+            : base(sourceFilePath, sourceLineNumber)
+        {
+            Skip = Reason;
+        }
 
         private static string? GetReason()
         {

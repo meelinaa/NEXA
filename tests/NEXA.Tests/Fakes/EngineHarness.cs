@@ -79,11 +79,21 @@ public sealed class EngineHarness : IDisposable
     public NexaEngine Engine { get; }
 
     /// <summary>
-    /// Runs the main loop. If it does not end within 30 seconds, the test fails instead of waiting forever.
+    /// Runs the main loop until it ends or the test run is cancelled.
+    /// </summary>
+    /// <returns>The return value of <see cref="NexaEngine.Run"/>.</returns>
+    public bool Run()
+    {
+        return RunUntil(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Runs the main loop until it ends or is cancelled. If it does not end within 30 seconds, the test fails instead
+    /// of waiting forever.
     /// </summary>
     /// <param name="cancellationToken">Ends the main loop.</param>
     /// <returns>The return value of <see cref="NexaEngine.Run"/>.</returns>
-    public bool Run(CancellationToken cancellationToken = default)
+    public bool RunUntil(CancellationToken cancellationToken)
     {
         using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(30));
         using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);

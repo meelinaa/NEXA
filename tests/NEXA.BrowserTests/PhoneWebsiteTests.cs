@@ -20,7 +20,7 @@ namespace NEXA.BrowserTests;
 /// Tests the website for the phone camera in Chrome. It comes from the real HTTPS server, which is only
 /// reachable from this PC. The status texts are part of the tests, because they tell the user what to do.
 /// </summary>
-public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLifetime, IDisposable
+public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLifetime
 {
     private static readonly TimeSpan MaxWaitingTime = TimeSpan.FromSeconds(15);
 
@@ -34,12 +34,12 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
     private static readonly PageState Stopped = CreateError("The phone has stopped the camera.", isButtonVisible: true);
 
     private readonly ChromeFixture _fixture;
-    private readonly PhoneCameraServer _server;
     private readonly ConcurrentQueue<Size> _images = new();
     private readonly ConcurrentQueue<string> _errors = new();
     private readonly ManualResetEventSlim _canAnswer = new(initialState: true);
     private IBrowserContext _window = null!;
     private IPage _page = null!;
+    private PhoneCameraServer _server = null!;
     private volatile bool _hasServerError;
     private volatile bool _holdsAllAnswers;
     private int _answersToHold;
@@ -47,10 +47,9 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
     public PhoneWebsiteTests(ChromeFixture fixture)
     {
         _fixture = fixture;
-        _server = new PhoneCameraServer(IPAddress.Loopback, ReceiveImage);
     }
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         _window = await _fixture.Browser.CreateBrowserContextAsync();
         _page = await _window.NewPageAsync();
@@ -69,20 +68,25 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
                 };
             }
             """);
+
+        // This comes last, because xUnit does not call DisposeAsync if this method fails. The server would then keep
+        // running, and the private key of its certificate would stay on the hard drive.
+        _server = new PhoneCameraServer(IPAddress.Loopback, ReceiveImage);
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        _canAnswer.Set();
-        await _window.CloseAsync();
-        Assert.Empty(_errors);
-    }
-
-    // Runs after DisposeAsync
-    public void Dispose()
-    {
-        _server.Dispose();
-        _canAnswer.Dispose();
+        try
+        {
+            _canAnswer.Set();
+            await _window.CloseAsync();
+            Assert.Empty(_errors);
+        }
+        finally
+        {
+            _server.Dispose();
+            _canAnswer.Dispose();
+        }
     }
 
     // ---------------------------------------------------------------- Images

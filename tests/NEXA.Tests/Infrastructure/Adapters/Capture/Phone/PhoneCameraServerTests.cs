@@ -65,11 +65,11 @@ public sealed class PhoneCameraServerTests : IDisposable
     [InlineData("/phone.js", "text/javascript", "getUserMedia")]
     public async Task Website_IsAvailableOverHttps(string path, string expectedType, string expectedText)
     {
-        using HttpResponseMessage response = await _client.GetAsync(path);
+        using HttpResponseMessage response = await _client.GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(expectedType, response.Content.Headers.ContentType?.MediaType);
-        Assert.Contains(expectedText, await response.Content.ReadAsStringAsync());
+        Assert.Contains(expectedText, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     // The code must only be in the QR code. Otherwise, everyone in the network could read it from the website.
@@ -78,7 +78,7 @@ public sealed class PhoneCameraServerTests : IDisposable
     [InlineData("/phone.js")]
     public async Task Website_DoesNotContainTheAccessCode(string path)
     {
-        Assert.DoesNotContain(_accessCode, await _client.GetStringAsync(path));
+        Assert.DoesNotContain(_accessCode, await _client.GetStringAsync(path, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -87,7 +87,7 @@ public sealed class PhoneCameraServerTests : IDisposable
     [InlineData("/unknown")]
     public async Task EveryAnswer_HasSecurityHeadersAndNoCors(string path)
     {
-        using HttpResponseMessage response = await _client.GetAsync(path);
+        using HttpResponseMessage response = await _client.GetAsync(path, TestContext.Current.CancellationToken);
         Dictionary<string, string> headers = response.Headers.ToDictionary(header => header.Key, header => string.Join(", ", header.Value));
 
         Assert.StartsWith("default-src 'none'", headers["Content-Security-Policy"]);
@@ -110,7 +110,7 @@ public sealed class PhoneCameraServerTests : IDisposable
     public async Task OtherPathsAndMethods_AreRejected(string method, string path, HttpStatusCode expected)
     {
         using HttpRequestMessage request = new(new HttpMethod(method), path);
-        using HttpResponseMessage response = await _client.SendAsync(request);
+        using HttpResponseMessage response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, response.StatusCode);
     }
@@ -303,7 +303,7 @@ public sealed class PhoneCameraServerTests : IDisposable
         Assert.StartsWith("HTTP/1.1 100 ", await ReadAnswerAsync(otherPhone)); // The server is now waiting for the file
 
         Assert.Equal(HttpStatusCode.NoContent, await SendAsync(ValidImage));
-        await otherPhone.WriteAsync(ValidImage);
+        await otherPhone.WriteAsync(ValidImage, TestContext.Current.CancellationToken);
 
         Assert.StartsWith("HTTP/1.1 409 ", await ReadAnswerAsync(otherPhone));
         Assert.Single(_receivedFrames);
@@ -337,7 +337,7 @@ public sealed class PhoneCameraServerTests : IDisposable
     {
         _server.Dispose();
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => _client.GetAsync("/"));
+        await Assert.ThrowsAsync<HttpRequestException>(() => _client.GetAsync("/", TestContext.Current.CancellationToken));
     }
 
     // --------------------------------------------------------------- Helpers

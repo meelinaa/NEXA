@@ -35,8 +35,7 @@ public class JpegHeaderTests
         Assert.Equal((320, 200), (width, height));
     }
 
-    public static TheoryData<byte[]> InvalidFiles =>
-    [
+    public static TheoryData<byte[]> InvalidFiles => new(
         [],
         [0xFF],
         [0xFF, 0xD8],
@@ -49,8 +48,7 @@ public class JpegHeaderTests
         [0xFF, 0xD8, 0xFF, 0xE0, 0, 1, 0xFF, 0xC0, 0, 17, 8, 0, 9, 0, 9], // Length 1 does not even cover itself
         [0xFF, 0xD8, 0xFF, 0xE0, 0xFF, 0xFF, 0, 0],                    // The segment is longer than the file
         [0xFF, 0xD8, 0xFF, 0xDA, 0, 2, 0xFF, 0xC0, 0, 17, 8, 0, 9, 0, 9], // The image data starts before the size
-        [0xFF, 0xD8, 0xFF, 0xD9, 0, 2, 0xFF, 0xC0, 0, 17, 8, 0, 9, 0, 9]  // The file ends before the size
-    ];
+        [0xFF, 0xD8, 0xFF, 0xD9, 0, 2, 0xFF, 0xC0, 0, 17, 8, 0, 9, 0, 9]); // The file ends before the size
 
     [Theory]
     [MemberData(nameof(InvalidFiles))]

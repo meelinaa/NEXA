@@ -33,7 +33,7 @@ public class Win32GlobalHotkeyTests
                 Assert.True(PostThreadMessage(threadId, HotkeyMessage, 1, 0));
             }
 
-            Assert.True(calls.Wait(TimeSpan.FromSeconds(10)));
+            Assert.True(calls.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
         }
 
         Assert.Equal(0, calls.CurrentCount);

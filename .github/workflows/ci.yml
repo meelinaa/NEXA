@@ -56,13 +56,16 @@ jobs:
       - name: Check the formatting
         run: dotnet format NEXA.slnx --verify-no-changes --no-restore --severity warn
 
+      # If a test hangs, the run ends soon after the time limit. The results of the other test projects are kept.
       - name: Test
-        run: dotnet test NEXA.slnx -c Release --no-build --logger trx --collect "XPlat Code Coverage" --results-directory TestResults
+        run: >-
+          dotnet test --solution NEXA.slnx -c Release --no-build --timeout 10m
+          --coverlet --report-xunit-trx --results-directory TestResults --results-directory-layout per-module
 
       - name: Summarize the code coverage
         run: |
           dotnet tool restore
-          dotnet reportgenerator "-reports:TestResults/**/coverage.cobertura.xml" "-targetdir:TestResults/summary" "-reporttypes:MarkdownSummaryGithub" "-assemblyfilters:+NEXA*;-NEXA.TestSupport"
+          dotnet reportgenerator "-reports:TestResults/**/coverage.opencover.*.xml" "-targetdir:TestResults/summary" "-reporttypes:MarkdownSummaryGithub" "-assemblyfilters:+NEXA*;-NEXA.TestSupport"
           Get-Content TestResults/summary/SummaryGithub.md | Add-Content $env:GITHUB_STEP_SUMMARY
 
       - name: Save the test results
@@ -90,4 +93,4 @@ jobs:
           dotnet-version: 11.0.x
 
       - name: Test
-        run: dotnet test tests/NEXA.Domain.Tests -c Release
+        run: dotnet test --project tests/NEXA.Domain.Tests -c Release --timeout 5m

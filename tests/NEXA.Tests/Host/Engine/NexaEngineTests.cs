@@ -206,7 +206,7 @@ public sealed class NexaEngineTests : IDisposable
         using CancellationTokenSource cancellation = new();
         _app.Vision.OnFrame = _ => cancellation.Cancel();
 
-        Assert.True(_app.Run(cancellation.Token));
+        Assert.True(_app.RunUntil(cancellation.Token));
         Assert.Equal(1, _app.Vision.ProcessedFrames);
     }
 

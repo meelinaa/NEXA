@@ -37,13 +37,14 @@ public sealed class ExitHandlerTests
     public async Task ClosingTheConsole_WaitsForTheCleanup()
     {
         ExitHandler exit = new(Timeout.InfiniteTimeSpan);
-        Task closing = Task.Run(() => exit.HandleClose(new PosixSignalContext(PosixSignal.SIGHUP)));
+        Task closing = Task.Run(() => exit.HandleClose(new PosixSignalContext(PosixSignal.SIGHUP)), TestContext.Current.CancellationToken);
 
         Assert.True(exit.Token.WaitHandle.WaitOne(LongEnough));
-        await Assert.ThrowsAsync<TimeoutException>(() => closing.WaitAsync(TimeSpan.FromMilliseconds(200)));
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            closing.WaitAsync(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken));
 
         exit.Dispose();
-        await closing.WaitAsync(LongEnough);
+        await closing.WaitAsync(LongEnough, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -51,7 +52,8 @@ public sealed class ExitHandlerTests
     {
         using ExitHandler exit = new(TimeSpan.FromMilliseconds(50));
 
-        await Task.Run(() => exit.HandleClose(new PosixSignalContext(PosixSignal.SIGHUP))).WaitAsync(LongEnough);
+        Task closing = Task.Run(() => exit.HandleClose(new PosixSignalContext(PosixSignal.SIGHUP)), TestContext.Current.CancellationToken);
+        await closing.WaitAsync(LongEnough, TestContext.Current.CancellationToken);
 
         Assert.True(exit.Token.IsCancellationRequested);
     }
