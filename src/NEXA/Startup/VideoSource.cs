@@ -1,8 +1,9 @@
 namespace NEXA.Startup;
 
 /// <summary>
-/// Where the camera images come from. This is always exactly one of these three sources. If a new one is added, the
-/// compiler reports every <c>switch</c> expression that does not handle it yet.
+/// Where the camera images come from: one of these three sources. Only the default value is empty, so every variable
+/// needs a start value. If a new source is added, the compiler reports every <c>switch</c> expression that does not
+/// handle it yet.
 /// </summary>
 public union VideoSource(Webcam, NetworkCamera, PhoneCamera);
 

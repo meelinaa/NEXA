@@ -45,6 +45,10 @@ public class HandLandmarkEstimatorMemoryTests
     /// <returns>The additional memory in bytes, or <c>null</c> if the garbage collector could not be kept from running.</returns>
     private static long? MeasureGrowth(Action action)
     {
+        // Images that an interrupted attempt has left could otherwise be released during this one and hide the problem
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+
         if (!GC.TryStartNoGCRegion(50_000_000))
         {
             return null;

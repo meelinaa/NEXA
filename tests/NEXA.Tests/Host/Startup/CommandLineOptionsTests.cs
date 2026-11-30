@@ -66,12 +66,13 @@ public class CommandLineOptionsTests
         Assert.True(options.ShowDemoObject);
     }
 
-    // NEXA used to choose one of them without telling the user.
+    // NEXA used to choose one of them without telling the user. Choosing the same source twice is also an error.
     [Theory]
     [InlineData("--cam", "1", "--phone")]
     [InlineData("--phone", "--url", "rtsp://host")]
     [InlineData("--url", "rtsp://host", "--cam", "1")]
     [InlineData("--cam", "0", "--cam", "1")]
+    [InlineData("--phone", "--remote")]
     public void Parse_WithSeveralVideoSources_ExplainsTheError(params string[] args)
     {
         ArgumentException error = Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(args));

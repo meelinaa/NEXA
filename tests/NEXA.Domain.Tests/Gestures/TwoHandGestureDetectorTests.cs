@@ -111,8 +111,12 @@ public class TwoHandGestureDetectorTests
         detector.Update(CreatePointingHands(10), inputSink);
         detector.Update(CreatePointingHands(200), inputSink);
         Assert.Null(detector.Update([], inputSink));
-
         Assert.Equal(new MaximizeAction(Window), detector.State.LastAction);
+
+        List<TrackedHand> clappingHands = [HandPoses.Create(HandPose.Open, 500), HandPoses.Create(HandPose.Open, 515)];
+        detector.Update(clappingHands, inputSink);
+        detector.Update(clappingHands, inputSink);
+        Assert.Equal(new PlayPauseAction(), detector.State.LastAction);
     }
 
     [Fact]

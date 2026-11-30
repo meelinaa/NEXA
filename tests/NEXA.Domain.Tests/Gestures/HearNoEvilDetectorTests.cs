@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
@@ -159,11 +160,11 @@ public class HearNoEvilDetectorTests
         };
         float offset = (float)(distance * 60);
 
-        // Only the wrists are close enough to the ears
+        // The hands point down, so only their wrists are close enough to the ears
         List<TrackedHand> hands =
         [
-            CreateHandWithWristAt(new Vector2(1000, 400 + offset) * scale, 100 * scale),
-            CreateHandWithWristAt(new Vector2(400, 400 + offset) * scale, 100 * scale)
+            CreateHandWithLandmarkAt(0, new Vector2(1000, 400 + offset) * scale, 100 * scale, rotation: 180),
+            CreateHandWithLandmarkAt(0, new Vector2(400, 400 + offset) * scale, 100 * scale, rotation: 180)
         ];
         _detector.Update(hands, face);
 
@@ -186,6 +187,47 @@ public class HearNoEvilDetectorTests
         };
 
         _detector.Update([CreateHand(600 + distance, 400, size), CreateHand(600, 400, size)], face);
+
+        Assert.Equal(isAtEars, _detector.State.IsInProximity);
+    }
+
+    // The ears are so small here that only one landmark of each hand is close enough. The wrist, the fingertips and
+    // three knuckles can cover an ear.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(4, true)]
+    [InlineData(5, true)]
+    [InlineData(8, true)]
+    [InlineData(9, true)]
+    [InlineData(12, true)]
+    [InlineData(16, true)]
+    [InlineData(17, true)]
+    [InlineData(20, true)]
+    [InlineData(1, false)]
+    [InlineData(6, false)]
+    [InlineData(13, false)]
+    [InlineData(19, false)]
+    public void ASingleLandmark_CanCoverAnEar(int landmark, bool isAtEars)
+    {
+        TrackedFace face = new() { LeftEar = new Vector2(1500, 600), RightEar = new Vector2(500, 600), EarRadius = 5 };
+
+        _detector.Update([CreateHandWithLandmarkAt(landmark, face.LeftEar, 200), CreateHandWithLandmarkAt(landmark, face.RightEar, 200)], face);
+
+        Assert.Equal(isAtEars, _detector.State.IsInProximity);
+    }
+
+    // If no landmark is close enough, the center of the hand counts. It may be 25 % farther away.
+    [Theory]
+    [InlineData(1.24, true)]
+    [InlineData(1.26, false)]
+    public void TheCenterOfTheHand_CanBeAtTheEar(double distance, bool isAtEars)
+    {
+        Vector2 offset = new(0, (float)(distance * 1.35 * Face.EarRadius));
+        List<TrackedHand> hands = [CreateHand(1100, 900), CreateHand(100, 900)];
+        MoveBoundingBox(hands[0], Face.LeftEar + offset);
+        MoveBoundingBox(hands[1], Face.RightEar + offset);
+
+        _detector.Update(hands, Face);
 
         Assert.Equal(isAtEars, _detector.State.IsInProximity);
     }
@@ -215,12 +257,14 @@ public class HearNoEvilDetectorTests
         return HandPoses.Create(HandPose.Open, x, y, size);
     }
 
-    /// <summary>
-    /// Creates a hand that points down, so that its wrist is its highest point.
-    /// </summary>
-    private static TrackedHand CreateHandWithWristAt(Vector2 position, float size)
+    private static TrackedHand CreateHandWithLandmarkAt(int landmark, Vector2 position, float size, double rotation = 0)
     {
-        Vector2 wrist = HandPoses.Create(HandPose.Open, 0, 0, size, rotation: 180).SmoothedLandmarks2D[0];
-        return HandPoses.Create(HandPose.Open, position.X - wrist.X, position.Y - wrist.Y, size, rotation: 180);
+        Vector2 offset = HandPoses.Create(HandPose.Open, 0, 0, size, rotation).SmoothedLandmarks2D[landmark];
+        return HandPoses.Create(HandPose.Open, position.X - offset.X, position.Y - offset.Y, size, rotation);
+    }
+
+    private static void MoveBoundingBox(TrackedHand hand, Vector2 center)
+    {
+        hand.RawResult.BoundingBox = new RectangleF(center.X - 100, center.Y - 80, 200, 160);
     }
 }
