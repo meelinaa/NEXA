@@ -34,4 +34,27 @@ public class MatrixExtensionsTests
 
         Assert.Equal(new Vec3b(90, 90, 90), image.At<Vec3b>(0, 0));
     }
+
+    [Fact]
+    public void OtherMatrices_AreRejected()
+    {
+        using Mat floats = new(2, 3, MatType.CV_32FC1, Scalar.All(1));
+        using Mat pairs = new(2, 3, MatType.CV_64FC2, Scalar.All(1));
+
+        Assert.Throws<ArgumentException>(() => floats[0, 0]);
+        Assert.Throws<ArgumentException>(() => pairs[0, 0]);
+    }
+
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(2, 0)]
+    [InlineData(0, -1)]
+    [InlineData(0, 3)]
+    public void PositionsOutsideTheMatrix_AreRejected(int row, int column)
+    {
+        using Mat matrix = Cv2.GetRotationMatrix2D(new Point2f(0, 0), angle: 90, scale: 2);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => matrix[row, column]);
+        Assert.Throws<ArgumentOutOfRangeException>(() => matrix[row, column] = 1);
+    }
 }
