@@ -35,6 +35,7 @@ public class ScrollDetector
 
     private readonly GestureTimer _clock;
     private readonly GestureTimer _sincePointerActive;
+    private readonly GestureTimer _sinceOpenHand;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ScrollDetector"/> class.
@@ -45,6 +46,7 @@ public class ScrollDetector
         time ??= TimeProvider.System;
         State = new SwipeState(time);
         _sincePointerActive = new GestureTimer(time);
+        _sinceOpenHand = new GestureTimer(time);
         _clock = new GestureTimer(time);
         _clock.Restart();
     }
@@ -118,6 +120,7 @@ public class ScrollDetector
         State.MomentumVelocity = 0.0;
         State.AccumulatedDelta = 0.0;
         _invalidGestureFrameCount = 0;
+        _sinceOpenHand.Reset();
     }
 
     /// <summary>
@@ -212,8 +215,13 @@ public class ScrollDetector
             return null;
         }
 
-        // Gesture dropout debounce protection
-        if (hand.Gesture is not (HandGesture.HandUp or HandGesture.HandDown or HandGesture.OpenPalm or HandGesture.Other))
+        // A fast hand is blurry and is often not recognized as open (Other). But if no open hand was visible a moment
+        // ago, this is probably a relaxed hand that is not supposed to scroll.
+        if (hand.Gesture is HandGesture.HandUp or HandGesture.HandDown or HandGesture.OpenPalm)
+        {
+            _sinceOpenHand.Restart();
+        }
+        else if (hand.Gesture != HandGesture.Other || !_sinceOpenHand.IsWithin(SwipeState.WindowSize))
         {
             CountInvalidFrame();
             return null;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.Scroll;
+using NEXA.Domain.Tracking.Hand;
 using NEXA.TestSupport;
 using Xunit;
 
@@ -35,6 +36,45 @@ public class ScrollDetectorSwipeTests
         Assert.Equal(direction, _detector.LastSwipeDirection);
         Assert.Equal(sign, Math.Sign(_detector.State.MomentumVelocity));
         Assert.True(_detector.State.WaitingForRest);
+    }
+
+    // Half-closed hands are often relaxed hands that are not supposed to scroll.
+    [Theory]
+    [InlineData(HandPose.HalfClosed)]
+    [InlineData(HandPose.Claw)]
+    public void AHalfClosedHand_DoesNotScroll(HandPose pose)
+    {
+        Assert.Equal(HandGesture.Other, HandPoses.Create(pose).Gesture);
+
+        Move(20, frames: 10, pose: pose);
+
+        Assert.Equal(0, _detector.State.MomentumVelocity);
+    }
+
+    // A fast hand is blurry and often looks half-closed. But an open hand must have been visible a moment ago.
+    [Theory]
+    [InlineData(34, true)]
+    [InlineData(120, true)]
+    [InlineData(300, false)]
+    public void AnOpenHandThatBecomesUnclear_CanContinueASwipe(int pauseMilliseconds, bool isSwipe)
+    {
+        Move(0, frames: 1);
+        _time.Advance(TimeSpan.FromMilliseconds(pauseMilliseconds) - FrameTime);
+
+        Move(20, frames: 8, pose: HandPose.HalfClosed);
+
+        Assert.Equal(isSwipe, _detector.State.MomentumVelocity != 0);
+    }
+
+    [Fact]
+    public void AfterAnInterruption_AnOpenHandMustBeVisibleAgain()
+    {
+        Move(0, frames: 1);
+        _detector.Suspend();
+
+        Move(20, frames: 8, pose: HandPose.HalfClosed);
+
+        Assert.Equal(0, _detector.State.MomentumVelocity);
     }
 
     // The distance would be large enough, but the movement takes too long.
@@ -188,14 +228,14 @@ public class ScrollDetectorSwipeTests
         Assert.False(_detector.IsWindowActive);
     }
 
-    private void Move(float pixelsPerFrame, int frames, float size = 100)
+    private void Move(float pixelsPerFrame, int frames, float size = 100, HandPose pose = HandPose.Open)
     {
         for (int i = 0; i < frames; i++)
         {
             _y += pixelsPerFrame;
             _time.Advance(FrameTime);
             _detector.NotifyPointerActive(); // Keep the scrolling switched on
-            _detector.Update(HandPoses.Create(HandPose.Open, 640, _y, size));
+            _detector.Update(HandPoses.Create(pose, 640, _y, size));
         }
     }
 }
