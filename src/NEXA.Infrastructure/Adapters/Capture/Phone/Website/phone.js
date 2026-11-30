@@ -27,9 +27,10 @@ if (!accessCode) {
 
 async function start() {
     startButton.disabled = true;
+    let stream;
 
     try {
-        const stream = await navigator.mediaDevices.getUserMedia({
+        stream = await navigator.mediaDevices.getUserMedia({
             audio: false,
             video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }
         });
@@ -44,10 +45,14 @@ async function start() {
         return;
     }
 
+    if (video.srcObject !== stream) {
+        return; // The camera has already stopped again
+    }
+
     startButton.hidden = true;
     keepScreenOn();
-    watchCamera(video.srcObject);
-    await sendImages(video.srcObject);
+    watchCamera(stream);
+    await sendImages(stream);
 }
 
 // Notices every new image. Without this check, a camera that has stopped would send the same image again and
@@ -82,23 +87,25 @@ async function sendImages(stream) {
         }
 
         hasNewImage = false;
+        const response = await sendImage().catch(() => null); // Without a connection, there is no response
 
-        try {
-            const response = await sendImage();
-            if (response.ok) {
-                showStatus("Connected. The camera images are sent to NEXA.");
-            } else if (response.status === 401 || response.status === 403) {
-                stop("This access code is no longer valid. Scan the QR code in the NEXA window again.");
-                startButton.hidden = true;
-            } else if (response.status === 409) {
-                stop("NEXA only accepts one phone per start. Restart NEXA to use this one.");
-                startButton.hidden = true;
-            } else {
-                showStatus(`NEXA rejected the image (error ${response.status}).`, true);
-                await wait(RETRY_DELAY);
-            }
-        } catch {
+        if (video.srcObject !== stream) {
+            return; // The camera was stopped in the meantime, and the website already shows why
+        }
+
+        if (!response) {
             showStatus("NEXA cannot be reached. Trying again...", true);
+            await wait(RETRY_DELAY);
+        } else if (response.ok) {
+            showStatus("Connected. The camera images are sent to NEXA.");
+        } else if (response.status === 401 || response.status === 403) {
+            stop("This access code is no longer valid. Scan the QR code in the NEXA window again.");
+            startButton.hidden = true;
+        } else if (response.status === 409) {
+            stop("NEXA only accepts one phone per start. Restart NEXA to use this one.");
+            startButton.hidden = true;
+        } else {
+            showStatus(`NEXA rejected the image (error ${response.status}).`, true);
             await wait(RETRY_DELAY);
         }
     }

@@ -25,7 +25,13 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
     private static readonly TimeSpan MaxWaitingTime = TimeSpan.FromSeconds(15);
 
     private static readonly PageState Connected = new(
-        "Connected. The camera images are sent to NEXA.", IsError: false, IsButtonVisible: false, IsCameraOn: true);
+        "Connected. The camera images are sent to NEXA.",
+        IsError: false,
+        IsButtonVisible: false,
+        IsCameraOn: true,
+        HasPreview: true);
+
+    private static readonly PageState Stopped = CreateError("The phone has stopped the camera.", isButtonVisible: true);
 
     private readonly ChromeFixture _fixture;
     private readonly PhoneCameraServer _server;
@@ -36,7 +42,7 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
     private IPage _page = null!;
     private volatile bool _hasServerError;
     private volatile bool _holdsAllAnswers;
-    private volatile bool _holdsOnlyOneAnswer;
+    private int _answersToHold;
 
     public PhoneWebsiteTests(ChromeFixture fixture)
     {
@@ -49,6 +55,20 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
         _window = await _fixture.Browser.CreateBrowserContextAsync();
         _page = await _window.NewPageAsync();
         _page.PageError += (_, e) => _errors.Enqueue(e.Message);
+
+        // Remembers the camera even after the website has stopped it
+        await _page.EvaluateFunctionOnNewDocumentAsync(
+            """
+            () => {
+                window.tracks = [];
+                const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+                navigator.mediaDevices.getUserMedia = async constraints => {
+                    const stream = await getUserMedia(constraints);
+                    window.tracks.push(...stream.getTracks());
+                    return stream;
+                };
+            }
+            """);
     }
 
     public async Task DisposeAsync()
@@ -168,11 +188,9 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
 
         for (int i = 0; i < 3; i++)
         {
-            _canAnswer.Reset();
-            _holdsOnlyOneAnswer = true;
-            await WaitUntilAsync(() => !_holdsOnlyOneAnswer);
+            await HoldNextAnswerAsync();
             await StopCameraAsync();
-            await WaitForAsync(CreateError("The phone has stopped the camera.", isButtonVisible: true));
+            await WaitForAsync(Stopped);
 
             await StartCameraAsync();
             await WaitForNewImagesAsync(3);
@@ -183,6 +201,99 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
         }
     }
 
+    // The last image can still be on its way. Its result used to replace the message, so the website said "Connected"
+    // even though the camera was off. Without an answer, the request fails after three seconds.
+    [ChromeTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task IfTheCameraStopsWhileAnImageIsSent_TheMessageStays(bool isAnswered)
+    {
+        await OpenAsync();
+        await StartCameraAsync();
+        await WaitForNewImagesAsync(3);
+        await HoldNextAnswerAsync();
+
+        TaskCompletionSource isDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _page.RequestFinished += (_, _) => isDone.TrySetResult();
+        _page.RequestFailed += (_, _) => isDone.TrySetResult();
+
+        await StopCameraAsync();
+        await WaitForAsync(Stopped);
+        if (isAnswered)
+        {
+            _canAnswer.Set();
+        }
+
+        await isDone.Task.WaitAsync(MaxWaitingTime);
+        await Task.Delay(300); // The website processes the result
+        await WaitForAsync(Stopped);
+    }
+
+    // It can stop before its first image. Nothing must be sent then, and the user must be able to start it again.
+    [ChromeFact]
+    public async Task IfTheCameraStopsWhileItIsStarted_TheUserCanTryAgain()
+    {
+        await _page.EvaluateFunctionOnNewDocumentAsync(
+            """
+            () => {
+                const play = HTMLMediaElement.prototype.play;
+                HTMLMediaElement.prototype.play = async function () {
+                    HTMLMediaElement.prototype.play = play;
+                    const track = this.srcObject.getVideoTracks()[0];
+                    await play.call(this);
+                    track.dispatchEvent(new Event("ended"));
+                };
+            }
+            """);
+
+        await OpenAsync();
+        await StartCameraAsync();
+        await WaitForAsync(Stopped);
+        await Task.Delay(500);
+        await WaitForAsync(Stopped);
+        Assert.Empty(_images);
+
+        await StartCameraAsync();
+        await WaitForAsync(Connected);
+    }
+
+    // Many phones stop the camera when the screen turns off. After switching to another app, the website has to keep
+    // the screen on again.
+    [ChromeFact]
+    public async Task WhileTheCameraIsOn_TheScreenStaysOn()
+    {
+        await _page.EvaluateFunctionOnNewDocumentAsync(
+            """
+            () => {
+                window.requests = [];
+                const wakeLock = { request: async type => window.requests.push(type) };
+                Object.defineProperty(navigator, "wakeLock", { value: wakeLock });
+            }
+            """);
+
+        await OpenAsync();
+        Assert.Empty(await ReturnToWebsiteAsync());
+
+        await StartCameraAsync();
+        await WaitForAsync(Connected);
+        Assert.Equal(["screen"], await GetRequestsAsync());
+        Assert.Equal(["screen", "screen"], await ReturnToWebsiteAsync());
+
+        await StopCameraAsync();
+        Assert.Equal(["screen", "screen"], await ReturnToWebsiteAsync());
+    }
+
+    [ChromeFact]
+    public async Task IfTheBrowserCannotKeepTheScreenOn_ImagesAreStillSent()
+    {
+        await _page.EvaluateFunctionOnNewDocumentAsync("() => Object.defineProperty(navigator, 'wakeLock', { value: undefined })");
+
+        await OpenAsync();
+        await StartCameraAsync();
+
+        await WaitForAsync(Connected);
+    }
+
     // ------------------------------------------------------------ Connection
 
     [ChromeFact]
@@ -191,9 +302,13 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
         await OpenAsync();
         await StartCameraAsync();
         await WaitForAsync(Connected);
+        int failures = 0;
+        _page.RequestFailed += (_, _) => Interlocked.Increment(ref failures);
 
         await _page.SetOfflineModeAsync(true);
         await WaitForAsync(CreateError("NEXA cannot be reached. Trying again...", isCameraOn: true));
+        await Task.Delay(2500);
+        Assert.InRange(Volatile.Read(ref failures), 2, 5); // Once per second
 
         await _page.SetOfflineModeAsync(false);
         await WaitForAsync(Connected);
@@ -226,6 +341,8 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
         _hasServerError = true;
         await StartCameraAsync();
         await WaitForAsync(CreateError("NEXA rejected the image (error 500).", isCameraOn: true));
+        await Task.Delay(2500);
+        Assert.InRange(_images.Count, 2, 5); // Once per second
 
         _hasServerError = false;
         await WaitForAsync(Connected);
@@ -269,7 +386,7 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
 
     private static PageState CreateError(string status, bool isButtonVisible = false, bool isCameraOn = false)
     {
-        return new PageState(status, IsError: true, isButtonVisible, isCameraOn);
+        return new PageState(status, IsError: true, isButtonVisible, isCameraOn, HasPreview: isCameraOn);
     }
 
     private void ReceiveImage(Mat image)
@@ -282,13 +399,20 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
             throw new InvalidOperationException("This error is part of the test.");
         }
 
-        bool isHeld = _holdsAllAnswers || _holdsOnlyOneAnswer;
-        _holdsOnlyOneAnswer = false;
-
-        if (isHeld)
+        if (_holdsAllAnswers || Interlocked.Exchange(ref _answersToHold, 0) > 0)
         {
             _canAnswer.Wait(MaxWaitingTime);
         }
+    }
+
+    /// <summary>
+    /// Waits until NEXA has received an image. The answer is only sent after <see cref="_canAnswer"/> is set.
+    /// </summary>
+    private Task HoldNextAnswerAsync()
+    {
+        _canAnswer.Reset();
+        Volatile.Write(ref _answersToHold, 1);
+        return WaitUntilAsync(() => Volatile.Read(ref _answersToHold) == 0);
     }
 
     private async Task OpenAsync(string? fragment = null)
@@ -308,6 +432,21 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
             """document.getElementById("preview").srcObject.getVideoTracks()[0].dispatchEvent(new Event("ended"))""");
     }
 
+    /// <summary>
+    /// Pretends that the user returns to the website.
+    /// </summary>
+    /// <returns>What the website has kept on so far.</returns>
+    private async Task<string[]> ReturnToWebsiteAsync()
+    {
+        await _page.EvaluateExpressionAsync("""document.dispatchEvent(new Event("visibilitychange"))""");
+        return await GetRequestsAsync();
+    }
+
+    private Task<string[]> GetRequestsAsync()
+    {
+        return _page.EvaluateExpressionAsync<string[]>("window.requests");
+    }
+
     private async Task WaitForAsync(PageState expected)
     {
         Stopwatch time = Stopwatch.StartNew();
@@ -322,7 +461,8 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
                     status: document.getElementById("status").textContent,
                     isError: document.getElementById("status").classList.contains("error"),
                     isButtonVisible: !document.getElementById("start").hidden,
-                    isCameraOn: document.getElementById("preview").srcObject !== null
+                    isCameraOn: window.tracks.some(track => track.readyState === "live"),
+                    hasPreview: document.getElementById("preview").srcObject !== null
                 })
                 """);
         }
@@ -379,7 +519,7 @@ public sealed class PhoneWebsiteTests : IClassFixture<ChromeFixture>, IAsyncLife
     }
 
     /// <summary>
-    /// What the website shows.
+    /// What the website shows, and whether the camera is still in use.
     /// </summary>
-    private sealed record PageState(string Status, bool IsError, bool IsButtonVisible, bool IsCameraOn);
+    private sealed record PageState(string Status, bool IsError, bool IsButtonVisible, bool IsCameraOn, bool HasPreview);
 }
