@@ -2,8 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Time.Testing;
+using NEXA.Domain.Gestures.Volume;
 using NEXA.Infrastructure.Adapters.Output;
 using NEXA.Infrastructure.Adapters.Output.Native;
+using NEXA.Presentation.Gestures.Volume;
+using NEXA.TestSupport;
 using Xunit;
 
 namespace NEXA.Tests.Infrastructure.Adapters.Output;
@@ -24,10 +27,25 @@ public class Win32AudioSinkTests
     private Action<AudioDeviceType>? _reportChange;
     private Action? _whileOpening;
 
+    /// <summary>
+    /// Error codes of Windows. .NET turns them into different exceptions.
+    /// </summary>
+    public static TheoryData<uint> ErrorCodes => new()
+    {
+        0x88890004, // The device is no longer available: COMException
+        0x80070005, // UnauthorizedAccessException
+        0x80070002, // FileNotFoundException
+        0x80070003, // DirectoryNotFoundException
+        0x80070057, // ArgumentException
+        0x80004001, // NotImplementedException
+        0x80004003 // NullReferenceException
+    };
+
     [Fact]
     public void SpeakersAndMicrophone_AreControlledSeparately()
     {
         Win32AudioSink sink = CreateSink();
+        Assert.Equal(0.4f, sink.GetMasterVolume());
 
         sink.SetMasterVolume(0.7f);
         sink.ToggleMicrophoneMute();
@@ -86,32 +104,62 @@ public class Win32AudioSinkTests
     [InlineData(2f, 1f)]
     public void InvalidVolume_IsLimited(float volume, float expected)
     {
-        CreateSink().SetMasterVolume(volume);
+        Win32AudioSink sink = CreateSink();
+        sink.GetMasterVolume();
+
+        sink.SetMasterVolume(volume);
 
         Assert.Equal(expected, _speakers.Volume);
     }
 
-    [Fact]
-    public void WhenTheDeviceStopsResponding_ItIsOpenedAgainAndTheActionIsRepeated()
+    [Theory]
+    [MemberData(nameof(ErrorCodes))]
+    public void WhenTheDeviceStopsResponding_ItIsOpenedAgainAndTheActionIsRepeated(uint error)
     {
         Win32AudioSink sink = CreateSink();
-        _speakers.FailuresLeft = 1;
+        _microphone.Error = error;
+        _microphone.FailuresLeft = 1;
 
-        sink.SetMasterVolume(0.8f);
+        sink.ToggleMicrophoneMute();
 
-        Assert.Equal([AudioDeviceType.Speakers, AudioDeviceType.Speakers], _opened);
-        Assert.Equal(0.8f, _speakers.Volume);
+        Assert.Equal([AudioDeviceType.Microphone, AudioDeviceType.Microphone], _opened);
+        Assert.True(_microphone.IsMuted);
     }
 
-    [Fact]
-    public void WhenTheDeviceKeepsFailing_NothingIsThrown()
+    [Theory]
+    [MemberData(nameof(ErrorCodes))]
+    public void WhenTheDeviceKeepsFailing_NothingIsThrown(uint error)
     {
         Win32AudioSink sink = CreateSink();
+        _speakers.Error = error;
         _speakers.FailuresLeft = int.MaxValue;
 
+        Assert.Equal(0.5f, sink.GetMasterVolume());
         sink.SetMasterVolume(0.8f);
 
         Assert.Equal(0.8f, sink.GetMasterVolume());
+    }
+
+    // A device can disappear while it is being opened. The old one must not be used any longer.
+    [Theory]
+    [MemberData(nameof(ErrorCodes))]
+    public void IfTheNewDeviceCannotBeOpened_TheOldOneStaysTheSame(uint error)
+    {
+        Win32AudioSink sink = CreateSink();
+        sink.GetMasterVolume();
+        FakeEndpoint oldDevice = _speakers;
+        _whileOpening = () => throw CreateException(error);
+        _reportChange!(AudioDeviceType.Speakers);
+
+        sink.GetMasterVolume();
+        sink.SetMasterVolume(0.9f);
+        sink.ToggleMute();
+        Assert.Equal((0.4f, false), (oldDevice.Volume, oldDevice.IsMuted));
+
+        _whileOpening = null;
+        _speakers = new FakeEndpoint { Volume = 0.1f };
+        _time.Advance(Win32AudioSink.RetryInterval + TimeSpan.FromMilliseconds(1));
+        Assert.Equal(0.1f, sink.GetMasterVolume());
     }
 
     // Trying it again with every frame would slow down NEXA and fill the log
@@ -120,19 +168,86 @@ public class Win32AudioSinkTests
     {
         Win32AudioSink sink = CreateSink();
         _speakers.FailuresLeft = int.MaxValue;
-        sink.SetMasterVolume(0.8f);
+        sink.ToggleMute();
         _opened.Clear();
 
         _time.Advance(Win32AudioSink.RetryInterval);
-        sink.SetMasterVolume(0.7f);
+        sink.ToggleMute();
         Assert.Empty(_opened);
 
         _speakers.FailuresLeft = 0;
         _time.Advance(TimeSpan.FromMilliseconds(1));
-        sink.SetMasterVolume(0.6f);
+        sink.ToggleMute();
 
         Assert.Equal([AudioDeviceType.Speakers], _opened);
-        Assert.Equal(0.6f, _speakers.Volume);
+        Assert.True(_speakers.IsMuted);
+    }
+
+    // It can be read, but not changed. Opening it again for every frame would slow down NEXA.
+    [Fact]
+    public void ADeviceWhoseVolumeCannotBeChanged_IsOpenedAgainLater()
+    {
+        Win32AudioSink sink = CreateSink();
+        sink.GetMasterVolume();
+        _opened.Clear();
+        _speakers.FailuresLeft = 1;
+
+        sink.SetMasterVolume(0.8f);
+        sink.GetMasterVolume();
+        Assert.Empty(_opened);
+
+        _time.Advance(Win32AudioSink.RetryInterval + TimeSpan.FromMilliseconds(1));
+        Assert.Equal(0.4f, sink.GetMasterVolume());
+        Assert.Equal([AudioDeviceType.Speakers], _opened);
+    }
+
+    // The volume was calculated for the old device. On the new one, it could be far too loud.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AVolumeForTheOldDevice_IsNotUsedForTheNewOne(bool isReported)
+    {
+        _speakers.Volume = 0.8f;
+        Win32AudioSink sink = CreateSink();
+        sink.GetMasterVolume();
+
+        FakeEndpoint oldDevice = _speakers;
+        _speakers = new FakeEndpoint { Volume = 0.1f };
+        if (isReported)
+        {
+            _reportChange!(AudioDeviceType.Speakers);
+        }
+        else
+        {
+            oldDevice.FailuresLeft = 1; // It was unplugged, and Windows has not reported the change yet
+        }
+
+        sink.SetMasterVolume(0.9f);
+        Assert.Equal((0.8f, 0.1f), (oldDevice.Volume, _speakers.Volume));
+
+        _time.Advance(Win32AudioSink.RetryInterval + TimeSpan.FromMilliseconds(1));
+        Assert.Equal(0.1f, sink.GetMasterVolume());
+    }
+
+    // The same from the hand to the device. The change can also happen while the L is not recognized for a moment.
+    [Theory]
+    [InlineData(HandPose.L)]
+    [InlineData(HandPose.HalfClosed)]
+    public void ADeviceThatChangesDuringTheVolumeGesture_KeepsItsVolume(HandPose poseAfterTheChange)
+    {
+        _speakers.Volume = 0.8f;
+        VolumeController controller = new(CreateSink(), new VolumeDetector(_time));
+        controller.Update(HandPoses.Create(HandPose.L));
+        controller.Update(HandPoses.Create(HandPose.L));
+
+        _speakers = new FakeEndpoint { Volume = 0.1f };
+        _reportChange!(AudioDeviceType.Speakers);
+        controller.Update(HandPoses.Create(poseAfterTheChange));
+        controller.Update(HandPoses.Create(HandPose.L));
+        controller.Update(HandPoses.Create(HandPose.L));
+
+        Assert.True(controller.IsEngaged);
+        Assert.Equal(0.1f, _speakers.Volume);
     }
 
     // The old device still works here, for example when headphones are connected to a PC with speakers.
@@ -140,17 +255,17 @@ public class Win32AudioSinkTests
     public void WhenTheDefaultDeviceChanges_TheNextActionUsesTheNewDevice()
     {
         Win32AudioSink sink = CreateSink();
-        sink.SetMasterVolume(0.8f);
+        sink.GetMasterVolume();
         FakeEndpoint oldDevice = _speakers;
 
         _speakers = new FakeEndpoint { Volume = 0.1f };
         _reportChange!(AudioDeviceType.Speakers);
 
         Assert.Equal(0.1f, sink.GetMasterVolume());
+        sink.SetMasterVolume(0.2f);
         sink.ToggleMute();
-        Assert.True(_speakers.IsMuted);
-        Assert.False(oldDevice.IsMuted);
-        Assert.Equal(0.8f, oldDevice.Volume);
+        Assert.Equal((0.2f, true), (_speakers.Volume, _speakers.IsMuted));
+        Assert.Equal((0.4f, false), (oldDevice.Volume, oldDevice.IsMuted));
     }
 
     [Fact]
@@ -238,6 +353,11 @@ public class Win32AudioSinkTests
         return _missing.Contains(type) ? throw new COMException("Element not found", DeviceNotFound) : result;
     }
 
+    private static Exception CreateException(uint error)
+    {
+        return Marshal.GetExceptionForHR(unchecked((int)error))!;
+    }
+
     private Subscription Watch(Action<AudioDeviceType> changed)
     {
         _reportChange = changed;
@@ -258,6 +378,8 @@ public class Win32AudioSinkTests
         private bool _isMuted;
 
         public int FailuresLeft { get; set; }
+
+        public uint Error { get; set; } = 0x88890004; // The device is no longer available
 
         public float Volume
         {
@@ -292,7 +414,7 @@ public class Win32AudioSinkTests
             if (FailuresLeft > 0)
             {
                 FailuresLeft--;
-                throw new COMException("The device was removed");
+                throw CreateException(Error);
             }
         }
     }

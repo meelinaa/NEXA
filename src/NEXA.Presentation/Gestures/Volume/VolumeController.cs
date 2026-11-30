@@ -65,10 +65,9 @@ public class VolumeController : IHudStatusProvider, IGestureController
     /// <param name="hand">The tracked hand instance.</param>
     public void Update(TrackedHand? hand)
     {
-        (bool isActive, float targetVolume) = Detector.Update(hand, _audioSink);
-        if (isActive)
+        if (Detector.Update(hand, _audioSink) is { } volume)
         {
-            _audioSink.SetMasterVolume(targetVolume);
+            _audioSink.SetMasterVolume(volume);
         }
     }
 

@@ -61,13 +61,14 @@ public class VolumeDetector
     /// </summary>
     /// <param name="hand">The tracked hand instance.</param>
     /// <param name="audioSink">The audio adapter used to query and update Windows master volume.</param>
-    /// <returns>A tuple containing a boolean indicating if volume control is active and the target volume scalar [0.0 to 1.0].</returns>
-    public (bool isActive, float targetVolume) Update(TrackedHand? hand, IAudioSink audioSink)
+    /// <returns>The new volume from 0 to 1, or <c>null</c> if it must not be changed. Setting the old volume again
+    /// could undo a change that something else has just made.</returns>
+    public float? Update(TrackedHand? hand, IAudioSink audioSink)
     {
         if (!Enabled || hand == null)
         {
             Reset();
-            return (false, 0.5f);
+            return null;
         }
 
         State.DialCenter = hand.SmoothedLandmarks2D[9];
@@ -78,12 +79,12 @@ public class VolumeDetector
         if (!_pose.Update(isL))
         {
             Reset();
-            return (false, State.SmoothedVolume);
+            return null;
         }
 
         if (!isL)
         {
-            return (State.IsActive, State.SmoothedVolume); // A short interruption
+            return null; // A short interruption
         }
 
         Vector2 indexVec = State.IndexTip - hand.SmoothedLandmarks2D[5];
@@ -103,7 +104,7 @@ public class VolumeDetector
             State.BaselineVolume = currentVolume;
             State.SmoothedVolume = State.BaselineVolume;
             State.AngleDelta = 0.0;
-            return (true, State.SmoothedVolume);
+            return null;
         }
 
         // 4. Compute Angular Delta with Circular Wrap-Around Protection
@@ -128,7 +129,7 @@ public class VolumeDetector
         float step = (rawTargetVolume - State.SmoothedVolume) * 0.40f;
         State.SmoothedVolume += Math.Clamp(step, -MaxChangePerFrame, MaxChangePerFrame);
 
-        return (true, State.SmoothedVolume);
+        return State.SmoothedVolume;
     }
 
     /// <summary>

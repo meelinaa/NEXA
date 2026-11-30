@@ -81,7 +81,8 @@ internal sealed class CoreAudioEndpoint : IAudioEndpoint
     /// </summary>
     /// <param name="type">The type of device.</param>
     /// <returns>The opened device.</returns>
-    /// <exception cref="COMException">There is no such device, or it cannot be opened.</exception>
+    /// <exception cref="Exception">There is no such device, or it cannot be opened. The type depends on the error
+    /// code of Windows.</exception>
     public static CoreAudioEndpoint OpenDefault(AudioDeviceType type)
     {
         IMMDeviceEnumerator enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();

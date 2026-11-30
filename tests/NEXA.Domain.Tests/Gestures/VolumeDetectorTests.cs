@@ -92,8 +92,8 @@ public class VolumeDetectorTests
         Turn(0);
 
         _time.Advance(TimeSpan.FromMilliseconds(100));
-        (bool isActive, float volume) = _detector.Update(HandPoses.Create(HandPose.HalfClosed), _audio);
-        Assert.Equal((true, 0.5f), (isActive, volume));
+        Assert.Null(_detector.Update(HandPoses.Create(HandPose.HalfClosed), _audio));
+        Assert.True(_detector.State.IsActive);
 
         Turn(15, frames: 60);
         Assert.Equal(0.7, _audio.GetMasterVolume(), 3);
@@ -106,10 +106,19 @@ public class VolumeDetectorTests
         Turn(0);
 
         _time.Advance(TimeSpan.FromMilliseconds(200));
-        Assert.False(_detector.Update(HandPoses.Create(HandPose.HalfClosed), _audio).isActive);
+        Assert.Null(_detector.Update(HandPoses.Create(HandPose.HalfClosed), _audio));
+        Assert.False(_detector.State.IsActive);
 
         Turn(15, frames: 60);
         Assert.Equal(0.5, _audio.GetMasterVolume(), 3);
+    }
+
+    // Setting the same volume again could undo a change that something else has just made.
+    [Fact]
+    public void WhenTheGestureStarts_TheVolumeIsNotSet()
+    {
+        Assert.Null(_detector.Update(HandPoses.Create(HandPose.L), _audio));
+        Assert.True(_detector.State.IsActive);
     }
 
     // Some devices round the volume. This must not stop the gesture.
@@ -121,8 +130,9 @@ public class VolumeDetectorTests
 
         for (int i = 0; i < 60; i++)
         {
-            (_, float volume) = _detector.Update(HandPoses.Create(HandPose.L, rotation: 15), _audio);
-            _audio.SetMasterVolume(MathF.Round(volume * 25) / 25); // Only every 4 percentage points
+            float? volume = _detector.Update(HandPoses.Create(HandPose.L, rotation: 15), _audio);
+            Assert.NotNull(volume);
+            _audio.SetMasterVolume(MathF.Round(volume.Value * 25) / 25); // Only every 4 percentage points
         }
 
         Assert.Equal(0.7, _detector.State.SmoothedVolume, 3);
@@ -139,9 +149,9 @@ public class VolumeDetectorTests
         for (int i = 0; i < frames; i++)
         {
             float previous = _audio.GetMasterVolume();
-            (bool isActive, float volume) = _detector.Update(HandPoses.Create(HandPose.L, rotation: rotation), _audio);
+            float volume = _detector.Update(HandPoses.Create(HandPose.L, rotation: rotation), _audio) ?? previous;
 
-            Assert.True(isActive);
+            Assert.True(_detector.State.IsActive);
             Assert.InRange(volume, previous - VolumeDetector.MaxChangePerFrame - 1e-4f, previous + VolumeDetector.MaxChangePerFrame + 1e-4f);
             _audio.SetMasterVolume(volume);
         }

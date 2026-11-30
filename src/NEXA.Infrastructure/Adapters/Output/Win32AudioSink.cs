@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.InteropServices;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Timing;
 using NEXA.Infrastructure.Adapters.Output.Native;
@@ -133,7 +132,13 @@ public sealed class Win32AudioSink : IAudioSink, IDisposable
         public void SetVolume(float volume)
         {
             _volume = volume;
-            Use(endpoint => endpoint.Volume = volume);
+
+            // The caller has calculated this value for the device that was read last. For another one, it could be far
+            // too loud. This method therefore never opens a device, and it does not repeat the action after an error.
+            if (!_isOutdated && _endpoint != null && !TryUse(_endpoint, endpoint => endpoint.Volume = volume))
+            {
+                _endpoint = null; // Try again later
+            }
         }
 
         public bool GetMute()
@@ -178,7 +183,7 @@ public sealed class Win32AudioSink : IAudioSink, IDisposable
                 _hasLoggedError = false;
                 return true;
             }
-            catch (Exception ex) when (IsDeviceError(ex))
+            catch (Exception ex) // See Open
             {
                 LogError(ex, "{Device} did not respond (HRESULT {HResult:X8})");
                 return false;
@@ -190,14 +195,16 @@ public sealed class Win32AudioSink : IAudioSink, IDisposable
             // This must come first. Otherwise, a change that happens while the device is being opened would be lost.
             _isOutdated = false;
             _sinceLastOpen.Restart();
+            _endpoint = null;
 
             try
             {
                 _endpoint = open(type);
             }
-            catch (Exception ex) when (IsDeviceError(ex))
+            catch (Exception ex)
             {
-                _endpoint = null;
+                // .NET turns the error codes of Windows into many different exceptions. For example, if a device
+                // disappears while it is being opened, this can be a FileNotFoundException.
                 LogError(ex, "{Device} is not available (HRESULT {HResult:X8})");
             }
         }
@@ -210,11 +217,6 @@ public sealed class Win32AudioSink : IAudioSink, IDisposable
                 _hasLoggedError = true;
                 Logger.Warning(error, message, type, error.HResult);
             }
-        }
-
-        private static bool IsDeviceError(Exception error)
-        {
-            return error is COMException or InvalidCastException or UnauthorizedAccessException;
         }
     }
 }

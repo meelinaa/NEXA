@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.InteropServices;
 using Serilog;
 using static NEXA.Infrastructure.Adapters.Output.Native.CoreAudioInterop;
 
@@ -41,7 +40,7 @@ internal sealed class DefaultAudioDeviceWatcher : IMMNotificationClient, IDispos
             watcher._enumerator = enumerator;
             return watcher;
         }
-        catch (Exception ex) when (ex is COMException or InvalidCastException or UnauthorizedAccessException)
+        catch (Exception ex) // .NET turns the error codes of Windows into many different exceptions
         {
             Logger.Warning(ex, "Changes of the audio devices cannot be detected");
             return null;
@@ -87,7 +86,7 @@ internal sealed class DefaultAudioDeviceWatcher : IMMNotificationClient, IDispos
         {
             _enumerator?.UnregisterEndpointNotificationCallback(this);
         }
-        catch (COMException ex)
+        catch (Exception ex)
         {
             Logger.Warning(ex, "Reporting changes of the audio devices could not be stopped");
         }

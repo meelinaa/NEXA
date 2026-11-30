@@ -15,7 +15,9 @@ public interface IAudioSink
     float GetMasterVolume();
 
     /// <summary>
-    /// Sets the system master volume scalar level.
+    /// Sets the system master volume, but only on the device whose volume <see cref="GetMasterVolume"/> has read last.
+    /// If Windows uses another device by now, nothing changes. Otherwise, headphones could suddenly become as loud as
+    /// the speakers.
     /// </summary>
     /// <param name="volumeLevel">Normalized float between 0.0 (silent) and 1.0 (100% maximum volume).</param>
     void SetMasterVolume(float volumeLevel);

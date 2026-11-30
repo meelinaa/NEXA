@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using NEXA.Infrastructure.Adapters.Output.Native;
+using NEXA.Tests.Fakes;
 using Xunit;
 
 namespace NEXA.Tests.Infrastructure.Adapters.Output.Native;
@@ -60,6 +61,19 @@ public class DefaultAudioDeviceWatcherTests
         watcher?.Dispose(); // A second call does nothing
     }
 
+    // Windows reports an error when a watcher that was never registered is removed. This error would be logged.
+    [SpeakersFact]
+    public void WithSpeakers_TheWatcherIsRegisteredAndRemoved()
+    {
+        using LogEntries log = LogEntries.Collect();
+
+        IDisposable? watcher = DefaultAudioDeviceWatcher.TryStart(_changes.Add);
+
+        Assert.NotNull(watcher);
+        watcher.Dispose();
+        Assert.Empty(log.Messages);
+    }
+
     private static int CallLikeWindows(DefaultAudioDeviceWatcher watcher, int dataFlow, int role, string? deviceId)
     {
         IntPtr pointer = Marshal.GetComInterfaceForObject<DefaultAudioDeviceWatcher, CoreAudioInterop.IMMNotificationClient>(watcher);
@@ -80,4 +94,28 @@ public class DefaultAudioDeviceWatcherTests
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate int OnDefaultDeviceChanged(IntPtr self, int dataFlow, int role, IntPtr deviceId);
+
+    /// <summary>
+    /// A test that needs speakers. It must not change them. Without any, for example on a server, it is skipped.
+    /// </summary>
+    private sealed class SpeakersFactAttribute : FactAttribute
+    {
+        private static readonly string? Reason = GetReason();
+
+        /// <inheritdoc/>
+        public override string? Skip => Reason;
+
+        private static string? GetReason()
+        {
+            try
+            {
+                CoreAudioEndpoint.OpenDefault(AudioDeviceType.Speakers);
+                return null;
+            }
+            catch (Exception ex)
+            {
+                return $"The default speakers cannot be opened (HRESULT {ex.HResult:X8}).";
+            }
+        }
+    }
 }
