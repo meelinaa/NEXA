@@ -113,6 +113,32 @@ public class HandTrackManagerTests
         Assert.True(hand.IsPrimary);
     }
 
+    // While a hand is missing, the recognition searches for it in every frame.
+    [Fact]
+    public void AMissingHand_IsReportedUntilItIsForgotten()
+    {
+        Assert.False(_tracks.HasMissingHands);
+        Update(CreateDetection(300, Left), CreateDetection(900, Right));
+        Assert.False(_tracks.HasMissingHands);
+
+        TimeSpan missing = TimeSpan.Zero;
+        do
+        {
+            Update(CreateDetection(900, Right));
+            missing += FrameTime;
+            Assert.True(_tracks.HasMissingHands);
+        }
+        while (missing + FrameTime <= HandTrackManager.MaxMissingTime);
+
+        Update(CreateDetection(900, Right));
+        Assert.False(_tracks.HasMissingHands);
+
+        Update();
+        Assert.True(_tracks.HasMissingHands);
+        Update(CreateDetection(900, Right));
+        Assert.False(_tracks.HasMissingHands);
+    }
+
     // Distances measured for real duplicates: up to 1.06 times the palm size.
     [Theory]
     [InlineData(10)]

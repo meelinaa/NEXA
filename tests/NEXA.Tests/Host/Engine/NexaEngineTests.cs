@@ -340,10 +340,63 @@ public sealed class NexaEngineTests : IDisposable
         Assert.Equal(new Size(1280, 720), app.Display.LastImage!.Size());
     }
 
+    // From the camera image to the Windows action. Only the hardware and Windows are replaced. NEXA shows the image
+    // like a mirror, so a hand that moves to the right in the camera image moves the cursor to the left.
+    [Fact]
+    public void Run_WithTheRealModels_ADrawnHandMovesTheCursor()
+    {
+        using EngineHarness app = new(useRealVision: true);
+        int middleX = 0;
+
+        RunWithImages(app, frames: 60, (image, frame) =>
+        {
+            middleX = frame == 30 ? app.Input.CursorX : middleX;
+            DrawnHand.Draw(image, HandPose.Pointing, frame < 30 ? 500 : 800, 450, size: 150);
+        });
+
+        Assert.True(app.Input.CursorMoveCount > 40, $"The cursor only moved {app.Input.CursorMoveCount} times.");
+        Assert.True(app.Input.CursorX < middleX - 300, $"The cursor moved from {middleX} to {app.Input.CursorX}.");
+    }
+
+    [Fact]
+    public void Run_WithTheRealModels_DrawnHandsLockThePc()
+    {
+        using EngineHarness app = new(useRealVision: true);
+        HandPose[] sequence = [HandPose.Open, HandPose.Fist, HandPose.Open, HandPose.Fist];
+
+        RunWithImages(app, frames: 60, (image, frame) =>
+        {
+            HandPose pose = sequence[Math.Min(frame / 10, 3)];
+            DrawnHand.Draw(image, pose, 380, 400, size: 90);
+            DrawnHand.Draw(image, pose, 900, 400, size: 90, isMirrored: true);
+        });
+
+        Assert.True(app.Input.IsWorkstationLocked);
+        Assert.Equal(0, app.Input.CursorMoveCount);
+    }
+
     // The background of the waiting screen is darker than the test image. Nothing else is drawn in this corner.
     private bool IsWaitingScreen()
     {
         return _app.Display.LastImage == null || _app.Display.LastImage.At<Vec3b>(719, 1279).Item0 == 25;
+    }
+
+    /// <summary>
+    /// Shows a new image in every frame. The camera runs at 30 FPS.
+    /// </summary>
+    private static void RunWithImages(EngineHarness app, int frames, Action<Mat, int> draw)
+    {
+        int frame = 0;
+        app.Display.ImageShown = () =>
+        {
+            frame++;
+            app.Time.Advance(GestureSimulator.FrameTime);
+            app.Source.Draw(image => draw(image, frame));
+            app.Source.AllowFrame();
+        };
+        app.Keyboard.GetKey = () => frame >= frames ? 'q' : -1;
+
+        Assert.True(app.Run());
     }
 
     private static TrackedHand[] ShowBothHands(HandPose pose)

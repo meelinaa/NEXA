@@ -17,7 +17,7 @@ namespace NEXA.Infrastructure.Vision.Detection;
 /// runs ONNX neural network inference, and delegates anchor decoding and Non-Maximum Suppression to <see cref="PalmBoxDecoder"/>.
 /// </para>
 /// </summary>
-public class PalmDetector : IDisposable
+public class PalmDetector : IPalmDetector
 {
     private readonly OnnxModel _model;
     private readonly float[][] _anchors;

@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
 using NEXA.Application.Configuration;
+using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Infrastructure.Vision.Detection;
 using NEXA.Infrastructure.Vision.Onnx;
@@ -9,28 +12,79 @@ using OpenCvSharp;
 namespace NEXA.Infrastructure.Vision.Hand;
 
 /// <summary>
-/// End-to-end hand tracking pipeline orchestrator.
+/// Finds and follows all hands.
 /// <para>
-/// <b>What it is:</b> The main pipeline coordinator that bridges the Stage 1 <see cref="PalmDetector"/>,
-/// the Stage 2 <see cref="HandLandmarkEstimator"/>, the <see cref="HandTrackManager"/>, which follows and smooths each hand,
-/// and delegates gesture classification to <see cref="HandGestureClassifier"/>.
+/// <b>How it works:</b> Searching the whole image for palms takes about as long as finding the landmarks of one hand.
+/// NEXA therefore only searches when it has to. Known hands are found with their landmarks from the previous frame.
+/// The search only runs:
+/// <list type="bullet">
+/// <item>while no hand is known,</item>
+/// <item>while a known hand is missing,</item>
+/// <item>if a hand is uncertain, or has moved, turned or changed its size a lot since the previous frame,</item>
+/// <item>and otherwise every 100 ms, to find new hands.</item>
+/// </list>
+/// </para>
+/// <para>
+/// <b>Less jitter:</b> While a hand stays almost still, the same part of the image is examined again. Otherwise, small
+/// differences would change this part, and the new part would change the landmarks again. This only applies to parts
+/// that were calculated from landmarks, because a search finds less suitable ones.
 /// </para>
 /// </summary>
-public class HandTracker : IDisposable
+public sealed class HandTracker : IDisposable
 {
+    /// <summary>
+    /// The longest time between two searches for new hands.
+    /// </summary>
+    internal static readonly TimeSpan SearchInterval = TimeSpan.FromMilliseconds(100);
+
     /// <summary>
     /// The largest number of palms that are examined more closely in each frame. This limits the time per frame.
     /// It is higher than the number of hands, because one hand can be detected several times.
     /// </summary>
-    private const int MaxPalms = 6;
+    private const int MaxEstimates = 6;
 
-    private readonly PalmDetector? _palmDetector;
-    private readonly HandLandmarkEstimator? _landmarkEstimator;
+    /// <summary>
+    /// While a hand changes by less than this, the same part of the image is used. For the meaning of this value,
+    /// see <see cref="PalmPose.IsSimilarTo"/>.
+    /// </summary>
+    private const double StillTolerance = 0.05;
+
+    /// <summary>
+    /// If a hand changes by more than this between two frames, it is fast. Its old part of the image no longer fits,
+    /// so the landmarks would be less accurate. In videos with real hands, their error was about 10 % larger between
+    /// 0.125 and 0.2, and about 50 % larger between 0.2 and 0.25.
+    /// </summary>
+    private const double FastTolerance = 0.15;
+
+    /// <summary>
+    /// If a followed hand is less certain than this, it is searched again. For example, an elbow can look like a hand.
+    /// </summary>
+    private const double ReliableConfidence = 0.8;
+
+    /// <summary>
+    /// A palm that is closer than this to a hand in the same frame belongs to this hand, in palm sizes. In test
+    /// photos, the average distance was 0.17.
+    /// </summary>
+    private const double SamePalmDistance = 0.5;
+
+    /// <summary>
+    /// A fast hand can move this far between two frames, in palm sizes.
+    /// </summary>
+    private const double FastHandDistance = 1.5;
+
+    private readonly IPalmDetector? _palmDetector;
+    private readonly IHandLandmarkEstimator? _landmarkEstimator;
     private readonly HandTrackManager _tracks;
+    private readonly GestureTimer _sinceLastSearch;
 
     // Reused for every frame
-    private readonly List<HandLandmarkResult> _detections = new(MaxPalms);
+    private readonly List<FoundHand> _knownHands = new(HandTrackManager.MaxHands);
+    private readonly List<FoundHand> _found = new(MaxEstimates);
+    private readonly List<(FoundHand Known, FoundHand? Hand)> _uncertain = new(HandTrackManager.MaxHands);
+    private readonly List<HandLandmarkResult> _detections = new(MaxEstimates);
     private readonly List<TrackedHand> _hands = new(HandTrackManager.MaxHands);
+    private Size _frameSize;
+    private int _estimateCount;
 
     /// <summary>
     /// Gets or sets a value indicating whether OneEuroFilter smoothing is active. Default is <c>true</c>.
@@ -58,45 +112,46 @@ public class HandTracker : IDisposable
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="HandTracker"/> class with optional detector components.
+    /// Initializes a new instance of the <see cref="HandTracker"/> class with custom models, for example in tests.
     /// </summary>
-    /// <param name="palmDetector">Optional custom palm detector instance. Without it, no hands are found.</param>
-    /// <param name="landmarkEstimator">Optional custom landmark estimator instance. Without it, no hands are found.</param>
+    /// <param name="palmDetector">Optional palm detector. Without it, no hands are found.</param>
+    /// <param name="landmarkEstimator">Optional landmark estimator. Without it, no hands are found.</param>
     /// <param name="filtering">Optional smoothing settings. The defaults are used if none are given.</param>
     /// <param name="time">Optional source of the time. The system time is used by default.</param>
-    public HandTracker(
-        PalmDetector? palmDetector = null,
-        HandLandmarkEstimator? landmarkEstimator = null,
+    internal HandTracker(
+        IPalmDetector? palmDetector = null,
+        IHandLandmarkEstimator? landmarkEstimator = null,
         FilterOptions? filtering = null,
         TimeProvider? time = null)
     {
         filtering ??= new FilterOptions();
+        time ??= TimeProvider.System;
 
         _palmDetector = palmDetector;
         _landmarkEstimator = landmarkEstimator;
         _tracks = new HandTrackManager(filtering.MinCutoffFrequency, filtering.BetaSpeedCoefficient, time);
+        _sinceLastSearch = new GestureTimer(time);
     }
 
     /// <summary>
-    /// Processes a single camera video frame through the complete hand tracking pipeline.
+    /// Finds all hands in the next frame.
     /// </summary>
     /// <param name="frame">The raw camera image frame (BGR Mat).</param>
     /// <returns>The visible hands with smoothed landmarks and gestures. The primary hand comes first. The list and its hands are reused for the next frame.</returns>
     public List<TrackedHand> ProcessFrame(Mat frame)
     {
+        _found.Clear();
         _detections.Clear();
+        _estimateCount = 0;
 
-        if (_palmDetector != null && _landmarkEstimator != null)
+        if (_palmDetector != null)
         {
-            List<PalmDetectionResult> palms = _palmDetector.Detect(frame);
-            for (int i = 0; i < Math.Min(palms.Count, MaxPalms); i++)
-            {
-                HandLandmarkResult? result = _landmarkEstimator.Estimate(frame, palms[i]);
-                if (result != null)
-                {
-                    _detections.Add(result);
-                }
-            }
+            FindHands(frame, _palmDetector);
+        }
+
+        foreach (FoundHand found in _found)
+        {
+            _detections.Add(found.Landmarks);
         }
 
         _tracks.Update(_detections, _hands);
@@ -104,9 +159,131 @@ public class HandTracker : IDisposable
         foreach (TrackedHand hand in _hands)
         {
             hand.Gesture = HandGestureClassifier.Classify(hand);
+            _knownHands.Add(_found.Find(found => found.Landmarks == hand.RawResult)!);
         }
 
         return _hands;
+    }
+
+    private void FindHands(Mat frame, IPalmDetector detector)
+    {
+        // The positions only make sense in an image of the same size. This changes with the camera.
+        FoundHand[] knownHands = frame.Size() == _frameSize ? [.. _knownHands] : [];
+        _frameSize = frame.Size();
+
+        // Cleared before anything can fail. Otherwise, a hand that causes an error would cause it in every frame.
+        _knownHands.Clear();
+        _uncertain.Clear();
+
+        foreach (FoundHand known in knownHands)
+        {
+            // Fast hands would usually have to be examined again after a search, so they are searched first.
+            FoundHand? hand = known.IsFast ? null : Examine(frame, known.NextPalm, known.Pose);
+            if (hand is { IsReliable: true })
+            {
+                _found.Add(hand);
+            }
+            else
+            {
+                _uncertain.Add((known, hand));
+            }
+        }
+
+        bool areAllFound = knownHands.Length > 0 && _uncertain.Count == 0;
+        if (!areAllFound || _tracks.HasMissingHands || _sinceLastSearch.Elapsed >= SearchInterval)
+        {
+            _sinceLastSearch.Restart();
+            MatchPalms(frame, detector.Detect(frame));
+        }
+    }
+
+    /// <summary>
+    /// Matches the palms from a search to the hands. Each hand can only have one palm.
+    /// </summary>
+    private void MatchPalms(Mat frame, List<PalmDetectionResult> palms)
+    {
+        foreach (FoundHand hand in _found)
+        {
+            TakeClosest(palms, hand.Pose, SamePalmDistance);
+        }
+
+        // The new position of an uncertain hand can be wrong. For example, it can be on the other hand. So only its
+        // last position counts.
+        _uncertain.RemoveAll(hand =>
+            TakeClosest(palms, hand.Known.Pose, FastHandDistance) is { } palm && TryAdd(Choose(frame, palm, hand.Known, hand.Hand)));
+
+        // The remaining palms may belong to new hands, even if they are close to a known hand.
+        foreach (PalmDetectionResult palm in palms)
+        {
+            TryAdd(Examine(frame, palm, lastPose: null));
+        }
+
+        // The search often misses a fist or a hand at the edge of the image. Its old part of the image still shows it,
+        // unless another hand is there by now.
+        foreach ((FoundHand known, FoundHand? uncertain) in _uncertain)
+        {
+            FoundHand? hand = known.IsFast ? Examine(frame, known.NextPalm, known.Pose) : uncertain;
+            if (hand != null && !_found.Exists(other => IsClose(other.Pose, hand.Pose, SamePalmDistance)))
+            {
+                _found.Add(hand);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Chooses between the result of the old part of the image and the palm from a search.
+    /// </summary>
+    private FoundHand? Choose(Mat frame, PalmDetectionResult palm, FoundHand known, FoundHand? followed)
+    {
+        // After a search, landmarks can change a lot even if the hand is still, because they define a more suitable
+        // part of the image. Two searches in a row show whether the hand has really moved.
+        PalmPose searchPose = PalmPose.Of(palm);
+        bool isStill = known.SearchPose?.IsSimilarTo(searchPose, FastTolerance) == true;
+
+        return isStill && followed is { IsCertain: true }
+            ? followed with { LastPose = null, SearchPose = searchPose }
+            : Examine(frame, palm, known.Pose);
+    }
+
+    /// <summary>
+    /// Finds the palm of a hand and removes it from the list.
+    /// </summary>
+    /// <returns>The closest palm, or <c>null</c> if none is close enough.</returns>
+    private static PalmDetectionResult? TakeClosest(List<PalmDetectionResult> palms, PalmPose hand, double maxDistance)
+    {
+        PalmDetectionResult? closest = palms.MinBy(palm => Vector2.Distance(PalmPose.Of(palm).Center, hand.Center));
+        if (closest == null || !IsClose(hand, PalmPose.Of(closest), maxDistance))
+        {
+            return null;
+        }
+
+        palms.Remove(closest);
+        return closest;
+    }
+
+    private static bool IsClose(PalmPose hand, PalmPose other, double maxDistance)
+    {
+        return Vector2.Distance(hand.Center, other.Center) <= hand.Size * maxDistance;
+    }
+
+    private bool TryAdd(FoundHand? hand)
+    {
+        if (hand != null)
+        {
+            _found.Add(hand);
+        }
+
+        return hand != null;
+    }
+
+    /// <summary>
+    /// Looks for a hand in the given part of the image, unless too many palms have already been examined in this frame.
+    /// </summary>
+    private FoundHand? Examine(Mat frame, PalmDetectionResult palm, PalmPose? lastPose)
+    {
+        return _estimateCount++ < MaxEstimates && _landmarkEstimator?.Estimate(frame, palm) is { } landmarks
+            ? new FoundHand(landmarks, palm, lastPose)
+            : null;
     }
 
     /// <summary>
@@ -125,6 +302,48 @@ public class HandTracker : IDisposable
     {
         _palmDetector?.Dispose();
         _landmarkEstimator?.Dispose();
-        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// A hand in one frame.
+    /// </summary>
+    /// <param name="Landmarks">The landmarks.</param>
+    /// <param name="Palm">Defines the part of the image in which the hand was found.</param>
+    /// <param name="LastPose">Where the hand was in the previous frame, if it was visible there.</param>
+    private sealed record FoundHand(HandLandmarkResult Landmarks, PalmDetectionResult Palm, PalmPose? LastPose)
+    {
+        /// <summary>
+        /// Gets the position, size and direction of the palm.
+        /// </summary>
+        public PalmPose Pose { get; } = PalmPose.Of(Landmarks);
+
+        /// <summary>
+        /// Gets where a search found the palm of this hand in the same frame, if it was needed.
+        /// </summary>
+        public PalmPose? SearchPose { get; init; } = Palm.IsFromLandmarks ? null : PalmPose.Of(Palm);
+
+        /// <summary>
+        /// Gets a value indicating whether the hand has changed a lot since the previous frame.
+        /// </summary>
+        public bool IsFast => LastPose?.IsSimilarTo(Pose, FastTolerance) == false;
+
+        /// <summary>
+        /// Gets a value indicating whether this is most likely a hand.
+        /// </summary>
+        public bool IsCertain => Landmarks.Confidence >= ReliableConfidence;
+
+        /// <summary>
+        /// Gets a value indicating whether this hand can be followed without a search.
+        /// </summary>
+        public bool IsReliable => IsCertain && !IsFast;
+
+        /// <summary>
+        /// Gets the palm that defines the part of the image to examine in the next frame. Landmarks define it more
+        /// precisely than a search, so a palm from a search is never kept.
+        /// </summary>
+        public PalmDetectionResult NextPalm =>
+            Palm.IsFromLandmarks && PalmPose.Of(Palm).IsSimilarTo(Pose, StillTolerance)
+                ? Palm
+                : PalmDetectionResult.FromLandmarks(Landmarks);
     }
 }

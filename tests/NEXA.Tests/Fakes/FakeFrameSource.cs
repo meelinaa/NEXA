@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using NEXA.Application.Abstractions;
 using OpenCvSharp;
@@ -5,7 +6,7 @@ using OpenCvSharp;
 namespace NEXA.Tests.Fakes;
 
 /// <summary>
-/// Replaces the camera. It always delivers the same image, but only as often as the test allows it.
+/// Replaces the camera. It delivers the same image until the test changes it, but only as often as the test allows it.
 /// </summary>
 public sealed class FakeFrameSource : IFrameSource
 {
@@ -36,6 +37,19 @@ public sealed class FakeFrameSource : IFrameSource
     public ConnectInfo? ConnectInfo { get; set; }
 
     /// <summary>
+    /// Replaces the image. The camera waits until this is finished, because it is read on another thread.
+    /// </summary>
+    /// <param name="draw">Draws the new image on a gray background.</param>
+    public void Draw(Action<Mat> draw)
+    {
+        lock (Image)
+        {
+            Image.SetTo(Scalar.All(120));
+            draw(Image);
+        }
+    }
+
+    /// <summary>
     /// Allows one more frame. The first frame is always allowed.
     /// </summary>
     public void AllowFrame()
@@ -59,7 +73,11 @@ public sealed class FakeFrameSource : IFrameSource
             return false;
         }
 
-        Image.CopyTo(image);
+        lock (Image)
+        {
+            Image.CopyTo(image);
+        }
+
         return true;
     }
 

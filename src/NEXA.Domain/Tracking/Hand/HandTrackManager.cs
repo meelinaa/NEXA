@@ -68,6 +68,11 @@ public sealed class HandTrackManager
     public bool SmoothingEnabled { get; set; } = true;
 
     /// <summary>
+    /// Gets a value indicating whether a hand was visible a moment ago, but not in the last frame.
+    /// </summary>
+    public bool HasMissingHands => Array.Exists(_tracks, track => track.IsActive && !IsVisible(track));
+
+    /// <summary>
     /// Processes the detected hands of the current frame.
     /// </summary>
     /// <param name="detections">All detected hands, including possible duplicates.</param>

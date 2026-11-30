@@ -7,6 +7,7 @@ using NEXA.Infrastructure.Vision.Detection;
 using NEXA.Infrastructure.Vision.Face;
 using NEXA.Infrastructure.Vision.Hand;
 using NEXA.Infrastructure.Vision.Onnx;
+using NEXA.Tests.Fakes;
 using OpenCvSharp;
 using Xunit;
 
@@ -86,6 +87,20 @@ public class OnnxModelTests
         };
 
         AssertFewAllocations(() => estimator.Estimate(frame, palm));
+    }
+
+    // This can happen if a known hand leaves the image. On the right and at the bottom, it used to cause an error.
+    [Theory]
+    [InlineData(2000, 360)]
+    [InlineData(-1000, 360)]
+    [InlineData(640, 1500)]
+    [InlineData(640, -1000)]
+    public void HandLandmarkEstimator_APalmOutsideTheImage_IsNoHand(float x, float y)
+    {
+        using HandLandmarkEstimator estimator = new(FindModel("handpose_estimation.onnx"));
+        using Mat frame = CreateFrame();
+
+        Assert.Null(estimator.Estimate(frame, PalmDetectionResult.FromLandmarks(FakeHandModels.CreateHand(x, y))));
     }
 
     [Fact]

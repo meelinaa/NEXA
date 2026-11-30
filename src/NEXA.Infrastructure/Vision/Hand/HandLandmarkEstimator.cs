@@ -16,7 +16,7 @@ namespace NEXA.Infrastructure.Vision.Hand;
 /// <b>What it is:</b> A high-precision deep learning regressor that estimates 21 anatomical 3D finger joints from an isolated hand crop.
 /// </para>
 /// </summary>
-public class HandLandmarkEstimator : IDisposable
+public class HandLandmarkEstimator : IHandLandmarkEstimator
 {
     private readonly OnnxModel _model;
     private readonly float _confThreshold;
@@ -52,12 +52,14 @@ public class HandLandmarkEstimator : IDisposable
     /// </summary>
     /// <param name="frame">The raw original camera frame (BGR Mat).</param>
     /// <param name="palm">The Stage 1 palm detection result containing bounding box and alignment keypoints.</param>
-    /// <returns>A <see cref="HandLandmarkResult"/> with 21 joint landmarks, or <c>null</c> if confidence falls below threshold.</returns>
+    /// <returns>A <see cref="HandLandmarkResult"/> with 21 joint landmarks, or <c>null</c> if confidence falls below threshold or the palm is outside the image.</returns>
     public HandLandmarkResult? Estimate(Mat frame, PalmDetectionResult palm)
     {
         // 1. Initial crop and square padding to allow full 360-degree in-plane rotation without clipping corners
-        (Mat crop1, Rect2f palmBox1, Point2f bias1) = CropAndPadFromPalm(frame, palm.Box, forRotation: true);
+        (Mat? crop1, Rect2f palmBox1, Point2f bias1) = CropAndPadFromPalm(frame, palm.Box, forRotation: true);
         using Mat? crop1Mat = crop1;
+        if (crop1Mat == null) return null;
+
         Cv2.CvtColor(crop1Mat, _rgbMat, ColorConversionCodes.BGR2RGB);
 
         Point2f padBias = new(bias1.X, bias1.Y);
@@ -105,8 +107,10 @@ public class HandLandmarkEstimator : IDisposable
         Rect2f rotPalmBox = new(minX, minY, Math.Max(1f, maxX - minX), Math.Max(1f, maxY - minY));
 
         // 2. Crop the upright rotated hand and resize to 224x224 for neural network input
-        (Mat crop2, Rect2f rotPalmBoxEnlarged, _) = CropAndPadFromPalm(_rotatedImage, rotPalmBox, forRotation: false);
+        (Mat? crop2, Rect2f rotPalmBoxEnlarged, _) = CropAndPadFromPalm(_rotatedImage, rotPalmBox, forRotation: false);
         using Mat? crop2Mat = crop2;
+        if (crop2Mat == null) return null;
+
         Cv2.Resize(crop2Mat, _resizedCrop, new Size(InputSize, InputSize), 0, 0, InterpolationFlags.Area);
 
         // 3. Fill the model input [Batch=1, Height=224, Width=224, Channels=3] and execute the inference
@@ -189,9 +193,9 @@ public class HandLandmarkEstimator : IDisposable
     }
 
     /// <summary>
-    /// Helper method to crop, expand, and pad a sub-region around a palm box.
+    /// Helper method to crop, expand, and pad a sub-region around a palm box. The result is empty if this region is outside the image.
     /// </summary>
-    private static (Mat cropped, Rect2f bbox, Point2f bias) CropAndPadFromPalm(Mat image, Rect2f palmBox, bool forRotation)
+    private static (Mat? cropped, Rect2f bbox, Point2f bias) CropAndPadFromPalm(Mat image, Rect2f palmBox, bool forRotation)
     {
         float[] shiftVector = forRotation ? PalmBoxPreShift : PalmBoxShift;
         float enlargeScale = forRotation ? PalmBoxPreEnlarge : PalmBoxEnlarge;
@@ -216,6 +220,7 @@ public class HandLandmarkEstimator : IDisposable
 
         if (cropX + cropW > image.Width) cropW = image.Width - cropX;
         if (cropY + cropH > image.Height) cropH = image.Height - cropY;
+        if (cropW <= 0 || cropH <= 0) return default;
 
         Mat cropped = new Mat(image, new Rect(cropX, cropY, cropW, cropH)).Clone();
 
