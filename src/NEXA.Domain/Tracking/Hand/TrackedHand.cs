@@ -78,8 +78,8 @@ public class TrackedHand
     public Vector2 PalmCenter => SmoothedLandmarks2D.Length > 9 ? SmoothedLandmarks2D[9] : default;
 
     /// <summary>
-    /// Gets the size of the palm in pixels. All gestures use it to compare distances and speeds, so they work the
-    /// same at any distance from the camera.
+    /// Gets the size of the palm in pixels. Gestures use it to compare distances and speeds, so they work the same at
+    /// any distance from the camera.
     /// <para>
     /// A tilted palm looks shorter or narrower, so the larger of its length and 1.3 times its width counts. In the
     /// HaGRIDv2 dataset, the palm of a flat hand that faces the camera is about 1.4 times as long as wide.

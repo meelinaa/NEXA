@@ -36,8 +36,8 @@ public class CircleUndoDetectorTests
     {
         Update(HandPose.Peace, 0);
 
-        Update(HandPose.HalfClosed, 20);
         _time.Advance(TimeSpan.FromMilliseconds(100));
+        Update(HandPose.HalfClosed, 20);
 
         Assert.Equal(CircleUndoAction.Redo, Update(HandPose.Peace, 43));
     }

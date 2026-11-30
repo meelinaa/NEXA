@@ -41,6 +41,9 @@ dotnet_style_qualification_for_event = false:warning
 # Every member has an access modifier
 dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
 
+# Without this setting, the build does not report names that break the rules below
+dotnet_diagnostic.IDE1006.severity = warning
+
 # Private fields are called _likeThis
 dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private

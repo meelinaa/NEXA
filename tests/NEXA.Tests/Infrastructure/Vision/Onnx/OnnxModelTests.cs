@@ -103,6 +103,29 @@ public class OnnxModelTests
         Assert.Null(estimator.Estimate(frame, PalmDetectionResult.FromLandmarks(FakeHandModels.CreateHand(x, y))));
     }
 
+    // The examined part is four times as large as the palm. While it is turned, black corners are added. They must not
+    // show what is next to this part.
+    [Fact]
+    public void HandLandmarkEstimator_OnlyUsesTheExaminedPartOfTheImage()
+    {
+        using HandLandmarkEstimator estimator = new(FindModel("handpose_estimation.onnx"), confThreshold: 0f);
+        PalmDetectionResult palm = PalmDetectionResult.FromLandmarks(FakeHandModels.CreateHand(640, 360, size: 80, rotation: 45));
+        Rect part = new((int)palm.Box.X, (int)palm.Box.Y, (int)palm.Box.Width, (int)palm.Box.Height);
+        part.Inflate(part.Width * 3 / 2 + 2, part.Height * 3 / 2 + 2);
+
+        using Mat frame = CreateFrame();
+        using Mat frameWithOtherBackground = new(frame.Size(), frame.Type(), Scalar.All(255));
+        using (Mat source = new(frame, part))
+        using (Mat target = new(frameWithOtherBackground, part))
+        {
+            source.CopyTo(target);
+        }
+
+        Assert.Equal(
+            estimator.Estimate(frame, palm)!.Landmarks,
+            estimator.Estimate(frameWithOtherBackground, palm)!.Landmarks);
+    }
+
     [Fact]
     public void BlazeFaceDetector_AllocatesAlmostNothingPerFrame()
     {
