@@ -14,9 +14,7 @@ public class CommandLineOptionsTests
     {
         CommandLineOptions options = CommandLineOptions.Parse([]);
 
-        Assert.Null(options.CameraIndex);
-        Assert.Null(options.StreamUrl);
-        Assert.False(options.UseSmartphone);
+        Assert.Equal(new Webcam(Index: null), options.Source.Value);
         Assert.False(options.ShowDemoObject);
     }
 
@@ -26,7 +24,7 @@ public class CommandLineOptionsTests
     [InlineData("--CAM")]
     public void Parse_ReadsCameraIndex(string name)
     {
-        Assert.Equal(2, CommandLineOptions.Parse([name, "2"]).CameraIndex);
+        Assert.Equal(new Webcam(2), CommandLineOptions.Parse([name, "2"]).Source.Value);
     }
 
     [Theory]
@@ -35,7 +33,7 @@ public class CommandLineOptionsTests
     [InlineData("--remote")]
     public void Parse_ReadsSmartphoneMode(string name)
     {
-        Assert.True(CommandLineOptions.Parse([name]).UseSmartphone);
+        Assert.Equal(new PhoneCamera(), CommandLineOptions.Parse([name]).Source.Value);
     }
 
     [Fact]
@@ -47,16 +45,31 @@ public class CommandLineOptionsTests
     [Fact]
     public void Parse_KeepsUpperAndLowerCaseOfTheUrl()
     {
-        Assert.Equal("http://host/Video?Key=A", CommandLineOptions.Parse(["--url", "http://host/Video?Key=A"]).StreamUrl);
+        CommandLineOptions options = CommandLineOptions.Parse(["--url", "http://host/Video?Key=A"]);
+
+        Assert.Equal(new NetworkCamera("http://host/Video?Key=A"), options.Source.Value);
     }
 
     [Fact]
     public void Parse_ReadsSeveralOptions_AndIgnoresUnknownOnes()
     {
-        CommandLineOptions options = CommandLineOptions.Parse(["--unknown", "--cam", "1", "--url", "rtsp://host"]);
+        CommandLineOptions options = CommandLineOptions.Parse(["--unknown", "--cam", "1", "--demo"]);
 
-        Assert.Equal(1, options.CameraIndex);
-        Assert.Equal("rtsp://host", options.StreamUrl);
+        Assert.Equal(new Webcam(1), options.Source.Value);
+        Assert.True(options.ShowDemoObject);
+    }
+
+    // NEXA used to choose one of them without telling the user.
+    [Theory]
+    [InlineData("--cam", "1", "--phone")]
+    [InlineData("--phone", "--url", "rtsp://host")]
+    [InlineData("--url", "rtsp://host", "--cam", "1")]
+    [InlineData("--cam", "0", "--cam", "1")]
+    public void Parse_WithSeveralVideoSources_ExplainsTheError(params string[] args)
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => CommandLineOptions.Parse(args));
+
+        Assert.Equal("Choose only one video source: --cam, --url or --phone.", error.Message);
     }
 
     [Theory]

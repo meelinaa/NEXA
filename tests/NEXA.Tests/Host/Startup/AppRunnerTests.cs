@@ -24,7 +24,7 @@ public class AppRunnerTests
     {
         using LogEntries log = LogEntries.Collect();
 
-        int exitCode = AppRunner.Run(() => CommandLineOptions.Parse(["--cam", "abc"]).UseSmartphone);
+        int exitCode = AppRunner.Run(() => CommandLineOptions.Parse(["--cam", "abc"]).ShowDemoObject);
 
         Assert.Equal(1, exitCode);
         LogEvent entry = Assert.Single(log.All);

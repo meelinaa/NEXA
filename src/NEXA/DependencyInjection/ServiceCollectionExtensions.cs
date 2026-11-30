@@ -74,7 +74,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IInputSink, Win32InputSink>();
         services.AddSingleton<IAudioSink, Win32AudioSink>();
         services.AddSingleton<IScreenshotSink, Win32ScreenshotSink>();
-        services.AddSingleton(sp => CreateFrameSource(startOptions, configuration.Camera, sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => CreateFrameSource(startOptions.Source, configuration.Camera, sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IDisplaySink, OpenCvDisplaySink>();
         services.AddSingleton<IKeyboardEventSource, Win32KeyboardEventSource>();
         services.AddSingleton<IGlobalHotkey, Win32GlobalHotkey>();
@@ -159,19 +159,13 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    private static IFrameSource CreateFrameSource(CommandLineOptions startOptions, CameraOptions camera, TimeProvider time)
+    private static IFrameSource CreateFrameSource(VideoSource source, CameraOptions camera, TimeProvider time)
     {
-        if (startOptions.StreamUrl != null)
+        return source switch
         {
-            return VideoCaptureFrameSource.ForStream(startOptions.StreamUrl, time);
-        }
-
-        // The receiver for the phone camera only starts when the user asks for it
-        if (startOptions.UseSmartphone)
-        {
-            return new PhoneCameraFrameSource();
-        }
-
-        return VideoCaptureFrameSource.ForWebcam(startOptions.CameraIndex ?? camera.DeviceIndex, camera, time);
+            Webcam webcam => VideoCaptureFrameSource.ForWebcam(webcam.Index ?? camera.DeviceIndex, camera, time),
+            NetworkCamera network => VideoCaptureFrameSource.ForStream(network.Address, time),
+            PhoneCamera => new PhoneCameraFrameSource()
+        };
     }
 }

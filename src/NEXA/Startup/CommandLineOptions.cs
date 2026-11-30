@@ -8,19 +8,10 @@ namespace NEXA.Startup;
 public sealed record CommandLineOptions
 {
     /// <summary>
-    /// Index of the webcam (<c>--cam</c>). If it is not set, the value from appsettings.json is used.
+    /// Where the camera images come from (<c>--cam</c>, <c>--url</c> or <c>--phone</c>). The default is the webcam
+    /// from appsettings.json.
     /// </summary>
-    public int? CameraIndex { get; private init; }
-
-    /// <summary>
-    /// Address of a network video stream (<c>--url</c>).
-    /// </summary>
-    public string? StreamUrl { get; private init; }
-
-    /// <summary>
-    /// Whether to start the receiver for the smartphone camera (<c>--phone</c>).
-    /// </summary>
-    public bool UseSmartphone { get; private init; }
+    public VideoSource Source { get; private init; } = new Webcam();
 
     /// <summary>
     /// Whether to show the virtual test object for demonstrations (<c>--demo</c>).
@@ -32,25 +23,28 @@ public sealed record CommandLineOptions
     /// </summary>
     /// <param name="args">The arguments passed to the program.</param>
     /// <returns>The parsed options.</returns>
-    /// <exception cref="ArgumentException">An option has a missing or invalid value.</exception>
+    /// <exception cref="ArgumentException">
+    /// An option has a missing or invalid value, or there is more than one video source.
+    /// </exception>
     public static CommandLineOptions Parse(string[] args)
     {
-        CommandLineOptions options = new();
+        VideoSource? source = null;
+        bool showDemoObject = false;
 
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i].ToLowerInvariant())
             {
                 case "--phone" or "--smartphone" or "--remote":
-                    options = options with { UseSmartphone = true };
+                    SetSource(new PhoneCamera());
                     break;
 
                 case "--demo":
-                    options = options with { ShowDemoObject = true };
+                    showDemoObject = true;
                     break;
 
                 case "--url":
-                    options = options with { StreamUrl = GetValue(args, ref i) };
+                    SetSource(new NetworkCamera(GetValue(args, ref i)));
                     break;
 
                 case "--cam" or "--camera":
@@ -60,12 +54,20 @@ public sealed record CommandLineOptions
                         throw new ArgumentException($"'{value}' is not a valid camera index. Use a number such as 0 or 1.");
                     }
 
-                    options = options with { CameraIndex = index };
+                    SetSource(new Webcam(index));
                     break;
             }
         }
 
-        return options;
+        return new CommandLineOptions { Source = source ?? new Webcam(), ShowDemoObject = showDemoObject };
+
+        // Otherwise, it would be unclear which source is used
+        void SetSource(VideoSource newSource)
+        {
+            source = source.HasValue
+                ? throw new ArgumentException("Choose only one video source: --cam, --url or --phone.")
+                : newSource;
+        }
     }
 
     private static string GetValue(string[] args, ref int i)
