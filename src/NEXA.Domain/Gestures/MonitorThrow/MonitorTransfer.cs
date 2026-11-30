@@ -26,13 +26,13 @@ public static class MonitorTransfer
     /// <param name="window">The window.</param>
     /// <param name="direction">The direction of the next monitor.</param>
     /// <param name="inputSink">Finds the monitors and changes the window.</param>
-    /// <returns><c>false</c> if there is only one monitor, or if the window no longer exists.</returns>
+    /// <returns><c>false</c> if there is only one monitor, or if the window is minimized or no longer exists.</returns>
     public static bool Move(WindowId window, MonitorThrowDirection direction, IInputSink inputSink)
     {
         Rectangle[] monitors = inputSink.GetMonitors().OrderBy(monitor => monitor.X).ToArray();
-        if (monitors.Length < 2 || inputSink.GetWindowInfo(window) is not { } info)
+        if (monitors.Length < 2 || inputSink.GetWindowInfo(window) is not { IsMinimized: false } info)
         {
-            return false;
+            return false; // A minimized window would be restored at its old position, even after it was moved
         }
 
         int source = Array.IndexOf(monitors, GetMonitor(monitors, info.Area));

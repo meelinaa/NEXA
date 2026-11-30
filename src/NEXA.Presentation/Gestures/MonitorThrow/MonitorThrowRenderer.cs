@@ -38,7 +38,7 @@ public static class MonitorThrowRenderer
         }
 
         // 2. Holographic Monitor Transfer Animation
-        if (state.SinceLastThrow.TryGetProgress(FeedbackDuration, out float progress))
+        if (state.HasMovedWindow && state.SinceLastThrow.TryGetProgress(FeedbackDuration, out float progress))
         {
             int cx = (int)state.LastSwipeCenter.X;
             int cy = (int)state.LastSwipeCenter.Y;

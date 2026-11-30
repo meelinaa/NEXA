@@ -67,7 +67,7 @@ public class MonitorThrowController : IHudStatusProvider, IGestureController
         MonitorThrowDecision? decision = Detector.Update(hand, _inputSink);
         if (decision != null)
         {
-            MonitorTransfer.Move(decision.Window, decision.Direction, _inputSink);
+            State.HasMovedWindow = MonitorTransfer.Move(decision.Window, decision.Direction, _inputSink);
         }
     }
 

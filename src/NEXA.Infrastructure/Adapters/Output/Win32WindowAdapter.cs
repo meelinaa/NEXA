@@ -139,7 +139,7 @@ public class Win32WindowAdapter
         Rectangle area = GetArea(rect);
         Rectangle restoredArea = isMaximized || isMinimized ? GetArea(placement.rcNormalPosition) : area;
 
-        return new WindowInfo(TextSanitizer.ToSafeAscii(GetTitle(hwnd)), area, restoredArea, isMaximized);
+        return new WindowInfo(TextSanitizer.ToSafeAscii(GetTitle(hwnd)), area, restoredArea, isMaximized, isMinimized);
     }
 
     private static unsafe string GetTitle(IntPtr hwnd)

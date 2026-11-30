@@ -29,6 +29,7 @@ public class MonitorTransferTests
     public void TheWindow_KeepsItsRelativePositionAndSize(
         int startX, MonitorThrowDirection direction, int x, int y, int width, int height)
     {
+        _inputSink.LastFocusedWindow = null;
         SetWindow(new Rectangle(startX, startX < 0 ? 150 : 300, 800, 600));
 
         Assert.True(MonitorTransfer.Move(Window, direction, _inputSink));
@@ -47,6 +48,30 @@ public class MonitorTransferTests
 
         WindowInfo expected = new("Test", Large, new Rectangle(2800, 600, 1600, 1200), IsMaximized: true);
         Assert.Equal(expected, _inputSink.Windows[Window]);
+    }
+
+    // It was maximized on another monitor than the one with its normal position.
+    [Fact]
+    public void TheNormalPosition_IsConvertedFromItsOwnMonitor()
+    {
+        _inputSink.Windows[Window] = new WindowInfo("Test", Primary, new Rectangle(-800, 150, 400, 300), IsMaximized: true);
+
+        Assert.True(MonitorTransfer.Move(Window, MonitorThrowDirection.Right, _inputSink));
+
+        WindowInfo expected = new("Test", Large, new Rectangle(2800, 200, 1600, 1200), IsMaximized: true);
+        Assert.Equal(expected, _inputSink.Windows[Window]);
+    }
+
+    // Windows would restore it at its old position, so it would not have moved at all.
+    [Fact]
+    public void AMinimizedWindow_IsIgnored()
+    {
+        _inputSink.MinimizeWindow(Window);
+        WindowInfo before = _inputSink.Windows[Window];
+
+        Assert.False(MonitorTransfer.Move(Window, MonitorThrowDirection.Right, _inputSink));
+
+        Assert.Equal(before, _inputSink.Windows[Window]);
     }
 
     // At least 120 pixels of the window stay on the monitor, so that the mouse can reach it.

@@ -54,6 +54,12 @@ public class MonitorThrowState(TimeProvider time)
     public string LastDirection { get; internal set; } = string.Empty;
 
     /// <summary>
+    /// Gets a value indicating whether the last throw has moved the window. With only one monitor, for example, it
+    /// stays where it is.
+    /// </summary>
+    public bool HasMovedWindow { get; internal set; }
+
+    /// <summary>
     /// 2D image coordinates of the palm center where the throw animation originates.
     /// </summary>
     public Vector2 LastSwipeCenter { get; internal set; }

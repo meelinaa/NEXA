@@ -110,6 +110,25 @@ public sealed class Win32WindowAdapterTests
         Assert.Equal(new WindowInfo("NEXA test", window.Bounds, StartBounds, isMaximized), info);
     }
 
+    // After a minimized window is moved, Windows still restores it at its old position. NEXA does not move it at all.
+    [Fact]
+    public void AMinimizedWindow_KeepsItsNormalPosition()
+    {
+        Rectangle moved = new(1000, 500, 300, 200);
+        WindowInfo? info = null;
+
+        WindowState window = ChangeHangingWindow(
+            handle =>
+            {
+                _adapter.MinimizeWindow(handle);
+                _adapter.SetWindowArea(handle, moved);
+            },
+            afterwards: handle => info = Win32WindowAdapter.GetWindowInfo(handle));
+
+        Assert.Equal(moved.Location, window.Bounds.Location);
+        Assert.Equal(new WindowInfo("NEXA test", window.Bounds, StartBounds, IsMaximized: false, IsMinimized: true), info);
+    }
+
     [Fact]
     public void AClosedWindow_HasNoInfo()
     {

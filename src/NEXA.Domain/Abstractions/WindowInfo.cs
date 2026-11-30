@@ -9,4 +9,6 @@ namespace NEXA.Domain.Abstractions;
 /// <param name="Area">The current position and size on the desktop.</param>
 /// <param name="RestoredArea">The position and size without maximizing or minimizing. Otherwise the same as the area.</param>
 /// <param name="IsMaximized">Whether the window is maximized.</param>
-public sealed record WindowInfo(string Title, Rectangle Area, Rectangle RestoredArea, bool IsMaximized);
+/// <param name="IsMinimized">Whether the window is minimized, so that it is not visible.</param>
+public sealed record WindowInfo(
+    string Title, Rectangle Area, Rectangle RestoredArea, bool IsMaximized, bool IsMinimized = false);

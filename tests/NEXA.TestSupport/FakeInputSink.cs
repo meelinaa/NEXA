@@ -77,11 +77,11 @@ public class FakeInputSink : IInputSink
         RedoCount++;
     }
 
-    // Like Windows, this does not end the maximized state. The program must restore the window first.
+    // Like in Windows, this only changes a maximized or minimized window until it is restored.
     public void SetWindowArea(WindowId window, Rectangle area)
     {
         WindowInfo info = GetOrCreate(window);
-        Windows[window] = info with { Area = area, RestoredArea = info.IsMaximized ? info.RestoredArea : area };
+        Windows[window] = info with { Area = area, RestoredArea = info.IsMaximized || info.IsMinimized ? info.RestoredArea : area };
     }
 
     public void BringWindowToForeground(WindowId window)
@@ -94,19 +94,29 @@ public class FakeInputSink : IInputSink
     {
         WindowInfo info = GetOrCreate(window);
         Point center = new(info.RestoredArea.X + info.RestoredArea.Width / 2, info.RestoredArea.Y + info.RestoredArea.Height / 2);
-        Windows[window] = info with { Area = Monitors.Find(monitor => monitor.Contains(center)), IsMaximized = true };
+        Windows[window] = info with
+        {
+            Area = Monitors.Find(monitor => monitor.Contains(center)),
+            IsMaximized = true,
+            IsMinimized = false
+        };
         MaximizeCount++;
     }
 
     public void MinimizeWindow(WindowId window)
     {
-        Windows[window] = GetOrCreate(window) with { Area = new Rectangle(-32000, -32000, 160, 28), IsMaximized = false };
+        Windows[window] = GetOrCreate(window) with
+        {
+            Area = new Rectangle(-32000, -32000, 160, 28),
+            IsMaximized = false,
+            IsMinimized = true
+        };
     }
 
     public void RestoreWindow(WindowId window)
     {
         WindowInfo info = GetOrCreate(window);
-        Windows[window] = info with { Area = info.RestoredArea, IsMaximized = false };
+        Windows[window] = info with { Area = info.RestoredArea, IsMaximized = false, IsMinimized = false };
     }
 
     public WindowId? GetWindowAt(int screenX, int screenY)
