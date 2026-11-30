@@ -30,6 +30,18 @@ public class CircleUndoDetectorTests
         Assert.Equal(expected, Update(HandPose.Peace, rotation));
     }
 
+    // If the hand points to the left, its angle jumps from 180 to -180 degrees. Without a correction, a small turn to
+    // the left would look like a large turn to the right, so NEXA would redo something instead of undoing it.
+    [Theory]
+    [InlineData(-100, -145, CircleUndoAction.Undo)]
+    [InlineData(-145, -100, CircleUndoAction.Redo)]
+    public void AHandThatPointsToTheLeft_TriggersTheRightAction(double start, double end, CircleUndoAction expected)
+    {
+        Assert.Equal(CircleUndoAction.None, Update(HandPose.Peace, start));
+
+        Assert.Equal(expected, Update(HandPose.Peace, end));
+    }
+
     // Single frames can be recognized incorrectly.
     [Fact]
     public void AShortInterruption_IsIgnored()

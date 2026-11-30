@@ -27,6 +27,24 @@ public class WindowResizeDetectorTests
         Assert.Equal(100, detector.State.CurrentHeight, 5.0);
     }
 
+    [Theory]
+    [InlineData(HandGesture.Pinch, true)]
+    [InlineData(HandGesture.PinchClosed, true)]
+    [InlineData(HandGesture.L, true)]
+    [InlineData(HandGesture.Pointing, true)]
+    [InlineData(HandGesture.OpenPalm, false)]
+    [InlineData(HandGesture.Fist, false)]
+    public void OnlyCertainGestures_StartResizing(HandGesture gesture, bool isStarted)
+    {
+        WindowResizeDetector detector = new();
+        TrackedHand hand = HandPoses.Create(HandPose.L);
+        hand.Gesture = gesture;
+
+        detector.Update(hand, 800, 600, 1920, 1080);
+
+        Assert.Equal(isStarted, detector.State.IsActive);
+    }
+
     // [R]IGHT-BICEP: Verifies that widening the thumb-index aperture continuously magnifies window dimensions above baseline.
     [Fact]
     public void Update_WithWiderFingerAperture_ScalesWindowDimensionsUp()

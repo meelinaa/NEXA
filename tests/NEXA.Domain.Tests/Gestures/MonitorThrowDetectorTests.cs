@@ -75,6 +75,19 @@ public class MonitorThrowDetectorTests
         }
     }
 
+    [Fact]
+    public void AClosedPinch_DoesNotThrowTheWindow()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            TrackedHand hand = HandPoses.Create(HandPose.EdgeOn, 500 + 45 * i);
+            hand.Gesture = HandGesture.PinchClosed;
+
+            Assert.Null(Update(hand));
+            Assert.False(_detector.State.IsEdgeOnPosture);
+        }
+    }
+
     // Otherwise, this gesture would block all others until the program ends.
     [Fact]
     public void WithoutFocusedWindow_TheHandDoesNotCountAsEdgeOn()

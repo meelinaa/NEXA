@@ -38,6 +38,18 @@ public class ScrollDetectorSwipeTests
         Assert.True(_detector.State.WaitingForRest);
     }
 
+    // An open hand does not have to point up.
+    [Theory]
+    [InlineData(HandGesture.HandUp)]
+    [InlineData(HandGesture.HandDown)]
+    [InlineData(HandGesture.OpenPalm)]
+    public void EveryOpenHand_CanScroll(HandGesture gesture)
+    {
+        Move(20, frames: 4, gesture: gesture);
+
+        Assert.NotEqual(0, _detector.State.MomentumVelocity);
+    }
+
     // Half-closed hands are often relaxed hands that are not supposed to scroll.
     [Theory]
     [InlineData(HandPose.HalfClosed)]
@@ -228,14 +240,18 @@ public class ScrollDetectorSwipeTests
         Assert.False(_detector.IsWindowActive);
     }
 
-    private void Move(float pixelsPerFrame, int frames, float size = 100, HandPose pose = HandPose.Open)
+    private void Move(
+        float pixelsPerFrame, int frames, float size = 100, HandPose pose = HandPose.Open, HandGesture? gesture = null)
     {
         for (int i = 0; i < frames; i++)
         {
             _y += pixelsPerFrame;
             _time.Advance(FrameTime);
             _detector.NotifyPointerActive(); // Keep the scrolling switched on
-            _detector.Update(HandPoses.Create(pose, 640, _y, size));
+
+            TrackedHand hand = HandPoses.Create(pose, 640, _y, size);
+            hand.Gesture = gesture ?? hand.Gesture;
+            _detector.Update(hand);
         }
     }
 }

@@ -154,6 +154,51 @@ public class TwoHandGestureDetectorTests
     }
 
     [Fact]
+    public void Maximize_WithoutAWindow_DoesNothing()
+    {
+        TwoHandGestureDetector detector = CreateReadyDetector(new FakeTimeProvider(), out FakeInputSink inputSink);
+        inputSink.LastFocusedWindow = null;
+
+        Assert.Null(TouchAndSeparate(detector, inputSink));
+    }
+
+    // After a screenshot, the hands are close together and then move apart.
+    [Fact]
+    public void Maximize_RightAfterAScreenshot_DoesNothing()
+    {
+        FakeTimeProvider time = new();
+        TwoHandGestureDetector detector = CreateReadyDetector(time, out FakeInputSink inputSink);
+        detector.State.SinceLastScreenshot.Restart();
+
+        time.Advance(TimeSpan.FromSeconds(1.99));
+        Assert.Null(TouchAndSeparate(detector, inputSink));
+
+        time.Advance(TimeSpan.FromSeconds(0.02));
+        Assert.Equal(new MaximizeAction(Window), TouchAndSeparate(detector, inputSink));
+    }
+
+    // With other distances, the hands do not belong together. The palm size is 100 px.
+    [Theory]
+    [InlineData(79, false)]
+    [InlineData(81, true)]
+    [InlineData(399, true)]
+    [InlineData(401, false)]
+    public void Minimize_DependsOnTheDistanceBetweenTheHands(float distance, bool isMinimized)
+    {
+        FakeTimeProvider time = new();
+        TwoHandGestureDetector detector = CreateReadyDetector(time, out FakeInputSink inputSink);
+        TwoHandAction? action = null;
+
+        for (int i = 0; i < 5; i++)
+        {
+            time.Advance(TimeSpan.FromMilliseconds(33));
+            action ??= detector.Update([CreateHandAt(500, i * 20), CreateHandAt(500 + distance, i * 20)], inputSink);
+        }
+
+        Assert.Equal(isMinimized ? new MinimizeAction(Window) : null, action);
+    }
+
+    [Fact]
     public void Suspend_DiscardsTheTouch()
     {
         TwoHandGestureDetector detector = CreateReadyDetector(new FakeTimeProvider(), out FakeInputSink inputSink);
@@ -174,6 +219,22 @@ public class TwoHandGestureDetectorTests
         TwoHandGestureDetector detector = new(time: time);
         detector.NotifyFistReleased();
         return detector;
+    }
+
+    private static TwoHandAction? TouchAndSeparate(TwoHandGestureDetector detector, FakeInputSink inputSink)
+    {
+        detector.Update(CreatePointingHands(10), inputSink);
+        detector.Update(CreatePointingHands(10), inputSink);
+        return detector.Update(CreatePointingHands(200), inputSink);
+    }
+
+    private static TrackedHand CreateHandAt(float x, float y)
+    {
+        TrackedHand hand = new();
+        hand.SmoothedLandmarks2D[0] = new Vector2(x, y + 100);
+        hand.SmoothedLandmarks2D[9] = new Vector2(x, y);
+        hand.SmoothedLandmarks2D[8] = new Vector2(x, y - 100);
+        return hand;
     }
 
     /// <summary>

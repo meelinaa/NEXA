@@ -18,6 +18,13 @@ public class CommandLineOptionsTests
         Assert.False(options.ShowDemoObject);
     }
 
+    // Without start options, NEXA uses this object.
+    [Fact]
+    public void ANewObject_UsesTheWebcamFromTheSettings()
+    {
+        Assert.Equal(new Webcam(Index: null), new CommandLineOptions().Source.Value);
+    }
+
     [Theory]
     [InlineData("--cam")]
     [InlineData("--camera")]
