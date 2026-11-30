@@ -39,9 +39,9 @@ public static class PalmBoxDecoder
         int inputWidth,
         int inputHeight)
     {
-        List<Rect2d> candidateBoxes = new();
-        List<float> candidateScores = new();
-        List<Point2f[]> candidateLandmarks = new();
+        List<Rect2d> candidateBoxes = [];
+        List<float> candidateScores = [];
+        List<Point2f[]> candidateLandmarks = [];
 
         for (int i = 0; i < anchors.Length; i++)
         {
@@ -82,7 +82,7 @@ public static class PalmBoxDecoder
             candidateLandmarks.Add(keypoints);
         }
 
-        List<PalmDetectionResult> results = new();
+        List<PalmDetectionResult> results = [];
         if (candidateBoxes.Count == 0)
         {
             return results;

@@ -29,11 +29,11 @@ public class FakeInputSink : IInputSink
     public WindowId? LastFocusedWindow { get; set; } = new WindowId(0x1000);
     public string LastFocusedTitle { get; set; } = "Test Window";
 
-    public List<Rectangle> Monitors { get; set; } = new()
-    {
+    public List<Rectangle> Monitors { get; set; } =
+    [
         new Rectangle(0, 0, 1920, 1080),
         new Rectangle(1920, 0, 1920, 1080)
-    };
+    ];
 
     public Dictionary<WindowId, WindowInfo> Windows { get; } = new()
     {

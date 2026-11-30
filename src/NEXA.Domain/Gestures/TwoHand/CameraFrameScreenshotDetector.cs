@@ -112,11 +112,9 @@ public static class CameraFrameScreenshotDetector
         Vector2 thumb1 = hand1.SmoothedLandmarks2D[4];
         Vector2 thumb2 = hand2.SmoothedLandmarks2D[4];
 
-        float minX = Math.Min(Math.Min(thumb1.X, index1.X), Math.Min(thumb2.X, index2.X));
-        float maxX = Math.Max(Math.Max(thumb1.X, index1.X), Math.Max(thumb2.X, index2.X));
-        float minY = Math.Min(Math.Min(thumb1.Y, index1.Y), Math.Min(thumb2.Y, index2.Y));
-        float maxY = Math.Max(Math.Max(thumb1.Y, index1.Y), Math.Max(thumb2.Y, index2.Y));
+        ReadOnlySpan<float> x = [thumb1.X, index1.X, thumb2.X, index2.X];
+        ReadOnlySpan<float> y = [thumb1.Y, index1.Y, thumb2.Y, index2.Y];
 
-        return new RectangleF(minX, minY, Math.Max(20f, maxX - minX), Math.Max(20f, maxY - minY));
+        return new RectangleF(x.Min(), y.Min(), Math.Max(20f, x.Max() - x.Min()), Math.Max(20f, y.Max() - y.Min()));
     }
 }

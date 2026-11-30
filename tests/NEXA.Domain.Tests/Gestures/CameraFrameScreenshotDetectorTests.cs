@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 using System.Linq;
 using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
@@ -41,6 +42,36 @@ public class CameraFrameScreenshotDetectorTests
         _time.Advance(TimeSpan.FromSeconds(2));
         Assert.True(Update(first, second));
         Assert.False(Update(first, second)); // Blocked for two seconds
+    }
+
+    // Every fingertip is on a different side of the frame, so a missing one would change it.
+    [Fact]
+    public void TheFrame_ContainsAllFourFingertips()
+    {
+        TrackedHand first = new() { Gesture = HandGesture.L };
+        first.SmoothedLandmarks2D[4] = new Vector2(100, 300);
+        first.SmoothedLandmarks2D[8] = new Vector2(250, 120);
+        TrackedHand second = new() { Gesture = HandGesture.L };
+        second.SmoothedLandmarks2D[4] = new Vector2(420, 310);
+        second.SmoothedLandmarks2D[8] = new Vector2(300, 480);
+
+        CameraFrameScreenshotDetector.Update(first, second, _state, avgPalmSize: 100);
+        Assert.Equal(RectangleF.FromLTRB(100, 120, 420, 480), _state.LiveCameraFrameRect);
+
+        CameraFrameScreenshotDetector.Update(second, first, _state, avgPalmSize: 100);
+        Assert.Equal(RectangleF.FromLTRB(100, 120, 420, 480), _state.LiveCameraFrameRect);
+    }
+
+    [Fact]
+    public void TheFrame_IsNeverSmallerThan20Pixels()
+    {
+        TrackedHand hand = new() { Gesture = HandGesture.L };
+        hand.SmoothedLandmarks2D[4] = new Vector2(100, 300);
+        hand.SmoothedLandmarks2D[8] = new Vector2(105, 310);
+
+        CameraFrameScreenshotDetector.Update(hand, hand, _state, avgPalmSize: 100);
+
+        Assert.Equal(new RectangleF(100, 300, 20, 20), _state.LiveCameraFrameRect);
     }
 
     [Theory]

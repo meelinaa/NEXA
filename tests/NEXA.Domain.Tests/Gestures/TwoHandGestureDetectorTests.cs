@@ -38,7 +38,7 @@ public class TwoHandGestureDetectorTests
         h2.SmoothedLandmarks2D[0] = new Vector2(615, 400);
         h2.SmoothedLandmarks2D[9] = new Vector2(615, 350);
 
-        List<TrackedHand> twoHandsList = new() { h1, h2 };
+        List<TrackedHand> twoHandsList = [h1, h2];
         testTwoHand.Update(twoHandsList, inputSink);
         testTwoHand.Update(twoHandsList, inputSink);
         Assert.True(testTwoHand.State.IsTouchActive, "Touch anchor should be active.");

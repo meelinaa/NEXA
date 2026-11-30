@@ -22,7 +22,7 @@ public static class PalmAnchorGenerator
     /// <returns>An array of normalized [ax, ay] anchor coordinates.</returns>
     public static float[][] GenerateAnchors()
     {
-        List<float[]> anchors = new(2016);
+        List<float[]> anchors = [with(capacity: 2016)];
 
         // Feature Map 1: 24x24 grid (stride 8) - 2 anchors per cell
         for (int y = 0; y < 24; y++)

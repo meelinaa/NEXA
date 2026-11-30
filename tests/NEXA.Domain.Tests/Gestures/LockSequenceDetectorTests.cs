@@ -22,11 +22,11 @@ public class LockSequenceDetectorTests
 
         TrackedHand seqOpenHand1 = CreateOpenHand(400);
         TrackedHand seqOpenHand2 = CreateOpenHand(600);
-        List<TrackedHand> dualOpenHands = new() { seqOpenHand1, seqOpenHand2 };
+        List<TrackedHand> dualOpenHands = [seqOpenHand1, seqOpenHand2];
 
         TrackedHand seqFistHand1 = CreateFistHand(400);
         TrackedHand seqFistHand2 = CreateFistHand(600);
-        List<TrackedHand> dualFistHands = new() { seqFistHand1, seqFistHand2 };
+        List<TrackedHand> dualFistHands = [seqFistHand1, seqFistHand2];
 
         testLockDetector.Update(dualOpenHands);
         testLockDetector.Update(dualOpenHands);
@@ -55,8 +55,8 @@ public class LockSequenceDetectorTests
         TrackedHand singleOpen = CreateOpenHand(500);
         TrackedHand singleFist = CreateFistHand(500);
 
-        List<TrackedHand> singleOpenList = new() { singleOpen };
-        List<TrackedHand> singleFistList = new() { singleFist };
+        List<TrackedHand> singleOpenList = [singleOpen];
+        List<TrackedHand> singleFistList = [singleFist];
 
         testLockDetector.Update(singleOpenList);
         testLockDetector.Update(singleOpenList);

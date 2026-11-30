@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Domain.Gestures.HearNoEvil;
@@ -104,6 +105,31 @@ public class HearNoEvilDetectorTests
     {
         Assert.Equal(0, CountToggles(TimeSpan.FromSeconds(3), [CreateHand(740, 410)], Face));
         Assert.False(_detector.State.IsInProximity);
+    }
+
+    // If the face is far away, one hand can be close to both ears.
+    [Fact]
+    public void OneHandAtBothEars_DoesNothing()
+    {
+        TrackedFace smallFace = new() { LeftEar = new Vector2(620, 400), RightEar = new Vector2(580, 400), EarRadius = 60f };
+        List<TrackedHand> hands = [CreateHand(600, 400), CreateHand(1000, 650)];
+
+        Assert.Equal(0, CountToggles(TimeSpan.FromSeconds(3), hands, smallFace));
+        Assert.False(_detector.State.IsInProximity);
+    }
+
+    [Theory]
+    [InlineData(0, 1, 2)]
+    [InlineData(1, 0, 2)]
+    [InlineData(2, 0, 1)]
+    [InlineData(0, 2, 1)]
+    [InlineData(1, 2, 0)]
+    [InlineData(2, 1, 0)]
+    public void TheOrderOfTheHands_DoesNotMatter(params int[] order)
+    {
+        TrackedHand[] hands = [CreateHand(740, 410), CreateHand(460, 410), CreateHand(1100, 650)];
+
+        Assert.Equal(1, CountToggles(TimeSpan.FromSeconds(2.2), [.. order.Select(index => hands[index])], Face));
     }
 
     // Two touching hands in front of the face are a screenshot frame.

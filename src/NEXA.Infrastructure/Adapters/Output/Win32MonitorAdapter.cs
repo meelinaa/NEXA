@@ -20,7 +20,7 @@ public static class Win32MonitorAdapter
     /// <returns>A list of bounding rectangles in virtual desktop screen space. The primary monitor starts at 0/0.</returns>
     public static List<Rectangle> GetMonitors()
     {
-        List<Rectangle> monitors = new();
+        List<Rectangle> monitors = [];
 
         Win32NativeInterop.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hMon, IntPtr hdc, ref Win32NativeInterop.RECT rc, IntPtr data) =>
         {

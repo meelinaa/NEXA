@@ -54,7 +54,7 @@ public class BlazeFaceDetector : IDisposable
     /// </summary>
     private static float[][] GenerateAnchors()
     {
-        List<float[]> anchors = new(896);
+        List<float[]> anchors = [with(capacity: 896)];
 
         // Grid 1: 16x16 (stride 8) - 2 anchors per cell = 512
         for (int y = 0; y < 16; y++)
@@ -172,7 +172,7 @@ public class BlazeFaceDetector : IDisposable
         // 5. Non-Maximum Suppression (NMS)
         CvDnn.NMSBoxes(candidateBoxes, candidateScores, _scoreThreshold, _nmsThreshold, out int[] indices);
 
-        List<BlazeFaceDetectionResult> results = new(indices.Length);
+        List<BlazeFaceDetectionResult> results = [with(capacity: indices.Length)];
         for (int i = 0; i < indices.Length; i++)
         {
             int idx = indices[i];

@@ -45,6 +45,11 @@ public class HearNoEvilDetector
     /// </summary>
     private const double MinPalmDistance = 1.2;
 
+    /// <summary>
+    /// The landmarks that can cover an ear: the wrist, all fingertips and three knuckles.
+    /// </summary>
+    private static readonly int[] CoveringLandmarks = [0, 4, 8, 12, 16, 20, 5, 9, 17];
+
     private float _earRadius;
 
     /// <summary>
@@ -115,33 +120,23 @@ public class HearNoEvilDetector
             return false;
         }
 
-        // Key joint indices to test: Wrist (0), Thumb Tip (4), Index Tip (8), Middle Tip (12), Ring Tip (16), Pinky Tip (20), Knuckles (5, 9, 17)
-        int[] probeIndices = [0, 4, 8, 12, 16, 20, 5, 9, 17];
-
         // 1. Verify that two distinct hands are covering the left and right ears respectively
         bool inEarPose = false;
-        for (int i = 0; i < hands.Count; i++)
+    search:
+        foreach (TrackedHand left in hands)
         {
-            for (int j = 0; j < hands.Count; j++)
+            if (!IsHandNearTarget(left, State.LastLeftEar, _earRadius))
             {
-                if (i == j)
-                {
-                    continue;
-                }
-
-                bool leftCovered = IsHandNearTarget(hands[i], State.LastLeftEar, _earRadius, probeIndices);
-                bool rightCovered = IsHandNearTarget(hands[j], State.LastRightEar, _earRadius, probeIndices);
-
-                if (leftCovered && rightCovered)
-                {
-                    inEarPose = true;
-                    break;
-                }
+                continue;
             }
 
-            if (inEarPose)
+            foreach (TrackedHand right in hands)
             {
-                break;
+                if (right != left && IsHandNearTarget(right, State.LastRightEar, _earRadius))
+                {
+                    inEarPose = true;
+                    break search;
+                }
             }
         }
 
@@ -171,22 +166,11 @@ public class HearNoEvilDetector
         return true;
     }
 
-    private static bool IsHandNearTarget(
-        TrackedHand hand,
-        Vector2 target,
-        float radius,
-        int[] probeIndices)
+    private static bool IsHandNearTarget(TrackedHand hand, Vector2 target, float radius)
     {
-        for (int p = 0; p < probeIndices.Length; p++)
+        foreach (int landmark in CoveringLandmarks)
         {
-            int jointIdx = probeIndices[p];
-            if (jointIdx >= hand.SmoothedLandmarks2D.Length)
-            {
-                continue;
-            }
-
-            Vector2 joint = hand.SmoothedLandmarks2D[jointIdx];
-            if (Vector2.Distance(joint, target) <= radius)
+            if (Vector2.Distance(hand.SmoothedLandmarks2D[landmark], target) <= radius)
             {
                 return true;
             }

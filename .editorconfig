@@ -28,6 +28,9 @@ csharp_style_var_when_type_is_apparent = false:warning
 csharp_style_var_elsewhere = false:warning
 csharp_style_implicit_object_creation_when_type_is_apparent = true:suggestion
 
+# Lists are created with brackets, such as [] or [with(capacity: 10)]
+dotnet_diagnostic.IDE0028.severity = warning
+
 # Braces may only be left out when the block fits on one line
 csharp_prefer_braces = when_multiline:suggestion
 csharp_new_line_before_open_brace = all

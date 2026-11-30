@@ -84,11 +84,11 @@ public sealed class HandTracker : IDisposable
     private readonly GestureTimer _sinceLastSearch;
 
     // Reused for every frame
-    private readonly List<FoundHand> _knownHands = new(HandTrackManager.MaxHands);
-    private readonly List<FoundHand> _found = new(MaxEstimates);
-    private readonly List<(FoundHand Known, FoundHand? Hand)> _uncertain = new(HandTrackManager.MaxHands);
-    private readonly List<HandLandmarkResult> _detections = new(MaxEstimates);
-    private readonly List<TrackedHand> _hands = new(HandTrackManager.MaxHands);
+    private readonly List<FoundHand> _knownHands = [with(capacity: HandTrackManager.MaxHands)];
+    private readonly List<FoundHand> _found = [with(capacity: MaxEstimates)];
+    private readonly List<(FoundHand Known, FoundHand? Hand)> _uncertain = [with(capacity: HandTrackManager.MaxHands)];
+    private readonly List<HandLandmarkResult> _detections = [with(capacity: MaxEstimates)];
+    private readonly List<TrackedHand> _hands = [with(capacity: HandTrackManager.MaxHands)];
     private Size _frameSize;
     private int _estimateCount;
 

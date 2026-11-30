@@ -31,8 +31,8 @@ public class Win32AudioSinkTests
     /// <summary>
     /// Error codes of Windows. .NET turns them into different exceptions.
     /// </summary>
-    public static TheoryData<uint> ErrorCodes => new()
-    {
+    public static TheoryData<uint> ErrorCodes =>
+    [
         0x88890004, // The device is no longer available: COMException
         0x80070005, // UnauthorizedAccessException
         0x80070002, // FileNotFoundException
@@ -40,7 +40,7 @@ public class Win32AudioSinkTests
         0x80070057, // ArgumentException
         0x80004001, // NotImplementedException
         0x80004003 // NullReferenceException
-    };
+    ];
 
     [Fact]
     public void SpeakersAndMicrophone_AreControlledSeparately()
