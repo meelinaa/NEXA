@@ -82,12 +82,12 @@ public class HandLandmarkEstimator : IHandLandmarkEstimator
         using Mat? rotMat = Cv2.GetRotationMatrix2D(centerPalmBox, angleDeg, 1.0);
         Cv2.WarpAffine(_rgbMat, _rotatedImage, rotMat, new Size(_rgbMat.Width, _rgbMat.Height));
 
-        double m00 = rotMat.At<double>(0, 0);
-        double m01 = rotMat.At<double>(0, 1);
-        double m02 = rotMat.At<double>(0, 2);
-        double m10 = rotMat.At<double>(1, 0);
-        double m11 = rotMat.At<double>(1, 1);
-        double m12 = rotMat.At<double>(1, 2);
+        double m00 = rotMat[0, 0];
+        double m01 = rotMat[0, 1];
+        double m02 = rotMat[0, 2];
+        double m10 = rotMat[1, 0];
+        double m11 = rotMat[1, 1];
+        double m12 = rotMat[1, 2];
 
         // Rotate palm keypoints to compute the rotated bounding box
         float minX = float.MaxValue, minY = float.MaxValue;
@@ -130,10 +130,10 @@ public class HandLandmarkEstimator : IHandLandmarkEstimator
         float scaleFactor = Math.Max(rotBoxW, rotBoxH) / InputSize;
 
         using Mat? coordsRotMat = Cv2.GetRotationMatrix2D(new Point2f(0, 0), angleDeg, 1.0);
-        double c00 = coordsRotMat.At<double>(0, 0);
-        double c01 = coordsRotMat.At<double>(0, 1);
-        double c10 = coordsRotMat.At<double>(1, 0);
-        double c11 = coordsRotMat.At<double>(1, 1);
+        double c00 = coordsRotMat[0, 0];
+        double c01 = coordsRotMat[0, 1];
+        double c10 = coordsRotMat[1, 0];
+        double c11 = coordsRotMat[1, 1];
 
         // Inverse affine transformation parameters
         double invM00 = m00;

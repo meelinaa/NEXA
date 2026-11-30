@@ -77,8 +77,8 @@ public class FaceLandmarkEstimator : IDisposable
         using Mat rotMat = Cv2.GetRotationMatrix2D(center, angleDeg, InputSize / (double)boxSize);
 
         // Adjust translation so face center maps to center of 192x192 patch
-        rotMat.Set(0, 2, rotMat.At<double>(0, 2) - centerX + InputSize / 2.0);
-        rotMat.Set(1, 2, rotMat.At<double>(1, 2) - centerY + InputSize / 2.0);
+        rotMat[0, 2] = rotMat[0, 2] - centerX + InputSize / 2.0;
+        rotMat[1, 2] = rotMat[1, 2] - centerY + InputSize / 2.0;
 
         Cv2.WarpAffine(image, _warpedMat, rotMat, new Size(InputSize, InputSize), InterpolationFlags.Linear, BorderTypes.Constant, Scalar.All(0));
         Cv2.CvtColor(_warpedMat, _rgbMat, ColorConversionCodes.BGR2RGB);
@@ -99,12 +99,12 @@ public class FaceLandmarkEstimator : IDisposable
         // 5. Invert Affine Transform to unproject landmarks back to original camera pixel coordinates
         Cv2.InvertAffineTransform(rotMat, _invRotMat);
 
-        double m00 = _invRotMat.At<double>(0, 0);
-        double m01 = _invRotMat.At<double>(0, 1);
-        double m02 = _invRotMat.At<double>(0, 2);
-        double m10 = _invRotMat.At<double>(1, 0);
-        double m11 = _invRotMat.At<double>(1, 1);
-        double m12 = _invRotMat.At<double>(1, 2);
+        double m00 = _invRotMat[0, 0];
+        double m01 = _invRotMat[0, 1];
+        double m02 = _invRotMat[0, 2];
+        double m10 = _invRotMat[1, 0];
+        double m11 = _invRotMat[1, 1];
+        double m12 = _invRotMat[1, 2];
 
         Vector2[] landmarks = new Vector2[468];
         for (int i = 0; i < 468; i++)
