@@ -105,6 +105,27 @@ public sealed class PhoneCameraFrameSourceTests : IDisposable
         Assert.False(_source.Read(_frame));
     }
 
+    // The phone camera also brings the remote control, so the phone can stop NEXA
+    [Fact]
+    public async Task ThePhone_CanStopNexa()
+    {
+        NEXA.Application.Gestures.EmergencyStop emergencyStop = new();
+        using PhoneCameraFrameSource source = new(() => IPAddress.Loopback, new NEXA.Application.Gestures.RemoteControl(emergencyStop));
+        Assert.True(source.Open());
+        Uri url = new(source.ConnectInfo!.Url);
+        using HttpClient client = new(new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback = (_, certificate, _, _) =>
+                certificate?.GetCertHashString(HashAlgorithmName.SHA256) == source.ConnectInfo.CertificateFingerprint
+        });
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", url.Fragment[1..]);
+
+        using HttpResponseMessage response = await client.PostAsync(new Uri(url, "/stop"), null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.True(emergencyStop.IsActive);
+    }
+
     private ConnectInfo Open()
     {
         Assert.True(_source.Open());

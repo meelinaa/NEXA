@@ -25,6 +25,7 @@ using NEXA.Domain.Gestures.Mouse;
 using NEXA.Domain.Gestures.Presentation;
 using NEXA.Domain.Gestures.Scroll;
 using NEXA.Domain.Gestures.ShhhMute;
+using NEXA.Domain.Gestures.SmartHome;
 using NEXA.Domain.Gestures.TwoHand;
 using NEXA.Domain.Gestures.VirtualObject;
 using NEXA.Domain.Gestures.Volume;
@@ -39,6 +40,7 @@ using NEXA.Infrastructure.Adapters.Display;
 using NEXA.Infrastructure.Adapters.Input;
 using NEXA.Infrastructure.Adapters.Output;
 using NEXA.Infrastructure.Adapters.Output.Brightness;
+using NEXA.Infrastructure.Adapters.SmartHome;
 using NEXA.Infrastructure.Calibration;
 using NEXA.Infrastructure.CustomGestures;
 using NEXA.Infrastructure.Practice;
@@ -62,6 +64,7 @@ using NEXA.Presentation.Gestures.Mouse;
 using NEXA.Presentation.Gestures.Presentation;
 using NEXA.Presentation.Gestures.Scroll;
 using NEXA.Presentation.Gestures.ShhhMute;
+using NEXA.Presentation.Gestures.SmartHome;
 using NEXA.Presentation.Gestures.TwoHand;
 using NEXA.Presentation.Gestures.VirtualObject;
 using NEXA.Presentation.Gestures.Volume;
@@ -122,6 +125,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IStatusIndicator, Win32TrayIcon>();
         services.AddSingleton<IDesktopOverlay, Win32DesktopOverlay>();
         services.AddSingleton<RemoteControl>();
+        services.AddSingleton<ICredentialStore, WindowsCredentialStore>();
+        services.AddSingleton(sp => CreateSmartHome(configuration.SmartHome, sp.GetRequiredService<ICredentialStore>()));
 
         // 2. Vision Models & Trackers
         services.AddSingleton(sp => new HandTracker(configuration.Tracking, configuration.Filtering, sp.GetRequiredService<TimeProvider>()));
@@ -217,6 +222,9 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IInputSink>(), new TrackSkipDetector(sp.GetRequiredService<TimeProvider>())));
         services.AddSingleton<ISwitchableGesture>(sp => new PinchZoomController(
             sp.GetRequiredService<IInputSink>(), new PinchZoomDetector(sp.GetRequiredService<TimeProvider>())));
+        services.AddSingleton<ISwitchableGesture>(sp => new SmartHomeController(
+            sp.GetRequiredService<ISmartHomeSink>(),
+            new LightGestureDetector(sp.GetRequiredService<TimeProvider>()) { Enabled = configuration.SmartHome.Enabled }));
         services.AddSingleton<ISwitchableGesture>(sp => new CustomGestureController(
             sp.GetRequiredService<IInputSink>(),
             sp.GetRequiredService<IProgramLauncher>(),
@@ -307,6 +315,14 @@ public static class ServiceCollectionExtensions
         }
 
         return selector;
+    }
+
+    // Without a server, NEXA never opens a connection. The password stays in the Windows Credential Manager.
+    private static ISmartHomeSink CreateSmartHome(SmartHomeOptions options, ICredentialStore credentials)
+    {
+        return string.IsNullOrWhiteSpace(options.Host)
+            ? new NoSmartHome()
+            : new MqttLightSink(options.Host, options.Port, options.Topic, credentials.Read(options.CredentialName));
     }
 
     private static IFrameSource CreateFrameSource(IServiceProvider services, VideoSource source, CameraOptions camera)

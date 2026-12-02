@@ -36,4 +36,9 @@ public class NexaConfiguration
     /// Gets or sets the profiles for single programs. A program without a profile uses the normal settings.
     /// </summary>
     public List<ProfileOptions> Profiles { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the connection to a lamp in the smart home.
+    /// </summary>
+    public SmartHomeOptions SmartHome { get; set; } = new();
 }
