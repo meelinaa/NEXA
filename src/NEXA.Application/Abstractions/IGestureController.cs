@@ -31,6 +31,12 @@ public interface IGestureController
     bool IsEngaged { get; }
 
     /// <summary>
+    /// Gets a value indicating whether the gesture also runs while NEXA sleeps. Only functions that do not react to
+    /// the hands use this, for example locking the PC when nobody is there.
+    /// </summary>
+    bool WorksWhileAsleep => false;
+
+    /// <summary>
     /// Updates the gesture for the current frame and performs its action when it is complete.
     /// </summary>
     /// <param name="context">The hands and the face in the current frame.</param>

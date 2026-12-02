@@ -26,6 +26,33 @@ public class FakeInputSink : IInputSink
     public int UndoCount { get; private set; }
     public int RedoCount { get; private set; }
 
+    /// <summary>Gets every switch of the virtual desktop: <c>true</c> for the right one.</summary>
+    public List<bool> DesktopSwitches { get; } = [];
+
+    /// <summary>Gets every change of the title: <c>true</c> for the next one.</summary>
+    public List<bool> TrackSkips { get; } = [];
+
+    /// <summary>Gets the zoom steps of every call. Positive values zoom in.</summary>
+    public List<int> ZoomSteps { get; } = [];
+
+    /// <summary>Gets where the left button clicked.</summary>
+    public List<(int X, int Y)> ClickPositions { get; } = [];
+
+    /// <summary>Gets a value indicating whether the left button is pressed at the moment.</summary>
+    public bool IsLeftButtonDown { get; private set; }
+
+    /// <summary>Gets how often the left button was pressed for dragging.</summary>
+    public int PressCount { get; private set; }
+
+    /// <summary>Gets how often the left button was released after dragging.</summary>
+    public int ReleaseCount { get; private set; }
+
+    /// <summary>Gets how often the right button clicked.</summary>
+    public int RightClickCount { get; private set; }
+
+    /// <summary>Gets every key combination that was sent.</summary>
+    public List<KeyCombination> SentKeys { get; } = [];
+
     public WindowId? LastFocusedWindow { get; set; } = new WindowId(0x1000);
     public string LastFocusedTitle { get; set; } = "Test Window";
 
@@ -50,6 +77,29 @@ public class FakeInputSink : IInputSink
     public void Click()
     {
         ClickCount++;
+        ClickPositions.Add((CursorX, CursorY));
+    }
+
+    public void PressLeftButton()
+    {
+        IsLeftButtonDown = true;
+        PressCount++;
+    }
+
+    public void ReleaseLeftButton()
+    {
+        IsLeftButtonDown = false;
+        ReleaseCount++;
+    }
+
+    public void RightClick()
+    {
+        RightClickCount++;
+    }
+
+    public void SendKeys(KeyCombination keys)
+    {
+        SentKeys.Add(keys);
     }
 
     public void Scroll(int wheelDelta)
@@ -65,6 +115,21 @@ public class FakeInputSink : IInputSink
     public void SendMediaPlayPause()
     {
         MediaPlayPauseCount++;
+    }
+
+    public void SwitchDesktop(bool toTheRight)
+    {
+        DesktopSwitches.Add(toTheRight);
+    }
+
+    public void SkipTrack(bool forward)
+    {
+        TrackSkips.Add(forward);
+    }
+
+    public void Zoom(int steps)
+    {
+        ZoomSteps.Add(steps);
     }
 
     public void SendUndo()

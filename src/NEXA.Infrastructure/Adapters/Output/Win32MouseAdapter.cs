@@ -36,6 +36,32 @@ public static class Win32MouseAdapter
     }
 
     /// <summary>
+    /// Presses the left mouse button and keeps it pressed.
+    /// </summary>
+    public static void PressLeftButton()
+    {
+        Send(new Win32NativeInterop.MOUSEINPUT { dwFlags = Win32NativeInterop.MOUSEEVENTF_LEFTDOWN });
+    }
+
+    /// <summary>
+    /// Releases the left mouse button.
+    /// </summary>
+    public static void ReleaseLeftButton()
+    {
+        Send(new Win32NativeInterop.MOUSEINPUT { dwFlags = Win32NativeInterop.MOUSEEVENTF_LEFTUP });
+    }
+
+    /// <summary>
+    /// Clicks with the right mouse button.
+    /// </summary>
+    public static void RightClick()
+    {
+        Send(
+            new Win32NativeInterop.MOUSEINPUT { dwFlags = Win32NativeInterop.MOUSEEVENTF_RIGHTDOWN },
+            new Win32NativeInterop.MOUSEINPUT { dwFlags = Win32NativeInterop.MOUSEEVENTF_RIGHTUP });
+    }
+
+    /// <summary>
     /// Injects a mouse wheel scroll event into the operating system.
     /// </summary>
     /// <param name="wheelDelta">Signed integer magnitude of scroll rotation (standard notch is 120; positive = UP, negative = DOWN).</param>

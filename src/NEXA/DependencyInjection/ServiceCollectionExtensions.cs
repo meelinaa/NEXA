@@ -3,14 +3,19 @@ using Microsoft.Extensions.DependencyInjection;
 using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
 using NEXA.Application.Gestures;
+using NEXA.Application.Profiles;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.Arbitration;
+using NEXA.Domain.Gestures.AwayLock;
 using NEXA.Domain.Gestures.CircleUndo;
+using NEXA.Domain.Gestures.Desktop;
 using NEXA.Domain.Gestures.HearNoEvil;
 using NEXA.Domain.Gestures.Lock;
+using NEXA.Domain.Gestures.Media;
 using NEXA.Domain.Gestures.MonitorThrow;
 using NEXA.Domain.Gestures.Mouse;
+using NEXA.Domain.Gestures.Presentation;
 using NEXA.Domain.Gestures.Scroll;
 using NEXA.Domain.Gestures.ShhhMute;
 using NEXA.Domain.Gestures.TwoHand;
@@ -18,6 +23,8 @@ using NEXA.Domain.Gestures.VirtualObject;
 using NEXA.Domain.Gestures.Volume;
 using NEXA.Domain.Gestures.Wake;
 using NEXA.Domain.Gestures.WindowGrab;
+using NEXA.Domain.Gestures.Zoom;
+using NEXA.Domain.Profiles;
 using NEXA.Engine;
 using NEXA.Infrastructure.Adapters.Capture;
 using NEXA.Infrastructure.Adapters.Capture.Phone;
@@ -28,17 +35,22 @@ using NEXA.Infrastructure.Recording;
 using NEXA.Infrastructure.Vision;
 using NEXA.Infrastructure.Vision.Face;
 using NEXA.Infrastructure.Vision.Hand;
+using NEXA.Presentation.Gestures.AwayLock;
 using NEXA.Presentation.Gestures.CircleUndo;
+using NEXA.Presentation.Gestures.Desktop;
 using NEXA.Presentation.Gestures.HearNoEvil;
 using NEXA.Presentation.Gestures.Lock;
+using NEXA.Presentation.Gestures.Media;
 using NEXA.Presentation.Gestures.MonitorThrow;
 using NEXA.Presentation.Gestures.Mouse;
+using NEXA.Presentation.Gestures.Presentation;
 using NEXA.Presentation.Gestures.Scroll;
 using NEXA.Presentation.Gestures.ShhhMute;
 using NEXA.Presentation.Gestures.TwoHand;
 using NEXA.Presentation.Gestures.VirtualObject;
 using NEXA.Presentation.Gestures.Volume;
 using NEXA.Presentation.Gestures.WindowGrab;
+using NEXA.Presentation.Gestures.Zoom;
 using NEXA.Presentation.Overlays;
 using NEXA.Startup;
 
@@ -72,8 +84,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IGestureArbitrator, GestureArbitrator>();
 
-        // 1. Output Sinks & Interop Adapters
-        services.AddSingleton<IInputSink, Win32InputSink>();
+        // 1. Output Sinks & Interop Adapters. With profiles, some actions send the keys of the program in front.
+        services.AddSingleton<IForegroundApp, Win32ForegroundApp>();
+        services.AddSingleton(sp => new ProfileSelector(sp.GetRequiredService<IForegroundApp>(), CreateProfiles(configuration)));
+        services.AddSingleton<Win32InputSink>();
+        services.AddSingleton<IInputSink>(sp => configuration.Profiles.Count == 0
+            ? sp.GetRequiredService<Win32InputSink>()
+            : new ProfileInputSink(sp.GetRequiredService<Win32InputSink>(), sp.GetRequiredService<ProfileSelector>()));
+        services.AddSingleton<IUserActivity, Win32UserActivity>();
         services.AddSingleton<IAudioSink, Win32AudioSink>();
         services.AddSingleton<IScreenshotSink, Win32ScreenshotSink>();
         services.AddSingleton(sp => CreateFrameSource(sp, startOptions.Source, configuration.Camera));
@@ -81,6 +99,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IKeyboardEventSource, Win32KeyboardEventSource>();
         services.AddSingleton<IGlobalHotkey, Win32GlobalHotkey>();
         services.AddSingleton<IStatusIndicator, Win32TrayIcon>();
+        services.AddSingleton<IDesktopOverlay, Win32DesktopOverlay>();
 
         // 2. Vision Models & Trackers
         services.AddSingleton(sp => new HandTracker(configuration.Tracking, configuration.Filtering, sp.GetRequiredService<TimeProvider>()));
@@ -130,6 +149,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<TwoHandActionExecutor>();
 
         // 5. Domain Controllers
+        services.AddSingleton(sp => new PinchButtonDetector(sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<MouseController>();
         services.AddSingleton<ScrollController>();
         services.AddSingleton<VolumeController>();
@@ -163,11 +183,78 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IGestureArbitrator>(),
             sp.GetRequiredService<EmergencyStop>(),
             sp.GetRequiredService<TimeProvider>(),
-            sp.GetService<WakeDetector>()));
+            sp.GetService<WakeDetector>(),
+            GetCheckedProfiles(sp, configuration)));
+        services.AddSingleton<ISwitchableGesture>(sp => new DesktopSwitchController(
+            sp.GetRequiredService<IInputSink>(), new DesktopSwipeDetector(sp.GetRequiredService<TimeProvider>())));
+        services.AddSingleton<ISwitchableGesture>(sp => new TrackSkipController(
+            sp.GetRequiredService<IInputSink>(), new TrackSkipDetector(sp.GetRequiredService<TimeProvider>())));
+        services.AddSingleton<ISwitchableGesture>(sp => new PinchZoomController(
+            sp.GetRequiredService<IInputSink>(), new PinchZoomDetector(sp.GetRequiredService<TimeProvider>())));
+        services.AddSingleton<ISwitchableGesture>(sp => new PresentationController(
+            sp.GetRequiredService<IInputSink>(),
+            new SlideDetector(sp.GetRequiredService<TimeProvider>()),
+            sp.GetRequiredService<ScreenCoordinateMapper>(),
+            sp.GetRequiredService<IForegroundApp>(),
+            gestures.PresentationApps.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)));
+        services.AddSingleton<ISwitchableGesture>(sp => new AwayLockController(
+            sp.GetRequiredService<IInputSink>(),
+            sp.GetRequiredService<IUserActivity>(),
+            new AwayLockDetector(
+                sp.GetRequiredService<TimeProvider>(),
+                TimeSpan.FromSeconds(gestures.AwaySeconds),
+                TimeSpan.FromSeconds(gestures.LockCountdownSeconds))
+            {
+                Enabled = gestures.LockWhenAway
+            }));
+        services.AddSingleton(sp => new DesktopFeedback(
+            sp.GetRequiredService<IDesktopOverlay>(),
+            sp.GetRequiredService<NexaControllerBundle>(),
+            sp.GetRequiredService<EmergencyStop>(),
+            sp.GetRequiredService<IInputSink>())
+        {
+            Enabled = gestures.ShowFeedbackOnDesktop
+        });
         services.AddSingleton<OverlayRenderer>();
         services.AddSingleton<NexaEngine>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Turns the checked settings into profiles.
+    /// </summary>
+    /// <param name="configuration">The checked settings.</param>
+    /// <returns>One profile for each program.</returns>
+    internal static IEnumerable<AppProfile> CreateProfiles(NexaConfiguration configuration)
+    {
+        return configuration.Profiles.Select(profile => new AppProfile(
+            profile.App,
+            profile.Off,
+            profile.Keys.ToDictionary(pair => pair.Key, pair => KeyCombination.Parse(pair.Value))));
+    }
+
+    // A misspelled gesture would otherwise silently switch nothing off
+    private static ProfileSelector? GetCheckedProfiles(IServiceProvider services, NexaConfiguration configuration)
+    {
+        if (configuration.Profiles.Count == 0)
+        {
+            return null;
+        }
+
+        ProfileSelector selector = services.GetRequiredService<ProfileSelector>();
+        HashSet<string> names = [.. services.GetRequiredService<NexaControllerBundle>().Gestures.Select(gesture => gesture.Name)];
+        foreach (ProfileOptions profile in configuration.Profiles)
+        {
+            string? unknown = profile.Off.FirstOrDefault(name => !names.Contains(name));
+            if (unknown != null)
+            {
+                throw new InvalidOperationException(
+                    $"The profile for {profile.App} switches off the unknown gesture '{unknown}'. Known gestures: {string.Join(", ", names.Order())}.");
+            }
+        }
+
+        return selector;
     }
 
     private static IFrameSource CreateFrameSource(IServiceProvider services, VideoSource source, CameraOptions camera)

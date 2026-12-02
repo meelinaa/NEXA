@@ -315,6 +315,24 @@ public sealed class GestureCoordinatorTests : IDisposable
         Assert.Null(_arbitrator.ActiveGesture);
     }
 
+    // Locking the PC when nobody is there must also work while NEXA sleeps, because then nobody is there
+    [Fact]
+    public void WhileNexaSleeps_OnlyFunctionsWithoutHandsRun()
+    {
+        StubGesture hands = new("mouse");
+        StubGesture watcher = new("away") { WorksWhileAsleep = true };
+        WakeDetector wake = new(_time, TimeSpan.FromSeconds(0.1), TimeSpan.FromSeconds(30));
+        GestureCoordinator coordinator = new([hands, watcher], _arbitrator, _emergencyStop, _time, wake);
+
+        RunFrame(coordinator, HandPoses.Create(HandPose.Fist));
+        RunFrame(coordinator, HandPoses.Create(HandPose.Fist));
+
+        Assert.Equal(0, hands.ProcessCount);
+        Assert.Equal(2, hands.SuspendCount);
+        Assert.Equal(2, watcher.ProcessCount);
+        Assert.Equal(0, watcher.SuspendCount);
+    }
+
     private GestureCoordinator Create(params StubGesture[] gestures)
     {
         return new GestureCoordinator(gestures.Cast<IGestureController>(), _arbitrator, _emergencyStop, _time);
@@ -344,6 +362,8 @@ public sealed class GestureCoordinatorTests : IDisposable
         public GesturePriority Priority { get; set; } = GesturePriority.OneHand;
 
         public bool IsEngaged { get; set; }
+
+        public bool WorksWhileAsleep { get; set; }
 
         public Action? OnProcess { get; set; }
 

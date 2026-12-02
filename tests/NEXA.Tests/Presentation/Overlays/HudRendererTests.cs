@@ -59,10 +59,47 @@ public class HudRendererTests
         Assert.True(Cv2.Norm(frame) > 0);
     }
 
+    // Each new gesture adds a line. The box must grow, otherwise the last lines would be outside of it.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(11)]
+    [InlineData(20)]
+    public void TheHud_GrowsWithTheNumberOfLines(int lines)
+    {
+        using Mat frame = new(720, 1280, MatType.CV_8UC3, Scalar.All(0));
+        StatusProvider[] providers = [.. Enumerable.Range(0, lines).Select(i => new StatusProvider($"Line {i}"))];
+
+        new HudRenderer().Render(frame, 30, 1, true, providers);
+
+        Rect area = HudRenderer.GetArea(lines);
+        Assert.Equal(new Rect(10, 10, 390, System.Math.Max(256, 66 + (lines - 1) * 18 + 10)), area);
+        using Mat below = new(frame, new Rect(0, area.Bottom + 1, 1280, 720 - area.Bottom - 1));
+        Assert.Equal(0, Cv2.Norm(below));
+        Assert.NotEqual(new Vec3b(0, 0, 0), frame.At<Vec3b>(area.Bottom - 1, 200)); // The frame of the box
+
+        // The last line lies completely inside the box
+        using Mat lastLine = new(frame, new Rect(20, 66 + (lines - 1) * 18 - 10, 100, 12));
+        Assert.True(Cv2.Norm(lastLine) > 0);
+    }
+
+    [Fact]
+    public void TheProfile_IsShownInTheFirstLine()
+    {
+        using Mat withProfile = new(720, 1280, MatType.CV_8UC3, Scalar.All(0));
+        using Mat withoutProfile = new(720, 1280, MatType.CV_8UC3, Scalar.All(0));
+
+        new HudRenderer().Render(withProfile, 30, 1, true, [], "POWERPNT");
+        new HudRenderer().Render(withoutProfile, 30, 1, true, [], "");
+
+        using Mat lineWith = new(withProfile, new Rect(250, 36, 140, 16));
+        using Mat lineWithout = new(withoutProfile, new Rect(250, 36, 140, 16));
+        Assert.True(Cv2.Norm(lineWith) > Cv2.Norm(lineWithout));
+    }
+
     private static void AssertAllFit(GestureSimulator simulator)
     {
         string[] texts = simulator.Controllers.StatusProviders.Select(provider => provider.GetStatusText()).ToArray();
-        Assert.Equal(11, texts.Length);
+        Assert.Equal(16, texts.Length);
         Assert.All(texts, AssertFits);
     }
 

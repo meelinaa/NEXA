@@ -1,15 +1,21 @@
 using Microsoft.Extensions.DependencyInjection;
 using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
+using NEXA.Application.Gestures;
+using NEXA.Application.Profiles;
 using NEXA.DependencyInjection;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Wake;
+using NEXA.Domain.Profiles;
 using NEXA.Engine;
 using NEXA.Infrastructure.Adapters.Capture;
 using NEXA.Infrastructure.Adapters.Display;
+using NEXA.Infrastructure.Adapters.Input;
+using NEXA.Infrastructure.Adapters.Output;
 using NEXA.Infrastructure.Recording;
 using NEXA.Infrastructure.Vision;
 using NEXA.Infrastructure.Vision.Face;
+using NEXA.Presentation.Gestures.AwayLock;
 using NEXA.Presentation.Gestures.CircleUndo;
 using NEXA.Presentation.Gestures.HearNoEvil;
 using NEXA.Presentation.Gestures.Lock;
@@ -156,6 +162,73 @@ public class DependencyInjectionTests
         }
 
         Assert.IsType<Win32TrayIcon>(provider.GetRequiredService<IStatusIndicator>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheAwayLock_UsesTheSettings(bool isOn)
+    {
+        NexaConfiguration configuration = new();
+        configuration.Gestures.LockWhenAway = isOn;
+        configuration.Gestures.AwaySeconds = 120;
+        configuration.Gestures.LockCountdownSeconds = 15;
+
+        using ServiceProvider provider = BuildProviderWithFakes(configuration);
+        AwayLockController awayLock = provider.GetServices<ISwitchableGesture>().OfType<AwayLockController>().Single();
+
+        Assert.Equal(isOn, awayLock.Enabled);
+        Assert.Equal((TimeSpan.FromSeconds(120), TimeSpan.FromSeconds(15)), (awayLock.Detector.AwayTime, awayLock.Detector.Countdown));
+        Assert.IsType<Win32UserActivity>(provider.GetRequiredService<IUserActivity>());
+    }
+
+    [Fact]
+    public void WithProfiles_TheKeysOfTheProgramInFrontAreSent()
+    {
+        NexaConfiguration configuration = new();
+        configuration.Profiles.Add(new ProfileOptions { App = "POWERPNT", Keys = { ["DesktopSwitch.Right"] = "Right" } });
+
+        using ServiceProvider provider = new ServiceCollection().AddNexaServices(configuration).BuildServiceProvider();
+
+        Assert.IsType<ProfileInputSink>(provider.GetRequiredService<IInputSink>());
+        Assert.Equal(["POWERPNT"], provider.GetRequiredService<ProfileSelector>().Apps);
+        Assert.IsType<Win32ForegroundApp>(provider.GetRequiredService<IForegroundApp>());
+    }
+
+    [Fact]
+    public void TheProfiles_ComeFromTheSettings()
+    {
+        NexaConfiguration configuration = new();
+        configuration.Profiles.Add(new ProfileOptions { App = "chrome.exe", Off = ["Scroll"], Keys = { ["TrackSkip.Next"] = "Alt+Right" } });
+
+        AppProfile profile = Assert.Single(ServiceCollectionExtensions.CreateProfiles(configuration));
+
+        Assert.Equal("chrome", profile.App);
+        Assert.Contains("Scroll", (IReadOnlySet<string>)profile.Off);
+        Assert.True(profile.TryGetKeys("TrackSkip.Next", out KeyCombination keys));
+        Assert.Equal(KeyCombination.Parse("Alt+Right"), keys);
+    }
+
+    [Fact]
+    public void WithoutProfiles_TheInputGoesDirectlyToWindows()
+    {
+        using ServiceProvider provider = new ServiceCollection().AddNexaServices(new NexaConfiguration()).BuildServiceProvider();
+
+        Assert.IsType<Win32InputSink>(provider.GetRequiredService<IInputSink>());
+    }
+
+    // A misspelled gesture would otherwise silently switch nothing off
+    [Fact]
+    public void AProfileThatSwitchesOffAnUnknownGesture_IsRejectedAtTheStart()
+    {
+        NexaConfiguration configuration = new();
+        configuration.Profiles.Add(new ProfileOptions { App = "POWERPNT", Off = ["Scrol"] });
+
+        using ServiceProvider provider = BuildProviderWithFakes(configuration);
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<GestureCoordinator>());
+
+        Assert.Contains("'Scrol'", error.Message);
+        Assert.Contains("Scroll", error.Message);
     }
 
     // A replay needs neither a camera nor the models

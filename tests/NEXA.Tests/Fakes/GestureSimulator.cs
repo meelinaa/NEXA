@@ -54,6 +54,7 @@ public sealed class GestureSimulator : IDisposable
         services.AddSingleton<IInputSink>(Input);
         services.AddSingleton<IAudioSink>(Audio);
         services.AddSingleton<IScreenshotSink>(Screenshots);
+        services.AddSingleton<IForegroundApp>(Foreground);
         _services = services.BuildServiceProvider();
 
         Controllers = _services.GetRequiredService<NexaControllerBundle>();
@@ -72,6 +73,9 @@ public sealed class GestureSimulator : IDisposable
 
     /// <summary>Gets the fake for the speakers and the microphone.</summary>
     public FakeAudioSink Audio { get; }
+
+    /// <summary>Gets the program in front. Without a name, no profile and no presentation is active.</summary>
+    public FakeForegroundApp Foreground { get; } = new();
 
     /// <summary>Gets the fake for screenshots.</summary>
     public FakeScreenshotSink Screenshots { get; } = new();

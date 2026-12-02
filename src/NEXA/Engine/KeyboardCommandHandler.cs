@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NEXA.Application.Abstractions;
 using NEXA.Application.Gestures;
 using NEXA.Presentation.Overlays;
@@ -14,38 +15,49 @@ namespace NEXA.Engine;
 /// <param name="handRenderer">Draws the hands.</param>
 /// <param name="faceRenderer">Draws the face.</param>
 /// <param name="hudRenderer">Draws the HUD.</param>
+/// <param name="desktop">Optional feedback on the desktop.</param>
 public class KeyboardCommandHandler(
     IVisionPipeline vision,
     NexaControllerBundle controllers,
     EmergencyStop emergencyStop,
     HandMeshRenderer handRenderer,
     FaceMeshRenderer faceRenderer,
-    HudRenderer hudRenderer)
+    HudRenderer hudRenderer,
+    DesktopFeedback? desktop = null)
 {
     /// <summary>
     /// Prints the console summary of all interactive keyboard hotkeys.
     /// </summary>
-    public static void PrintControls()
+    /// <param name="output">Where the list is written.</param>
+    public void PrintControls(TextWriter output)
     {
-        Console.WriteLine("\nControls:");
-        Console.WriteLine("  [ESC] / [Q] : Exit application");
-        Console.WriteLine("  [P]         : Stop all gestures or continue");
-        Console.WriteLine("  [C]         : Toggle Mouse Navigation & Dwell-Click");
-        Console.WriteLine("  [W]         : Toggle Swipe Scrolling");
-        Console.WriteLine("  [G]         : Toggle Real Window Grabbing & Pinch-Resizing");
-        Console.WriteLine("  [T]         : Toggle 2-Hand Gestures (Maximize/Minimize/Screenshot/PlayPause)");
-        Console.WriteLine("  [M]         : Toggle Multi-Monitor Throw (Blade Swipe)");
-        Console.WriteLine("  [V]         : Toggle Volume Control (L-Gesture Rotary Dial)");
-        Console.WriteLine("  [L]         : Toggle PC Lock Gesture (Open-Fist-Open-Fist)");
-        Console.WriteLine("  [U]         : Toggle Undo/Redo Gesture (Peace Wrist-Twist)");
-        Console.WriteLine("  [X]         : Toggle Shhh Mute Gesture (Finger to Mouth)");
-        Console.WriteLine("  [E]         : Toggle Hear No Evil Gesture (Hands to Ears Sound Mute)");
-        Console.WriteLine("  [S]         : Toggle OneEuroFilter Smoothing");
-        Console.WriteLine("  [J]         : Toggle Skeleton Joint Nodes");
-        Console.WriteLine("  [B]         : Toggle Bounding Box & HUD Tag");
-        Console.WriteLine("  [R]         : Reset Virtual Object (Pos & Zoom, only with --demo)");
-        Console.WriteLine("  [H]         : Toggle Telemetry HUD Overlay");
-        Console.WriteLine("  [F]         : Show or hide the face overlay\n");
+        output.WriteLine("\nControls:");
+        output.WriteLine("  [ESC] / [Q] : Exit application");
+        output.WriteLine("  [P]         : Stop all gestures or continue");
+        output.WriteLine("  [C]         : Toggle Mouse Navigation & Dwell-Click");
+        output.WriteLine("  [K]         : Toggle Pinch Clicks (Click, Double Click, Drag, Right Click)");
+        output.WriteLine("  [O]         : Show or hide the feedback directly on the desktop");
+        output.WriteLine("  [W]         : Toggle Swipe Scrolling");
+        output.WriteLine("  [G]         : Toggle Real Window Grabbing & Pinch-Resizing");
+        output.WriteLine("  [T]         : Toggle 2-Hand Gestures (Maximize/Minimize/Screenshot/PlayPause)");
+        output.WriteLine("  [M]         : Toggle Multi-Monitor Throw (Blade Swipe)");
+        output.WriteLine("  [V]         : Toggle Volume Control (L-Gesture Rotary Dial)");
+        output.WriteLine("  [L]         : Toggle PC Lock Gesture (Open-Fist-Open-Fist)");
+        output.WriteLine("  [U]         : Toggle Undo/Redo Gesture (Peace Wrist-Twist)");
+        output.WriteLine("  [X]         : Toggle Shhh Mute Gesture (Finger to Mouth)");
+        output.WriteLine("  [E]         : Toggle Hear No Evil Gesture (Hands to Ears Sound Mute)");
+        output.WriteLine("  [S]         : Toggle OneEuroFilter Smoothing");
+        output.WriteLine("  [J]         : Toggle Skeleton Joint Nodes");
+        output.WriteLine("  [B]         : Toggle Bounding Box & HUD Tag");
+        output.WriteLine("  [R]         : Reset Virtual Object (Pos & Zoom, only with --demo)");
+        output.WriteLine("  [H]         : Toggle Telemetry HUD Overlay");
+        output.WriteLine("  [F]         : Show or hide the face overlay");
+        foreach (ISwitchableGesture gesture in controllers.ExtraGestures)
+        {
+            output.WriteLine($"  [{gesture.Key}]         : {gesture.Description}");
+        }
+
+        output.WriteLine();
     }
 
     /// <summary>
@@ -136,6 +148,24 @@ public class KeyboardCommandHandler(
         else if (key is 'h' or 'H')
         {
             hudRenderer.IsVisible = !hudRenderer.IsVisible;
+        }
+        else if (key is 'k' or 'K')
+        {
+            controllers.Mouse.Buttons.Enabled = !controllers.Mouse.Buttons.Enabled;
+        }
+        else if (key is 'o' or 'O' && desktop != null)
+        {
+            desktop.Enabled = !desktop.Enabled;
+        }
+        else
+        {
+            foreach (ISwitchableGesture gesture in controllers.ExtraGestures)
+            {
+                if (char.ToUpperInvariant((char)key) == gesture.Key)
+                {
+                    gesture.Enabled = !gesture.Enabled;
+                }
+            }
         }
 
         return true;

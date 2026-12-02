@@ -47,6 +47,45 @@ public interface IInputSink
     void SendRedo();
 
     /// <summary>
+    /// Shows the next virtual desktop on the left or on the right (Windows key, Ctrl and an arrow key).
+    /// </summary>
+    /// <param name="toTheRight">Whether to show the desktop on the right.</param>
+    void SwitchDesktop(bool toTheRight);
+
+    /// <summary>
+    /// Plays the next or the previous title with the media keys.
+    /// </summary>
+    /// <param name="forward">Whether to play the next title.</param>
+    void SkipTrack(bool forward);
+
+    /// <summary>
+    /// Zooms in or out with Ctrl and the mouse wheel. Ctrl is always released again, also after an error.
+    /// </summary>
+    /// <param name="steps">The zoom steps. Positive values zoom in.</param>
+    void Zoom(int steps);
+
+    /// <summary>
+    /// Presses the left mouse button and keeps it pressed, for dragging.
+    /// </summary>
+    void PressLeftButton();
+
+    /// <summary>
+    /// Releases the left mouse button. Releasing a button that is not pressed does no harm.
+    /// </summary>
+    void ReleaseLeftButton();
+
+    /// <summary>
+    /// Clicks with the right mouse button.
+    /// </summary>
+    void RightClick();
+
+    /// <summary>
+    /// Presses a key together with its modifiers and releases all of them again.
+    /// </summary>
+    /// <param name="keys">The key and the modifiers.</param>
+    void SendKeys(KeyCombination keys);
+
+    /// <summary>
     /// Sets the position and size of a window in a single operation. A maximized window must be restored first.
     /// </summary>
     void SetWindowArea(WindowId window, Rectangle area);

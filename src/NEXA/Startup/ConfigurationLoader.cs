@@ -38,7 +38,7 @@ public static class ConfigurationLoader
     private static void Validate(NexaConfiguration configuration)
     {
         List<ValidationResult> errors = [];
-        object[] sections = [configuration.Camera, configuration.Tracking, configuration.Gestures, configuration.Filtering];
+        object[] sections = [configuration.Camera, configuration.Tracking, configuration.Gestures, configuration.Filtering, .. configuration.Profiles];
 
         foreach (object section in sections)
         {

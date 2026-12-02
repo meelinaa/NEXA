@@ -106,7 +106,7 @@ public sealed class NexaEngine
         }
 
         _vision.WarmUp();
-        KeyboardCommandHandler.PrintControls();
+        _commandHandler.PrintControls(Console.Out);
 
         using (RegisterEmergencyStop())
         using (FrameGrabber grabber = new(_frameSource))
@@ -135,6 +135,9 @@ public sealed class NexaEngine
                 }
                 else if (!isWaiting && !_sinceLastFrame.IsWithin(SignalTimeout))
                 {
+                    // Without images, nobody sees what the gestures do. A pressed mouse button is released.
+                    _gestures.StopAll();
+
                     // The window keeps showing this image until new frames arrive
                     isWaiting = true;
                     using Mat waitingScreen = WaitingScreenRenderer.Create(_frameSource.Name, _frameSource.ConnectInfo);
@@ -156,6 +159,8 @@ public sealed class NexaEngine
         }
         finally
         {
+            // A mouse button that is still pressed would stay pressed after NEXA has ended
+            _gestures.StopAll();
             frame.Dispose();
         }
     }

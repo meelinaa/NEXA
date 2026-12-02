@@ -37,6 +37,18 @@ public enum HandPose
     /// <summary>Four fingers are extended and the thumb is folded in. Derived from <see cref="Open"/>.</summary>
     FourFingers,
 
+    /// <summary>The index, middle and ring finger are extended. Derived from <see cref="FourFingers"/>.</summary>
+    ThreeFingers,
+
+    /// <summary>The tips of the thumb and the index finger touch, like the OK sign. Derived from <see cref="Open"/>.</summary>
+    Pinch,
+
+    /// <summary>The thumb reaches the tip of the pointing index finger. Derived from <see cref="Pointing"/>.</summary>
+    PointingPinch,
+
+    /// <summary>The index finger points and the thumb touches the tip of the bent middle finger. Derived from <see cref="Pointing"/>.</summary>
+    ThumbOnMiddle,
+
     /// <summary>All fingers are half folded, like a claw. Derived from <see cref="Open"/>.</summary>
     Claw,
 
@@ -108,6 +120,30 @@ public static class HandPoses
             (21.4f, 97.7f), (-15.0f, 82.0f), (-36.0f, 52.0f), (-8.0f, 32.0f), (20.0f, 22.0f), (-28.0f, 6.4f), (-41.9f, -43.6f),
             (-49.4f, -73.6f), (-54.9f, -97.8f), (0.0f, 0.0f), (-4.4f, -56.5f), (-7.3f, -91.1f), (-8.0f, -118.4f), (25.9f, 2.8f),
             (28.9f, -48.9f), (31.5f, -81.3f), (34.7f, -107.5f), (49.1f, 11.7f), (58.2f, -27.6f), (64.3f, -52.6f), (70.4f, -74.0f)
+        ],
+        [HandPose.ThreeFingers] =
+        [
+            (21.4f, 97.7f), (-15.0f, 82.0f), (-36.0f, 52.0f), (-8.0f, 32.0f), (20.0f, 22.0f), (-28.0f, 6.4f), (-41.9f, -43.6f),
+            (-49.4f, -73.6f), (-54.9f, -97.8f), (0.0f, 0.0f), (-4.4f, -56.5f), (-7.3f, -91.1f), (-8.0f, -118.4f), (25.9f, 2.8f),
+            (28.9f, -48.9f), (31.5f, -81.3f), (34.7f, -107.5f), (49.1f, 11.7f), (52.0f, -8.0f), (48.0f, 4.0f), (44.0f, 14.0f)
+        ],
+        [HandPose.Pinch] =
+        [
+            (21.4f, 97.7f), (-21.7f, 87.2f), (-53.2f, 56.1f), (-72.7f, 24.5f), (-93.2f, 1.0f), (-28.0f, 6.4f), (-50.0f, -30.0f),
+            (-68.0f, -25.0f), (-85.0f, -8.0f), (0.0f, 0.0f), (-4.4f, -56.5f), (-7.3f, -91.1f), (-8.0f, -118.4f), (25.9f, 2.8f),
+            (28.9f, -48.9f), (31.5f, -81.3f), (34.7f, -107.5f), (49.1f, 11.7f), (58.2f, -27.6f), (64.3f, -52.6f), (70.4f, -74.0f)
+        ],
+        [HandPose.PointingPinch] =
+        [
+            (25.5f, 96.7f), (-4.4f, 75.4f), (-21.5f, 46.1f), (-30.0f, -40.0f), (-37.6f, -94.2f), (-23.9f, -1.3f), (-37.2f, -46.5f),
+            (-41.6f, -76.4f), (-43.6f, -102.2f), (0.0f, 0.0f), (-0.7f, -30.4f), (3.2f, 2.2f), (4.8f, 27.1f), (23.3f, 7.5f),
+            (24.7f, -19.8f), (19.8f, 10.5f), (16.5f, 30.2f), (44.5f, 21.3f), (43.9f, -1.7f), (34.7f, 16.8f), (28.6f, 30.8f)
+        ],
+        [HandPose.ThumbOnMiddle] =
+        [
+            (25.5f, 96.7f), (-4.4f, 75.4f), (-21.5f, 46.1f), (-18.0f, -20.0f), (-12.0f, -42.0f), (-23.9f, -1.3f), (-37.2f, -46.5f),
+            (-41.6f, -76.4f), (-43.6f, -102.2f), (0.0f, 0.0f), (-0.7f, -30.4f), (-4.0f, -50.0f), (-10.0f, -45.0f), (23.3f, 7.5f),
+            (24.7f, -19.8f), (19.8f, 10.5f), (16.5f, 30.2f), (44.5f, 21.3f), (43.9f, -1.7f), (34.7f, 16.8f), (28.6f, 30.8f)
         ],
         [HandPose.Claw] =
         [

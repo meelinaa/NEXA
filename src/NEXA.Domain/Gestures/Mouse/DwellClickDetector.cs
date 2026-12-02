@@ -191,6 +191,17 @@ public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? tim
         return false;
     }
 
+    /// <summary>
+    /// Tells the dwell click that a pinch is using the buttons. The resting pointer must then move away before the
+    /// next dwell click, otherwise it would click again after a drop or a pinch click.
+    /// </summary>
+    public void NotifyButtonUsed()
+    {
+        DwellState.Reset();
+        DwellState.AnchorScreenPos = new Vector2((float)_smoothedScreenX, (float)_smoothedScreenY);
+        DwellState.WaitingForMovement = _hasInitializedPos;
+    }
+
     private double DistanceToAnchor(Vector2 position)
     {
         return Vector2.Distance(position, DwellState.AnchorScreenPos);

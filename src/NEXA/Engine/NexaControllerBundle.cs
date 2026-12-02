@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NEXA.Application.Abstractions;
 using NEXA.Presentation.Gestures.CircleUndo;
 using NEXA.Presentation.Gestures.HearNoEvil;
@@ -68,6 +69,11 @@ public sealed class NexaControllerBundle : IEnumerable<IHudStatusProvider>
     public IReadOnlyList<IHudStatusProvider> StatusProviders { get; }
 
     /// <summary>
+    /// Gets the newer gestures, which bring their own key.
+    /// </summary>
+    public IReadOnlyList<ISwitchableGesture> ExtraGestures { get; }
+
+    /// <summary>
     /// Gets all gestures in the order in which they run. Gestures with both hands come first. Scrolling comes last,
     /// because almost any open hand can scroll.
     /// </summary>
@@ -87,8 +93,10 @@ public sealed class NexaControllerBundle : IEnumerable<IHudStatusProvider>
         CircleUndoController circleUndo,
         ShhhMuteController shhhMute,
         HearNoEvilController hearNoEvil,
-        VirtualObjectController? virtualObject = null)
+        VirtualObjectController? virtualObject = null,
+        IEnumerable<ISwitchableGesture>? extraGestures = null)
     {
+        ExtraGestures = [.. extraGestures ?? []];
         Mouse = mouse;
         Scroll = scroll;
         WindowGrab = windowGrab;
@@ -112,7 +120,8 @@ public sealed class NexaControllerBundle : IEnumerable<IHudStatusProvider>
             lockSeq,
             circleUndo,
             shhhMute,
-            hearNoEvil
+            hearNoEvil,
+            .. ExtraGestures.OfType<IHudStatusProvider>()
         ];
 
         List<IGestureController> gestures =
@@ -126,6 +135,7 @@ public sealed class NexaControllerBundle : IEnumerable<IHudStatusProvider>
             volume,
             circleUndo,
             shhhMute,
+            .. ExtraGestures,
             scroll
         ];
 

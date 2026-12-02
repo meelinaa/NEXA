@@ -30,19 +30,25 @@ public sealed class EngineHarness : IDisposable
     /// </summary>
     /// <param name="useRealVision">Whether to use the real models instead of simulated hands.</param>
     /// <param name="configure">Replaces further services. It is called after all others are registered.</param>
-    public EngineHarness(bool useRealVision = false, Action<ServiceCollection, EngineHarness>? configure = null)
+    /// <param name="configuration">Optional settings. The default settings are used otherwise.</param>
+    public EngineHarness(
+        bool useRealVision = false,
+        Action<ServiceCollection, EngineHarness>? configure = null,
+        NexaConfiguration? configuration = null)
     {
         Vision = new FakeVisionPipeline(Time);
         Display.ImageShown = Source.AllowFrame;
 
         ServiceCollection services = new();
-        services.AddNexaServices(new NexaConfiguration());
+        services.AddNexaServices(configuration ?? new NexaConfiguration());
         services.AddSingleton<TimeProvider>(Time);
         services.AddSingleton<IFrameSource>(Source);
         services.AddSingleton<IDisplaySink>(Display);
         services.AddSingleton<IKeyboardEventSource>(Keyboard);
         services.AddSingleton<IGlobalHotkey>(Hotkey);
         services.AddSingleton<IStatusIndicator>(Indicator);
+        services.AddSingleton<IDesktopOverlay>(Overlay);
+        services.AddSingleton<IForegroundApp>(new FakeForegroundApp());
         services.AddSingleton<IInputSink>(Input);
         services.AddSingleton<IAudioSink, FakeAudioSink>();
         services.AddSingleton<IScreenshotSink, FakeScreenshotSink>();
@@ -81,6 +87,9 @@ public sealed class EngineHarness : IDisposable
 
     /// <summary>Gets the fake icon next to the clock.</summary>
     public FakeStatusIndicator Indicator { get; } = new();
+
+    /// <summary>Gets the fake for the feedback on the desktop.</summary>
+    public FakeDesktopOverlay Overlay { get; } = new();
 
     /// <summary>Gets the real main loop.</summary>
     public NexaEngine Engine { get; }

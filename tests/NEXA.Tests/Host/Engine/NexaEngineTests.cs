@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Microsoft.Extensions.DependencyInjection;
 using NEXA.Application.Abstractions;
+using NEXA.Application.Configuration;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Engine;
 using NEXA.Tests.Fakes;
@@ -46,6 +48,89 @@ public sealed class NexaEngineTests : IDisposable
         _app.Run();
 
         Assert.True(_app.Input.IsWorkstationLocked);
+    }
+
+    // The program in front switches the pointer off, and the HUD names the profile
+    [Fact]
+    public void AProfile_SwitchesGesturesOff_AndIsShownInTheHud()
+    {
+        NexaConfiguration configuration = new();
+        configuration.Profiles.Add(new ProfileOptions { App = "slides", Off = ["Mouse"] });
+        using EngineHarness withProfile = new(
+            configure: (services, _) => services.AddSingleton<IForegroundApp>(new FixedForegroundApp("slides")),
+            configuration: configuration);
+
+        withProfile.RunFrames(10, HandPoses.Create(HandPose.Pointing));
+        _app.RunFrames(10, HandPoses.Create(HandPose.Pointing));
+
+        Assert.Equal(0, withProfile.Input.CursorMoveCount);
+        using Mat lineWith = new(withProfile.Display.LastImage!, new Rect(250, 36, 140, 16));
+        using Mat lineWithout = new(_app.Display.LastImage!, new Rect(250, 36, 140, 16));
+        Assert.True(Cv2.Norm(lineWith) > Cv2.Norm(lineWithout) + 100);
+    }
+
+    private sealed class FixedForegroundApp(string name) : IForegroundApp
+    {
+        public string? ProcessName => name;
+    }
+
+    [Fact]
+    public void WithFeedbackOnTheDesktop_TheRingAppearsThere()
+    {
+        NexaConfiguration configuration = new();
+        configuration.Gestures.ShowFeedbackOnDesktop = true;
+        using EngineHarness app = new(configuration: configuration);
+
+        app.RunFrames(20, HandPoses.Create(HandPose.Pointing));
+
+        Assert.NotEmpty(app.Overlay.Shown);
+        Assert.NotNull(app.Overlay.Shown[0]);
+    }
+
+    // A button that NEXA pressed must not stay pressed after NEXA has ended
+    [Fact]
+    public void Ending_ReleasesAPressedMouseButton()
+    {
+        bool wasDown = false;
+        _app.Vision.GetHands = frame => [HandPoses.Create(frame <= 10 ? HandPose.Pointing : HandPose.PointingPinch)];
+        _app.Keyboard.GetKey = () =>
+        {
+            wasDown |= _app.Input.IsLeftButtonDown;
+            return _app.Vision.ProcessedFrames >= 40 ? 'q' : -1;
+        };
+
+        _app.Run();
+
+        Assert.True(wasDown);
+        Assert.False(_app.Input.IsLeftButtonDown);
+    }
+
+    // Without images, nobody sees that a button is pressed. It is released before the waiting screen appears.
+    [Fact]
+    public void WhenTheVideoStops_APressedMouseButtonIsReleased()
+    {
+        bool wasDown = false;
+        bool releasedWithoutFrames = false;
+        _app.Vision.GetHands = frame => [HandPoses.Create(frame <= 10 ? HandPose.Pointing : HandPose.PointingPinch)];
+        _app.Keyboard.GetKey = () =>
+        {
+            wasDown |= _app.Input.IsLeftButtonDown;
+            if (_app.Vision.ProcessedFrames < 40)
+            {
+                return -1;
+            }
+
+            _app.Source.HasFrames = false;
+            _app.Time.Advance(TimeSpan.FromMilliseconds(100));
+            releasedWithoutFrames = !_app.Input.IsLeftButtonDown;
+            return releasedWithoutFrames && IsWaitingScreen() ? 'q' : -1;
+        };
+
+        _app.Run();
+
+        Assert.True(wasDown);
+        Assert.True(releasedWithoutFrames);
+        Assert.InRange(_app.Vision.ProcessedFrames, 40, 42); // A frame that was already read may still follow
     }
 
     [Fact]

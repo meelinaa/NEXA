@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NEXA.Application.Abstractions;
+using NEXA.Application.Profiles;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Wake;
 using NEXA.Domain.Timing;
@@ -39,6 +40,7 @@ public sealed class GestureCoordinator
     private readonly EmergencyStop _emergencyStop;
     private readonly GestureTimer _sinceLastFrame;
     private readonly WakeDetector? _wake;
+    private readonly ProfileSelector? _profiles;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GestureCoordinator"/> class.
@@ -47,18 +49,22 @@ public sealed class GestureCoordinator
     /// <param name="arbitrator">Stores which gesture is in progress.</param>
     /// <param name="emergencyStop">Stops all gestures.</param>
     /// <param name="time">The source of the time.</param>
+    /// <param name="wake">Optional wake gesture. Without it, the gestures always work.</param>
+    /// <param name="profiles">Optional profiles, which switch gestures off for certain programs.</param>
     public GestureCoordinator(
         IEnumerable<IGestureController> gestures,
         IGestureArbitrator arbitrator,
         EmergencyStop emergencyStop,
         TimeProvider time,
-        WakeDetector? wake = null)
+        WakeDetector? wake = null,
+        ProfileSelector? profiles = null)
     {
         _entries = gestures.Select(gesture => new Entry(gesture)).ToArray();
         _arbitrator = arbitrator;
         _emergencyStop = emergencyStop;
         _sinceLastFrame = new GestureTimer(time);
         _wake = wake;
+        _profiles = profiles;
     }
 
     /// <summary>
@@ -79,18 +85,23 @@ public sealed class GestureCoordinator
             Logger.Information(change == WakeChange.WokeUp ? "NEXA is awake" : "NEXA is asleep");
         }
 
+        // The program in front decides which gestures work, but only while no gesture is in progress
+        _profiles?.Update(_arbitrator.ActiveGesture == null);
+
         foreach (Entry entry in _entries)
         {
             entry.StartFrame();
 
             try
             {
-                if (hasGap || isAsleep)
+                bool sleeps = isAsleep && !entry.Gesture.WorksWhileAsleep;
+                bool isOff = _profiles?.Current.Off.Contains(entry.Gesture.Name) == true;
+                if (hasGap || sleeps || isOff)
                 {
                     Stop(entry.Gesture);
                 }
 
-                if (!isAsleep)
+                if (!sleeps && !isOff)
                 {
                     Update(entry.Gesture, context);
                 }
@@ -98,6 +109,24 @@ public sealed class GestureCoordinator
             catch (Exception ex)
             {
                 HandleError(entry, ex);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Stops all gestures, for example when NEXA ends or the camera sends no images. Pressed buttons are released.
+    /// </summary>
+    public void StopAll()
+    {
+        foreach (Entry entry in _entries)
+        {
+            try
+            {
+                Stop(entry.Gesture);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "The gesture {Gesture} could not be stopped", entry.Gesture.Name);
             }
         }
     }

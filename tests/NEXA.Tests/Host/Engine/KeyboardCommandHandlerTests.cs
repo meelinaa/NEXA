@@ -35,6 +35,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
         services.AddSingleton<IAudioSink, FakeAudioSink>();
         services.AddSingleton<IScreenshotSink, FakeScreenshotSink>();
         services.AddSingleton<IVisionPipeline>(new FakeVisionPipeline(new()));
+        services.AddSingleton<IDesktopOverlay>(new FakeDesktopOverlay());
 
         _services = services.BuildServiceProvider();
         _handler = _services.GetRequiredService<KeyboardCommandHandler>();
@@ -64,6 +65,13 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     [InlineData('b', "BoundingBox")]
     [InlineData('h', "Hud")]
     [InlineData('p', "EmergencyStop")]
+    [InlineData('d', "DesktopSwitch")]
+    [InlineData('n', "TrackSkip")]
+    [InlineData('z', "PinchZoom")]
+    [InlineData('a', "AwayLock")]
+    [InlineData('k', "PinchButtons")]
+    [InlineData('o', "DesktopFeedback")]
+    [InlineData('i', "Presentation")]
     public void Key_SwitchesOnlyItsFunction(char key, string function)
     {
         Dictionary<string, bool> expected = GetStates();
@@ -83,7 +91,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     {
         // The test object cannot be switched off with a key
         IGestureController[] gestures = _controllers.Gestures.Where(gesture => gesture != _controllers.VirtualObject).ToArray();
-        Assert.Equal(10, gestures.Length);
+        Assert.Equal(15, gestures.Length);
 
         foreach (IGestureController gesture in gestures)
         {
@@ -95,6 +103,45 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
             Assert.True(Press(match.Groups[1].Value[0]));
             Assert.True(gesture.Enabled, status);
         }
+    }
+
+    // A new gesture must not take a key that already has a meaning
+    [Fact]
+    public void TheNewerGestures_HaveTheirOwnKeys()
+    {
+        char[] keys = [.. _controllers.ExtraGestures.Select(gesture => gesture.Key)];
+
+        Assert.NotEmpty(keys);
+        Assert.Equal(keys.Length, keys.Distinct().Count());
+        Assert.All(keys, key => Assert.True(char.IsAsciiLetterUpper(key) || char.IsAsciiDigit(key), $"[{key}]"));
+        Assert.All(keys, key => Assert.DoesNotContain(key, "QPCWGTMVLUXEFSJBRH"));
+    }
+
+    // They are inserted before scrolling, which accepts almost any open hand
+    [Fact]
+    public void TheNewerGestures_RunBeforeScrolling_AndShowTheirStatus()
+    {
+        List<IGestureController> order = [.. _controllers.Gestures];
+        int scroll = order.IndexOf(_controllers.Scroll);
+
+        Assert.Equal(order.Count - (_controllers.VirtualObject == null ? 1 : 2), scroll);
+        Assert.All(_controllers.ExtraGestures, gesture =>
+        {
+            Assert.InRange(order.IndexOf(gesture), 0, scroll - 1);
+            Assert.Contains(gesture, _controllers.StatusProviders.Cast<object>());
+        });
+    }
+
+    [Fact]
+    public void TheListOfKeys_ContainsTheNewerGestures()
+    {
+        using System.IO.StringWriter output = new();
+
+        _handler.PrintControls(output);
+
+        Assert.All(_controllers.ExtraGestures, gesture => Assert.Contains($"[{gesture.Key}]", output.ToString()));
+        Assert.Contains("Toggle Virtual Desktop Switching", output.ToString());
+        Assert.Contains("[K]", output.ToString());
     }
 
     [Theory]
@@ -141,7 +188,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
 
     private Dictionary<string, bool> GetStates()
     {
-        return new Dictionary<string, bool>
+        Dictionary<string, bool> states = new()
         {
             ["Mouse"] = _controllers.Mouse.Enabled,
             ["Scroll"] = _controllers.Scroll.Enabled,
@@ -158,7 +205,16 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
             ["Joints"] = _services.GetRequiredService<HandMeshRenderer>().ShowJoints,
             ["BoundingBox"] = _services.GetRequiredService<HandMeshRenderer>().ShowBoundingBox,
             ["Hud"] = _services.GetRequiredService<HudRenderer>().IsVisible,
-            ["EmergencyStop"] = _services.GetRequiredService<EmergencyStop>().IsActive
+            ["EmergencyStop"] = _services.GetRequiredService<EmergencyStop>().IsActive,
+            ["PinchButtons"] = _controllers.Mouse.Buttons.Enabled,
+            ["DesktopFeedback"] = _services.GetRequiredService<DesktopFeedback>().Enabled
         };
+
+        foreach (ISwitchableGesture gesture in _controllers.ExtraGestures)
+        {
+            states.Add(gesture.Name, gesture.Enabled);
+        }
+
+        return states;
     }
 }

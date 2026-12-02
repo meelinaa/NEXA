@@ -19,6 +19,12 @@ public class MouseController : IHudStatusProvider, IGestureController
 {
     private readonly IInputSink _inputSink;
 
+    // The last position sent to Windows, the distance between the fingertip and the held pointer while dragging,
+    // and the place of the last short pinch
+    private (int X, int Y)? _cursor;
+    private (int X, int Y) _dragOffset;
+    private (int X, int Y)? _lastTap;
+
     /// <summary>
     /// The core domain detector handling screen mapping, smoothing, and dwell clicking.
     /// </summary>
@@ -53,16 +59,29 @@ public class MouseController : IHudStatusProvider, IGestureController
     public event Action? PointerActive;
 
     /// <summary>
+    /// Gets the last position of the pointer that NEXA sent to Windows, or <c>null</c> while no hand points.
+    /// </summary>
+    public (int X, int Y)? CursorPosition => _cursor;
+
+    /// <summary>
+    /// Gets the buttons that pinches press: click, double click, drag and right click.
+    /// </summary>
+    public PinchButtonDetector Buttons { get; }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="MouseController"/> class.
     /// </summary>
     /// <param name="inputSink">The output adapter for OS inputs.</param>
     /// <param name="detector">Calculates the pointer position and detects clicks.</param>
+    /// <param name="buttons">Optional buttons for pinches. By default, they use the system time.</param>
     public MouseController(
         IInputSink inputSink,
-        DwellClickDetector detector)
+        DwellClickDetector detector,
+        PinchButtonDetector? buttons = null)
     {
         _inputSink = inputSink;
         Detector = detector;
+        Buttons = buttons ?? new PinchButtonDetector(TimeProvider.System);
     }
 
     /// <summary>
@@ -74,16 +93,40 @@ public class MouseController : IHudStatusProvider, IGestureController
     public void Update(TrackedHand? hand, int frameWidth, int frameHeight)
     {
         (int? moveX, int? moveY, bool shouldClick) = Detector.Update(hand, frameWidth, frameHeight);
+        MouseButtonAction action = Buttons.Update(Detector.IsPointing ? hand : null);
 
-        if (moveX.HasValue && moveY.HasValue)
+        if (moveX is int x && moveY is int y)
         {
-            _inputSink.MoveCursor(moveX.Value, moveY.Value);
+            if (action == MouseButtonAction.Press)
+            {
+                // Pinching moves the fingertip. The held pointer must not jump by that distance.
+                (int heldX, int heldY) = _cursor ?? (x, y);
+                _dragOffset = (x - heldX, y - heldY);
+            }
+
+            if (Buttons.IsDragging)
+            {
+                MoveCursor(x - _dragOffset.X, y - _dragOffset.Y);
+            }
+            else if (!Buttons.IsPinching || _cursor == null)
+            {
+                // While a pinch closes, the pointer stays still, so that a click and a double click hit their target
+                MoveCursor(x, y);
+            }
+        }
+
+        if (Buttons.IsPinching || action != MouseButtonAction.None)
+        {
+            Detector.NotifyButtonUsed();
+            shouldClick = false;
         }
 
         if (shouldClick)
         {
             _inputSink.Click();
         }
+
+        Perform(action);
     }
 
     /// <inheritdoc/>
@@ -100,7 +143,49 @@ public class MouseController : IHudStatusProvider, IGestureController
     /// <inheritdoc/>
     public void Suspend()
     {
+        // A button that stays pressed would turn every later movement of the real mouse into dragging
+        if (Buttons.Suspend())
+        {
+            _inputSink.ReleaseLeftButton();
+        }
+
         Detector.Suspend();
+        _cursor = null;
+    }
+
+    private void MoveCursor(int x, int y)
+    {
+        _inputSink.MoveCursor(x, y);
+        _cursor = (x, y);
+    }
+
+    private void Perform(MouseButtonAction action)
+    {
+        switch (action)
+        {
+            case MouseButtonAction.Click:
+                _inputSink.Click();
+                _lastTap = _cursor;
+                break;
+            case MouseButtonAction.DoubleClick:
+                // Windows only sees a double click if both clicks hit the same place
+                if (_lastTap is { } tap)
+                {
+                    MoveCursor(tap.X, tap.Y);
+                }
+
+                _inputSink.Click();
+                break;
+            case MouseButtonAction.RightClick:
+                _inputSink.RightClick();
+                break;
+            case MouseButtonAction.Press:
+                _inputSink.PressLeftButton();
+                break;
+            case MouseButtonAction.Release:
+                _inputSink.ReleaseLeftButton();
+                break;
+        }
     }
 
     /// <summary>
@@ -111,6 +196,7 @@ public class MouseController : IHudStatusProvider, IGestureController
     public void RenderFeedback(Mat frame, TrackedHand? hand)
     {
         MouseFeedbackRenderer.Render(frame, hand, DwellState, Detector.LastClickPosition);
+        MouseFeedbackRenderer.RenderButtons(frame, Buttons);
     }
 
     /// <inheritdoc/>
@@ -122,11 +208,11 @@ public class MouseController : IHudStatusProvider, IGestureController
     /// <inheritdoc/>
     public string GetStatusText()
     {
-        string mouseStatus = Enabled
-            ? (DwellState.IsHovering && DwellState.HoverProgress > 0.05
-                ? $"Click: {(int)(DwellState.HoverProgress * 100)}%"
-                : "On (point)")
-            : "OFF (press C)";
+        string mouseStatus = !Enabled ? "OFF (press C)"
+            : Buttons.IsDragging ? "Dragging (open the pinch)"
+            : DwellState.IsHovering && DwellState.HoverProgress > 0.05 ? $"Click: {(int)(DwellState.HoverProgress * 100)}%"
+            : Buttons.Enabled ? "On (point, pinch to click)"
+            : "On (point)";
         return $"Mouse (C): {mouseStatus}";
     }
 

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace NEXA.Application.Configuration;
 
 /// <summary>
@@ -29,4 +31,9 @@ public class NexaConfiguration
     /// 1€-filter signal smoothing settings.
     /// </summary>
     public FilterOptions Filtering { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets the profiles for single programs. A program without a profile uses the normal settings.
+    /// </summary>
+    public List<ProfileOptions> Profiles { get; set; } = [];
 }

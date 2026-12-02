@@ -59,4 +59,37 @@ public class GestureOptions
     /// </summary>
     [Range(5, 3600)]
     public int SleepAfterSeconds { get; set; } = 30;
+
+    /// <summary>
+    /// Whether NEXA locks the PC when nobody has been in front of it for a while. It is off by default and can also be
+    /// switched on with the key A.
+    /// </summary>
+    public bool LockWhenAway { get; set; }
+
+    /// <summary>
+    /// After how many seconds without a face, a hand and input the countdown starts. Default is 60 s.
+    /// </summary>
+    [Range(10, 3600)]
+    public int AwaySeconds { get; set; } = 60;
+
+    /// <summary>
+    /// How many seconds the visible countdown lasts before the PC is locked. Default is 10 s.
+    /// </summary>
+    [Range(3, 60)]
+    public int LockCountdownSeconds { get; set; } = 10;
+
+    /// <summary>
+    /// Whether rings and hints also appear directly on the desktop, above all windows. Clicks go through them. It is
+    /// off by default and can also be switched with the key O.
+    /// </summary>
+    public bool ShowFeedbackOnDesktop { get; set; }
+
+    /// <summary>
+    /// The presentation programs as in the task manager, separated by commas. While one of them is in front, swipes
+    /// change the slide, a fist blacks it out and the pointing finger shows a light dot.
+    /// <para>
+    /// It is a text and not a list, because the settings would add a list from the file to the list in the code.
+    /// </para>
+    /// </summary>
+    public string PresentationApps { get; set; } = "POWERPNT, soffice.bin";
 }

@@ -79,6 +79,146 @@ public sealed class GestureChainTests : IDisposable
         Assert.Equal(0, _simulator.Input.CursorMoveCount);
     }
 
+    // -------------------------------------------------------- Pinch clicks
+
+    // After the pinch, the resting pointer must not click a second time by dwelling
+    [Fact]
+    public void AShortPinch_ClicksOnce_WhereThePointerStood()
+    {
+        _simulator.ShowFor(0.4, HandPoses.Create(HandPose.Pointing, 600));
+        (int X, int Y) before = (_simulator.Input.CursorX, _simulator.Input.CursorY);
+
+        _simulator.ShowFor(0.15, HandPoses.Create(HandPose.PointingPinch, 600));
+        _simulator.ShowFor(3, HandPoses.Create(HandPose.Pointing, 600));
+
+        Assert.Equal([before], _simulator.Input.ClickPositions);
+        Assert.Equal(0, _simulator.Input.PressCount);
+    }
+
+    [Fact]
+    public void TwoShortPinches_ClickTwiceAtTheSamePlace()
+    {
+        _simulator.ShowFor(0.4, HandPoses.Create(HandPose.Pointing, 600));
+        _simulator.ShowFor(0.12, HandPoses.Create(HandPose.PointingPinch, 600));
+        _simulator.ShowFor(0.12, HandPoses.Create(HandPose.Pointing, 610));
+        _simulator.ShowFor(0.12, HandPoses.Create(HandPose.PointingPinch, 620));
+        _simulator.ShowFor(0.3, HandPoses.Create(HandPose.Pointing, 620));
+
+        Assert.Equal(2, _simulator.Input.ClickPositions.Count);
+        Assert.Equal(_simulator.Input.ClickPositions[0], _simulator.Input.ClickPositions[1]);
+    }
+
+    [Fact]
+    public void AHeldPinch_DragsWithoutAJump_AndDropsWhenItOpens()
+    {
+        _simulator.ShowFor(0.4, HandPoses.Create(HandPose.Pointing, 600));
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.PointingPinch, 600));
+        Assert.True(_simulator.Input.IsLeftButtonDown);
+        int startX = _simulator.Input.CursorX;
+
+        for (int i = 1; i <= 20; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.PointingPinch, 600 + 10 * i));
+        }
+
+        Assert.True(_simulator.Input.CursorX > startX + 100);
+        _simulator.ShowFor(0.3, HandPoses.Create(HandPose.Pointing, 800));
+
+        Assert.False(_simulator.Input.IsLeftButtonDown);
+        Assert.Equal((1, 1, 0), (_simulator.Input.PressCount, _simulator.Input.ReleaseCount, _simulator.Input.ClickCount));
+    }
+
+    // Pinching moves the fingertip a little. The pointer must stay where it was, also when the button is pressed.
+    [Fact]
+    public void APinch_DoesNotMoveThePointer_NeitherBeforeNorAfterPressingTheButton()
+    {
+        _simulator.ShowFor(0.6, HandPoses.Create(HandPose.Pointing, 640));
+        int before = _simulator.Input.CursorX;
+
+        _simulator.ShowFor(0.3, HandPoses.Create(HandPose.PointingPinch, 600));
+        Assert.Equal(before, _simulator.Input.CursorX);
+        Assert.False(_simulator.Input.IsLeftButtonDown);
+
+        _simulator.ShowFor(0.3, HandPoses.Create(HandPose.PointingPinch, 600));
+        Assert.True(_simulator.Input.IsLeftButtonDown);
+        Assert.InRange(_simulator.Input.CursorX, before - 15, before + 15);
+        Assert.Contains("Dragging", _simulator.Controllers.Mouse.GetStatusText());
+    }
+
+    // If the dwell time ends exactly when a pinch starts, only the pinch clicks
+    [Fact]
+    public void ADwellClickAtTheStartOfAPinch_DoesNotClickToo()
+    {
+        int framesUntilDwellClick;
+        using (GestureSimulator probe = new())
+        {
+            for (framesUntilDwellClick = 1; probe.Input.ClickCount == 0; framesUntilDwellClick++)
+            {
+                probe.ShowFrame(HandPoses.Create(HandPose.Pointing, 600));
+            }
+        }
+
+        for (int i = 1; i < framesUntilDwellClick - 1; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.Pointing, 600));
+        }
+
+        Assert.Equal(0, _simulator.Input.ClickCount);
+        _simulator.ShowFor(0.15, HandPoses.Create(HandPose.PointingPinch, 600));
+        _simulator.ShowFor(0.3, HandPoses.Create(HandPose.Pointing, 600));
+
+        Assert.Equal(1, _simulator.Input.ClickCount);
+    }
+
+    // A button that stayed pressed would turn every movement of the real mouse into dragging
+    [Fact]
+    public void TheEmergencyStop_ReleasesAPressedButton()
+    {
+        _simulator.ShowFor(0.4, HandPoses.Create(HandPose.Pointing, 600));
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.PointingPinch, 600));
+        Assert.True(_simulator.Input.IsLeftButtonDown);
+
+        _simulator.EmergencyStop.Activate();
+        _simulator.ShowFrame(HandPoses.Create(HandPose.PointingPinch, 600));
+
+        Assert.False(_simulator.Input.IsLeftButtonDown);
+    }
+
+    [Fact]
+    public void AGapInTheVideo_ReleasesAPressedButton()
+    {
+        _simulator.ShowFor(0.4, HandPoses.Create(HandPose.Pointing, 600));
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.PointingPinch, 600));
+
+        _simulator.Time.Advance(TimeSpan.FromSeconds(1));
+        _simulator.ShowFrame(HandPoses.Create(HandPose.PointingPinch, 600));
+
+        Assert.False(_simulator.Input.IsLeftButtonDown);
+    }
+
+    [Fact]
+    public void TheThumbOnTheMiddleFinger_ClicksRight()
+    {
+        _simulator.ShowFor(0.4, HandPoses.Create(HandPose.Pointing, 600));
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.ThumbOnMiddle, 600));
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.Pointing, 600));
+
+        Assert.Equal(1, _simulator.Input.RightClickCount);
+        Assert.Equal(0, _simulator.Input.ClickCount);
+    }
+
+    [Fact]
+    public void WithoutPinchClicks_APinchOnlyMovesThePointer()
+    {
+        _simulator.Controllers.Mouse.Buttons.Enabled = false;
+
+        _simulator.ShowFor(0.4, HandPoses.Create(HandPose.Pointing, 600));
+        _simulator.ShowFor(0.12, HandPoses.Create(HandPose.PointingPinch, 600));
+        _simulator.ShowFor(0.6, HandPoses.Create(HandPose.Pointing, 700));
+
+        Assert.Equal((0, 0), (_simulator.Input.ClickCount, _simulator.Input.PressCount));
+    }
+
     // ------------------------------------------------------------ Scrolling
 
     [Theory]
@@ -692,6 +832,98 @@ public sealed class GestureChainTests : IDisposable
 
         Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
         Assert.Equal(before, _simulator.Input.Windows[Window].Area);
+    }
+
+    // ----------------------------------------------------- Virtual desktops
+
+    [Theory]
+    [InlineData(-30f, true)]
+    [InlineData(30f, false)]
+    public void ThreeFingersSwipingSideways_SwitchTheDesktopOnce(float step, bool toTheRight)
+    {
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.ThreeFingers, 700));
+        for (int i = 0; i < 12; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.ThreeFingers, 700 + step * i));
+        }
+
+        _simulator.ShowFor(1, HandPoses.Create(HandPose.ThreeFingers, 700 + step * 11));
+
+        Assert.Equal([toTheRight], _simulator.Input.DesktopSwitches);
+        Assert.Equal(0, _simulator.Input.TotalScrollDelta);
+        Assert.Equal(0, _simulator.Input.ClickCount);
+    }
+
+    // The open hand and the pointing hand keep their meaning
+    [Theory]
+    [InlineData(HandPose.Open)]
+    [InlineData(HandPose.Pointing)]
+    [InlineData(HandPose.FourFingers)]
+    public void OtherHandsSwipingSideways_DoNotSwitchTheDesktop(HandPose pose)
+    {
+        for (int i = 0; i < 12; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(pose, 700 - 30 * i));
+        }
+
+        Assert.Empty(_simulator.Input.DesktopSwitches);
+    }
+
+    // ---------------------------------------------------------------- Music
+
+    [Theory]
+    [InlineData(90.0, true)]
+    [InlineData(-90.0, false)]
+    public void AThumbToTheSide_ChangesTheTitleOnce_AndGrabsNoWindow(double rotation, bool next)
+    {
+        FocusWindow();
+        Rectangle before = _simulator.Input.Windows[Window].Area;
+
+        _simulator.ShowFor(3, HandPoses.Create(HandPose.ThumbsUp, 500, rotation: rotation));
+
+        Assert.Equal([next], _simulator.Input.TrackSkips);
+        Assert.False(_simulator.Controllers.WindowGrab.State.IsGrabbed);
+        Assert.Equal(before, _simulator.Input.Windows[Window].Area);
+        Assert.False(_simulator.Input.IsWorkstationLocked);
+    }
+
+    [Fact]
+    public void ThumbsUp_ChangesNoTitle()
+    {
+        _simulator.ShowFor(3, HandPoses.Create(HandPose.ThumbsUp));
+
+        Assert.Empty(_simulator.Input.TrackSkips);
+    }
+
+    // ----------------------------------------------------------------- Zoom
+
+    // The pinching hand would also move the pointer. While both hands pinch, the zoom has priority.
+    [Fact]
+    public void TwoPinchesMovingApart_ZoomIn_WithoutClicking()
+    {
+        _simulator.ShowFor(0.5, HandPoses.Create(HandPose.Pinch, 500), HandPoses.Create(HandPose.Pinch, 800));
+        int movesBefore = _simulator.Input.CursorMoveCount;
+        for (int i = 1; i <= 15; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.Pinch, 500 - 10 * i), HandPoses.Create(HandPose.Pinch, 800 + 10 * i));
+        }
+
+        _simulator.ShowFor(2, HandPoses.Create(HandPose.Pinch, 350), HandPoses.Create(HandPose.Pinch, 950));
+
+        Assert.Equal(7, _simulator.Input.ZoomSteps.Sum());
+        Assert.All(_simulator.Input.ZoomSteps, step => Assert.True(step > 0));
+        Assert.Equal(0, _simulator.Input.ClickCount);
+        Assert.InRange(movesBefore, 0, 2);
+        Assert.Equal(movesBefore, _simulator.Input.CursorMoveCount);
+        Assert.Equal("PinchZoom", _simulator.ActiveGesture);
+    }
+
+    [Fact]
+    public void OnePinch_DoesNotZoom()
+    {
+        _simulator.ShowFor(2, HandPoses.Create(HandPose.Pinch, 500), HandPoses.Create(HandPose.Open, 800));
+
+        Assert.Empty(_simulator.Input.ZoomSteps);
     }
 
     // -------------------------------------------------------- Emergency stop

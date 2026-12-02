@@ -67,4 +67,42 @@ public static class MouseFeedbackRenderer
                 0.52, new Scalar(0, 255, 255));
         }
     }
+
+    /// <summary>
+    /// Draws the feedback of the pinch buttons: a ring while the pinch is held, a filled dot while dragging and the
+    /// name of the last click.
+    /// </summary>
+    /// <param name="frame">The camera image frame to draw on.</param>
+    /// <param name="buttons">The pinch buttons.</param>
+    public static void RenderButtons(Mat frame, PinchButtonDetector buttons)
+    {
+        Point point = buttons.PinchPoint.ToPixel();
+        Scalar color = new(255, 180, 60);
+
+        if (buttons.IsDragging)
+        {
+            Cv2.Circle(frame, point, 14, color, -1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, "DRAG", new Point(point.X + 20, point.Y + 5), 0.5, color);
+        }
+        else if (buttons.DragProgress > 0f)
+        {
+            Cv2.Ellipse(frame, point, new Size(18, 18), -90, 0, 360 * buttons.DragProgress, color, 3, LineTypes.AntiAlias);
+        }
+
+        string? text = buttons.LastAction switch
+        {
+            MouseButtonAction.Click => "CLICK",
+            MouseButtonAction.DoubleClick => "DOUBLE CLICK",
+            MouseButtonAction.RightClick => "RIGHT CLICK",
+            MouseButtonAction.Release => "DROP",
+            _ => null
+        };
+
+        if (text != null && buttons.SinceLastAction.TryGetProgress(FeedbackDuration, out float progress))
+        {
+            int radius = (int)(10 + progress * 30);
+            Cv2.Circle(frame, point, radius, color, 2, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, text, new Point(point.X - 30, point.Y - radius - 8), 0.52, color);
+        }
+    }
 }

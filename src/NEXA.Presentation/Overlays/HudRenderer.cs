@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenCvSharp;
 
@@ -13,6 +14,9 @@ public class HudRenderer
 {
     private const double StatusFontScale = 0.36;
     private const int TextX = 20;
+
+    private const int LineHeight = 18;
+    private const int FirstLineY = 66;
 
     private static readonly Rect Area = new(10, 10, 390, 256);
 
@@ -34,35 +38,55 @@ public class HudRenderer
     /// <param name="handsCount">Number of currently detected tracked hands.</param>
     /// <param name="smoothed">Whether OneEuroFilter smoothing is active.</param>
     /// <param name="statusProviders">Collection of status line providers decoupled via <see cref="IHudStatusProvider"/>.</param>
+    /// <param name="profile">Optional name of the program whose profile applies now.</param>
     public void Render(
         Mat frame,
         double fps,
         int handsCount,
         bool smoothed,
-        IEnumerable<IHudStatusProvider> statusProviders)
+        IEnumerable<IHudStatusProvider> statusProviders,
+        string? profile = null)
     {
         if (!IsVisible)
         {
             return;
         }
 
-        TranslucentBox.Fill(frame, Area, new Scalar(10, 10, 15), 0.7);
-        Cv2.Rectangle(frame, Area, new Scalar(0, 220, 255), 1);
+        List<IHudStatusProvider> providers = [.. statusProviders];
+        Rect area = GetArea(providers.Count);
+        TranslucentBox.Fill(frame, area, new Scalar(10, 10, 15), 0.7);
+        Cv2.Rectangle(frame, area, new Scalar(0, 220, 255), 1);
 
         OverlayText.Draw(
             frame, "NEXA HAND MOUSE & WINDOWS (ONNX)", new Point(TextX, 28), 0.48, new Scalar(0, 255, 255));
 
         string mainStatus = $"FPS: {fps:F1} | Hands: {handsCount} | Filter: {(smoothed ? "ON" : "OFF")}";
+        if (!string.IsNullOrEmpty(profile))
+        {
+            mainStatus = Shorten($"{mainStatus} | Profile: {profile}");
+        }
+
         OverlayText.Draw(frame, mainStatus, new Point(TextX, 48), StatusFontScale, new Scalar(255, 255, 255));
 
-        int y = 66;
-        foreach (IHudStatusProvider provider in statusProviders)
+        int y = FirstLineY;
+        foreach (IHudStatusProvider provider in providers)
         {
             OverlayText.Draw(frame, Shorten(provider.GetStatusText()), new Point(TextX, y),
                 StatusFontScale, provider.GetStatusColor());
 
-            y += 18;
+            y += LineHeight;
         }
+    }
+
+    /// <summary>
+    /// Returns the area of the HUD. It grows with the number of status lines, so that new gestures still fit.
+    /// </summary>
+    /// <param name="lines">The number of status lines.</param>
+    /// <returns>The area in pixels.</returns>
+    internal static Rect GetArea(int lines)
+    {
+        int bottom = FirstLineY + (lines - 1) * LineHeight + 20;
+        return Area with { Height = Math.Max(Area.Height, bottom - Area.Top) };
     }
 
     /// <summary>

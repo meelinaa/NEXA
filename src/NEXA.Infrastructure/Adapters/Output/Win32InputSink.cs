@@ -62,6 +62,48 @@ public class Win32InputSink : IInputSink
     }
 
     /// <inheritdoc/>
+    public void SwitchDesktop(bool toTheRight)
+    {
+        Win32KeyboardAdapter.SwitchDesktop(toTheRight);
+    }
+
+    /// <inheritdoc/>
+    public void SkipTrack(bool forward)
+    {
+        Win32KeyboardAdapter.SkipTrack(forward);
+    }
+
+    /// <inheritdoc/>
+    public void Zoom(int steps)
+    {
+        Win32KeyboardAdapter.Zoom(steps);
+    }
+
+    /// <inheritdoc/>
+    public void PressLeftButton()
+    {
+        Win32MouseAdapter.PressLeftButton();
+    }
+
+    /// <inheritdoc/>
+    public void ReleaseLeftButton()
+    {
+        Win32MouseAdapter.ReleaseLeftButton();
+    }
+
+    /// <inheritdoc/>
+    public void RightClick()
+    {
+        Win32MouseAdapter.RightClick();
+    }
+
+    /// <inheritdoc/>
+    public void SendKeys(KeyCombination keys)
+    {
+        Win32KeyboardAdapter.SendKeys(keys);
+    }
+
+    /// <inheritdoc/>
     public void SendUndo()
     {
         Win32KeyboardAdapter.SendUndo();
