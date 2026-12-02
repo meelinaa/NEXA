@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using NEXA.Domain.Gestures.Desktop;
-using NEXA.Domain.Gestures.Media;
 using NEXA.Domain.Tracking.Hand;
 
 namespace NEXA.Domain.Gestures.Custom;
@@ -82,12 +81,9 @@ public sealed record HandTemplate(float[] Points)
             return $"NEXA already uses this shape ({hand.Gesture})";
         }
 
-        if (DesktopSwipeDetector.HasThreeFingers(hand))
-        {
-            return "NEXA already uses three fingers to switch the desktop";
-        }
-
-        return TrackSkipDetector.GetThumbDirection(hand) != null ? "NEXA already uses a fist with the thumb to the side" : null;
+        // Three fingers are no gesture of the classifier, but the desktop switch uses them.
+        // A fist with the thumb to the side is always a fist for the classifier, so the first check covers it.
+        return DesktopSwipeDetector.HasThreeFingers(hand) ? "NEXA already uses three fingers to switch the desktop" : null;
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using NEXA.Application.Abstractions;
+using NEXA.Application.Gestures;
 using OpenCvSharp;
 using Serilog;
 
@@ -19,6 +20,7 @@ public sealed class PhoneCameraFrameSource : IFrameSource
     private static readonly ILogger Logger = Log.ForContext<PhoneCameraFrameSource>();
 
     private readonly Func<IPAddress?> _findAddress;
+    private readonly RemoteControl? _remote;
     private readonly object _lock = new(); // Monitor.Wait does not support the newer Lock type
     private PhoneCameraServer? _server;
     private Mat? _newest;
@@ -26,8 +28,9 @@ public sealed class PhoneCameraFrameSource : IFrameSource
     /// <summary>
     /// Initializes a new instance of the <see cref="PhoneCameraFrameSource"/> class.
     /// </summary>
-    public PhoneCameraFrameSource()
-        : this(LocalNetwork.FindAddress)
+    /// <param name="remote">Optional remote control, so that the phone can see the state and stop all gestures.</param>
+    public PhoneCameraFrameSource(RemoteControl? remote = null)
+        : this(LocalNetwork.FindAddress, remote)
     {
     }
 
@@ -35,9 +38,11 @@ public sealed class PhoneCameraFrameSource : IFrameSource
     /// Initializes a new instance of the <see cref="PhoneCameraFrameSource"/> class.
     /// </summary>
     /// <param name="findAddress">Returns the address of this PC in the local network, or <c>null</c> if there is none.</param>
-    internal PhoneCameraFrameSource(Func<IPAddress?> findAddress)
+    /// <param name="remote">Optional remote control.</param>
+    internal PhoneCameraFrameSource(Func<IPAddress?> findAddress, RemoteControl? remote = null)
     {
         _findAddress = findAddress;
+        _remote = remote;
     }
 
     /// <inheritdoc/>
@@ -62,7 +67,7 @@ public sealed class PhoneCameraFrameSource : IFrameSource
 
         try
         {
-            _server = new PhoneCameraServer(address, StoreFrame);
+            _server = new PhoneCameraServer(address, StoreFrame, remote: _remote);
             return true;
         }
         catch (Exception ex) when (ex is IOException or SocketException)

@@ -57,3 +57,30 @@ p {
 .error {
     color: #fca5a5;
 }
+
+#remote {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+#remote[hidden] {
+    display: none;
+}
+
+/* Large enough to hit it at once */
+.stop {
+    min-width: 16rem;
+    padding: 1.25rem 2rem;
+    background: #b91c1c;
+    font-size: 1.25rem;
+}
+
+.stop:disabled {
+    background: #475569;
+}
+
+.hint {
+    font-size: 0.85rem;
+}

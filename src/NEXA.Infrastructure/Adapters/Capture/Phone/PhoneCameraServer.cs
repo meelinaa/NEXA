@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NEXA.Application.Abstractions;
+using NEXA.Application.Gestures;
 using OpenCvSharp;
 using Serilog;
 using BadHttpRequestException = Microsoft.AspNetCore.Http.BadHttpRequestException;
@@ -71,7 +72,13 @@ internal sealed class PhoneCameraServer : IDisposable
         ["/phone.js"] = WebFile.Load("phone.js", "text/javascript; charset=utf-8")
     };
 
+    /// <summary>
+    /// How often an open status connection gets a sign of life, so that it is not closed.
+    /// </summary>
+    internal static readonly TimeSpan StatusHeartbeat = TimeSpan.FromSeconds(5);
+
     private readonly Action<Mat> _frameReceived;
+    private readonly RemoteControl? _remote;
     private readonly X509Certificate2 _certificate;
     private readonly WebApplication _app;
     private readonly byte[] _expectedAuthorization;
@@ -84,9 +91,11 @@ internal sealed class PhoneCameraServer : IDisposable
     /// <param name="address">The address of this PC that the phone can reach.</param>
     /// <param name="frameReceived">Receives every valid image and has to dispose it. It is called on different threads.</param>
     /// <param name="idleTimeout">Optional time after which an unused connection is closed. The default is 10 seconds.</param>
-    public PhoneCameraServer(IPAddress address, Action<Mat> frameReceived, TimeSpan? idleTimeout = null)
+    /// <param name="remote">Optional remote control. The phone can then see the state and stop all gestures.</param>
+    public PhoneCameraServer(IPAddress address, Action<Mat> frameReceived, TimeSpan? idleTimeout = null, RemoteControl? remote = null)
     {
         _frameReceived = frameReceived;
+        _remote = remote;
 
         string accessCode = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(AccessCodeBytes));
         _expectedAuthorization = Encoding.ASCII.GetBytes($"Bearer {accessCode}");
@@ -201,6 +210,14 @@ internal sealed class PhoneCameraServer : IDisposable
         {
             await ReceiveFrameAsync(context).ConfigureAwait(false);
         }
+        else if (request.Path == "/stop" && _remote != null)
+        {
+            Stop(context, _remote);
+        }
+        else if (request.Path == "/status" && _remote != null)
+        {
+            await SendStatusAsync(context, _remote).ConfigureAwait(false);
+        }
         else if (!Files.TryGetValue(request.Path.Value ?? string.Empty, out WebFile? file))
         {
             Reject(response, StatusCodes.Status404NotFound);
@@ -261,6 +278,71 @@ internal sealed class PhoneCameraServer : IDisposable
         finally
         {
             ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    // The phone may stop the gestures, but there is no way to switch them on again
+    private void Stop(HttpContext context, RemoteControl remote)
+    {
+        HttpRequest request = context.Request;
+        if (!HttpMethods.IsPost(request.Method))
+        {
+            RejectMethod(context.Response, HttpMethods.Post);
+            return;
+        }
+
+        string origin = request.Headers.Origin.ToString();
+        if (origin.Length > 0 && !string.Equals(origin, $"https://{_host}", StringComparison.OrdinalIgnoreCase))
+        {
+            Reject(context.Response, StatusCodes.Status403Forbidden);
+            return;
+        }
+
+        if (!IsAuthorized(request))
+        {
+            Reject(context.Response, StatusCodes.Status401Unauthorized);
+            return;
+        }
+
+        remote.Stop();
+        Logger.Information("The phone {Address} has stopped all gestures", context.Connection.RemoteIpAddress);
+        context.Response.StatusCode = StatusCodes.Status204NoContent;
+    }
+
+    // Server-Sent Events: the page gets every change at once, without asking again and again
+    private async Task SendStatusAsync(HttpContext context, RemoteControl remote)
+    {
+        HttpResponse response = context.Response;
+        if (!HttpMethods.IsGet(context.Request.Method))
+        {
+            RejectMethod(response, HttpMethods.Get);
+            return;
+        }
+
+        if (!IsAuthorized(context.Request))
+        {
+            Reject(response, StatusCodes.Status401Unauthorized);
+            return;
+        }
+
+        response.ContentType = "text/event-stream";
+        response.Headers.CacheControl = "no-store";
+        SemaphoreSlim changed = new(0);
+        void OnChanged(NexaStatus status) => changed.Release();
+        remote.StatusChanged += OnChanged;
+        try
+        {
+            while (!context.RequestAborted.IsCancellationRequested)
+            {
+                await response.WriteAsync($"data: {remote.Status}\n\n", context.RequestAborted).ConfigureAwait(false);
+                await response.Body.FlushAsync(context.RequestAborted).ConfigureAwait(false);
+                await changed.WaitAsync(StatusHeartbeat, context.RequestAborted).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            remote.StatusChanged -= OnChanged;
+            changed.Dispose();
         }
     }
 

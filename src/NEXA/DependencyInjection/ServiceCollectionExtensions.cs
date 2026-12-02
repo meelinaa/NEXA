@@ -121,6 +121,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IGlobalHotkey, Win32GlobalHotkey>();
         services.AddSingleton<IStatusIndicator, Win32TrayIcon>();
         services.AddSingleton<IDesktopOverlay, Win32DesktopOverlay>();
+        services.AddSingleton<RemoteControl>();
 
         // 2. Vision Models & Trackers
         services.AddSingleton(sp => new HandTracker(configuration.Tracking, configuration.Filtering, sp.GetRequiredService<TimeProvider>()));
@@ -315,7 +316,7 @@ public static class ServiceCollectionExtensions
         {
             Webcam webcam => VideoCaptureFrameSource.ForWebcam(webcam.Index ?? camera.DeviceIndex, camera, time),
             NetworkCamera network => VideoCaptureFrameSource.ForStream(network.Address, time),
-            PhoneCamera => new PhoneCameraFrameSource(),
+            PhoneCamera => new PhoneCameraFrameSource(services.GetRequiredService<RemoteControl>()),
             RecordedMovements => new ReplayFrameSource(services.GetRequiredService<MovementRecording>(), time)
         };
     }

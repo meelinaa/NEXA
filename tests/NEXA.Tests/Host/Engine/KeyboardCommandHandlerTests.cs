@@ -155,6 +155,17 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
         Assert.Contains("[K]", output.ToString());
     }
 
+    [Fact]
+    public void TheKey6_RecordsANewOwnGesture()
+    {
+        NEXA.Presentation.Gestures.Custom.CustomGestureController custom =
+            _controllers.ExtraGestures.OfType<NEXA.Presentation.Gestures.Custom.CustomGestureController>().Single();
+
+        Assert.True(Press('6'));
+
+        Assert.True(custom.Detector.IsRecording);
+    }
+
     [Theory]
     [InlineData(27)]
     [InlineData('q')]

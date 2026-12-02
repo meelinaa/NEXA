@@ -11,6 +11,9 @@ const accessCode = location.hash.slice(1);
 const video = document.getElementById("preview");
 const startButton = document.getElementById("start");
 const statusText = document.getElementById("status");
+const remote = document.getElementById("remote");
+const stateText = document.getElementById("nexa-state");
+const stopButton = document.getElementById("stop");
 const canvas = document.createElement("canvas");
 const drawing = canvas.getContext("2d", { alpha: false });
 
@@ -18,11 +21,63 @@ let hasNewImage = false;
 let onNewImage = () => { };
 
 startButton.addEventListener("click", start);
+stopButton.addEventListener("click", stopNexa);
 document.addEventListener("visibilitychange", keepScreenOn);
 
 if (!accessCode) {
     startButton.hidden = true;
     showStatus("The access code is missing. Scan the QR code in the NEXA window.", true);
+} else {
+    remote.hidden = false;
+    watchState();
+}
+
+// The phone can stop all gestures at any time. There is deliberately no button to continue.
+async function stopNexa() {
+    const response = await fetch("/stop", { method: "POST", headers: { "Authorization": `Bearer ${accessCode}` } })
+        .catch(() => null);
+    if (!response || !response.ok) {
+        stateText.textContent = "NEXA: the stop did not arrive. Press P on the PC.";
+        stateText.classList.add("error");
+    }
+}
+
+// Server-Sent Events over fetch, so that the access code stays in a header and never appears in an address
+async function watchState() {
+    try {
+        const response = await fetch("/status", { headers: { "Authorization": `Bearer ${accessCode}` } });
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = "";
+        for (;;) {
+            const { value, done } = await reader.read();
+            if (done) {
+                break;
+            }
+
+            buffer += value;
+            let end;
+            while ((end = buffer.indexOf("\n\n")) >= 0) {
+                const line = buffer.slice(0, end).split("\n").find(text => text.startsWith("data: "));
+                buffer = buffer.slice(end + 2);
+                if (line) {
+                    showState(line.slice(6));
+                }
+            }
+        }
+    } catch {
+        // The connection was lost. It is tried again below.
+    }
+
+    stateText.textContent = "NEXA: connection lost, trying again...";
+    await wait(2000);
+    watchState();
+}
+
+function showState(state) {
+    const names = { Active: "active", Asleep: "asleep", Stopped: "STOPPED" };
+    stateText.textContent = `NEXA: ${names[state] ?? state}`;
+    stateText.classList.toggle("error", state === "Stopped");
+    stopButton.disabled = state === "Stopped";
 }
 
 async function start() {

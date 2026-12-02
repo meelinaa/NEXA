@@ -106,6 +106,33 @@ public sealed class CustomGestureTests : IDisposable
     }
 
     [Fact]
+    public void TheTemplate_IsTheAverageOfTheFrames()
+    {
+        TrackedHand first = CustomPose(rotation: -4);
+        TrackedHand second = CustomPose(rotation: 4);
+
+        float[] average = HandTemplate.FromHands([first, second]).Points;
+
+        float[] expected = [.. HandTemplate.Normalize(first).Zip(HandTemplate.Normalize(second), (a, b) => (a + b) / 2)];
+        Assert.Equal(expected, average);
+    }
+
+    // A second recording only uses its own frames
+    [Fact]
+    public void ASecondGesture_CanBeRecorded()
+    {
+        _controller.StartRecording();
+        _simulator.ShowFor(1, CustomPose());
+        _simulator.ShowFor(1);
+
+        _controller.StartRecording();
+        _simulator.ShowFor(1, CustomPose(rotation: 60));
+
+        Assert.Equal(2, _simulator.CustomGestures.Gestures.Count);
+        Assert.InRange(_simulator.CustomGestures.Gestures[1].Template.DistanceTo(CustomPose(rotation: 60)), 0, 0.01);
+    }
+
+    [Fact]
     public void AShapeOfNexa_IsRejectedAtOnce()
     {
         _controller.StartRecording();

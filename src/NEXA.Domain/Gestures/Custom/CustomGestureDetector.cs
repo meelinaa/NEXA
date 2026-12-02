@@ -119,7 +119,6 @@ public sealed class CustomGestureDetector(TimeProvider time)
         {
             _held = null;
             _hold.Reset();
-            _waitsForRelease = false;
             return new CustomGestureEvent.None();
         }
 
@@ -139,21 +138,18 @@ public sealed class CustomGestureDetector(TimeProvider time)
         return new CustomGestureEvent.Triggered(match.Value);
     }
 
+    // Templates are at least MinDistanceBetween apart and a match is closer than MatchDistance, so only one can match
     private int? FindTemplate(TrackedHand hand)
     {
-        int? best = null;
-        double bestDistance = HandTemplate.MatchDistance;
         for (int i = 0; i < Templates.Count; i++)
         {
-            double distance = Templates[i].DistanceTo(hand);
-            if (distance < bestDistance)
+            if (Templates[i].DistanceTo(hand) < HandTemplate.MatchDistance)
             {
-                best = i;
-                bestDistance = distance;
+                return i;
             }
         }
 
-        return best;
+        return null;
     }
 }
 

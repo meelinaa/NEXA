@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
+using NEXA.Application.Gestures;
 using NEXA.DependencyInjection;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Tracking.Hand;
@@ -92,6 +93,9 @@ public sealed class EngineHarness : IDisposable
 
     /// <summary>Gets the fake icon next to the clock.</summary>
     public FakeStatusIndicator Indicator { get; } = new();
+
+    /// <summary>Gets the remote control that the phone uses.</summary>
+    public RemoteControl Remote => _services.GetRequiredService<RemoteControl>();
 
     /// <summary>Gets the fake for the feedback on the desktop.</summary>
     public FakeDesktopOverlay Overlay { get; } = new();
