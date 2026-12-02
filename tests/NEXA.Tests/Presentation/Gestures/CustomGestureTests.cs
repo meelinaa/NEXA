@@ -219,6 +219,21 @@ public sealed class CustomGestureTests : IDisposable
         Assert.Equal(expected, done);
     }
 
+    // A changed action in the file works as soon as the own gestures are switched on again, without a restart
+    [Fact]
+    public void SwitchingOn_ReadsChangedActions()
+    {
+        _controller.Enabled = false;
+        _simulator.CustomGestures.Gestures = [new CustomGesture("Test", HandTemplate.FromHands([CustomPose()]), new KeyAction("Ctrl+S"))];
+        _simulator.ShowFor(1, CustomPose());
+        Assert.Empty(_simulator.Input.SentKeys);
+
+        _controller.Enabled = true;
+        _simulator.ShowFor(1, CustomPose());
+
+        Assert.Equal([KeyCombination.Parse("Ctrl+S")], _simulator.Input.SentKeys);
+    }
+
     public static TheoryData<CustomAction, string> Actions() => new()
     {
         { new KeyAction("Ctrl+S"), $"{KeyCombination.Parse("Ctrl+S")}||0|" },

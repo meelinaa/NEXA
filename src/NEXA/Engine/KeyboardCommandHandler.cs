@@ -50,7 +50,7 @@ public class KeyboardCommandHandler(
         output.WriteLine("  [V]         : Toggle Volume Control (L-Gesture Rotary Dial)");
         output.WriteLine("  [L]         : Toggle PC Lock Gesture (Open-Fist-Open-Fist)");
         output.WriteLine("  [U]         : Toggle Undo/Redo Gesture (Peace Wrist-Twist)");
-        output.WriteLine("  [X]         : Toggle Shhh Mute Gesture (Finger to Mouth)");
+        output.WriteLine("  [X]         : Toggle Shhh Mute Gesture (Four Fingers to Mouth)");
         output.WriteLine("  [E]         : Toggle Hear No Evil Gesture (Hands to Ears Sound Mute)");
         output.WriteLine("  [S]         : Toggle OneEuroFilter Smoothing");
         output.WriteLine("  [J]         : Toggle Skeleton Joint Nodes");

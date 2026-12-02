@@ -75,17 +75,27 @@ public sealed class CustomGestureController : ISwitchableGesture, IHudStatusProv
     public GesturePriority Priority => GesturePriority.OneHand;
 
     /// <inheritdoc />
+    /// <remarks>Switching the own gestures on reads the file again, so changed actions work without a restart.</remarks>
     public bool Enabled
     {
         get => Detector.Enabled;
-        set => Detector.Enabled = value;
+        set
+        {
+            if (value && !Detector.Enabled)
+            {
+                Reload();
+            }
+
+            Detector.Enabled = value;
+        }
     }
 
     /// <inheritdoc />
     public bool IsEngaged => Detector.IsRecording || Detector.HeldTemplate != null;
 
     /// <summary>
-    /// Reads the own gestures again, for example after the actions were changed in the file.
+    /// Reads the own gestures again, for example after the actions were changed in the file. Switching the gestures on
+    /// calls it.
     /// </summary>
     public void Reload()
     {
