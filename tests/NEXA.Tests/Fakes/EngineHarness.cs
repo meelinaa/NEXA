@@ -104,6 +104,17 @@ public sealed class EngineHarness : IDisposable
     public NexaEngine Engine { get; }
 
     /// <summary>
+    /// Gets a service of the real composition.
+    /// </summary>
+    /// <typeparam name="T">The type of the service.</typeparam>
+    /// <returns>The service.</returns>
+    public T Get<T>()
+        where T : notnull
+    {
+        return _services.GetRequiredService<T>();
+    }
+
+    /// <summary>
     /// Runs the main loop until it ends or the test run is cancelled.
     /// </summary>
     /// <returns>The return value of <see cref="NexaEngine.Run"/>.</returns>

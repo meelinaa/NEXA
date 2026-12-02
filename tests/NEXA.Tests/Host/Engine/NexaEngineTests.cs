@@ -4,8 +4,10 @@ using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
+using NEXA.Domain.Gestures.Mouse;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Engine;
+using NEXA.Startup;
 using NEXA.Tests.Fakes;
 using NEXA.Tests.Presentation.Overlays;
 using NEXA.TestSupport;
@@ -507,4 +509,19 @@ public sealed class NexaEngineTests : IDisposable
     {
         return [HandPoses.Create(pose, 420), HandPoses.Create(pose, 860)];
     }
+
+    // The settings window changes the file. The main loop takes it over between two frames.
+    [Fact]
+    public void TheMainLoop_TakesChangedSettingsOver()
+    {
+        using EngineHarness harness = new();
+        DwellClickState dwell = harness.Get<DwellClickDetector>().DwellState;
+        dwell.RequiredDwellSeconds = 5;
+        harness.Get<LiveSettings>().NotifyChanged();
+
+        harness.RunFrames(2);
+
+        Assert.Equal(new GestureOptions().DwellClickMilliseconds / 1000.0, dwell.RequiredDwellSeconds);
+    }
+
 }

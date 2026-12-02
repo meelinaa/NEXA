@@ -102,6 +102,39 @@ public sealed class LiveSettingsTests : IDisposable
         Assert.Equal(55f, _simulator.Controllers.Mouse.DwellState.DwellRadiusPx);
     }
 
+    // A value that was changed later, for example by the calibration, stays until the file changes again.
+    // The file is written before the watcher starts, so no late message of the watcher can disturb the test.
+    [Fact]
+    public void AChange_IsTakenOverOnlyOnce()
+    {
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("nexa-live-");
+        try
+        {
+            File.WriteAllText(Path.Combine(folder.FullName, "appsettings.json"), """{ "Nexa": { "Gestures": { "DwellClickMilliseconds": 1500 } } }""");
+            using LiveSettings live = new(
+                folder.FullName,
+                _calibration,
+                _simulator.Get<IGestureArbitrator>(),
+                _simulator.Get<DwellClickDetector>(),
+                _simulator.Get<ScreenCoordinateMapper>(),
+                _simulator.Controllers,
+                new DesktopFeedback(new FakeDesktopOverlay(), _simulator.Controllers, _simulator.EmergencyStop, _simulator.Input));
+            live.NotifyChanged();
+            Assert.True(live.Update());
+
+            DwellClickState dwell = _simulator.Controllers.Mouse.DwellState;
+            dwell.RequiredDwellSeconds = 1.1;
+
+            Assert.False(live.HasChanges);
+            Assert.False(live.Update());
+            Assert.Equal(1.1, dwell.RequiredDwellSeconds);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public void WithoutAChange_NothingIsRead()
     {
@@ -109,17 +142,18 @@ public sealed class LiveSettingsTests : IDisposable
         Assert.False(_live.Update());
     }
 
+    // The settings window writes into a file that already exists
     [Fact]
-    public void TheFileWatcher_NoticesAChange()
+    public void TheFileWatcher_NoticesANewAndAChangedFile()
     {
-        File.WriteAllText(Path.Combine(_folder.FullName, "appsettings.json"), "{ }");
+        string file = Path.Combine(_folder.FullName, "appsettings.json");
+        File.WriteAllText(file, "{ }");
+        Assert.True(WaitForChange());
+        Assert.True(_live.Update());
 
-        for (int i = 0; i < 100 && !_live.HasChanges; i++)
-        {
-            System.Threading.Thread.Sleep(20);
-        }
+        File.WriteAllText(file, """{ "Nexa": { "Gestures": { "DwellClickMilliseconds": 1200 } } }""");
 
-        Assert.True(_live.HasChanges);
+        Assert.True(WaitForChange());
     }
 
     [Theory]
@@ -181,6 +215,16 @@ public sealed class LiveSettingsTests : IDisposable
         Assert.Single(document.Validate());
         Assert.Throws<System.Text.Json.JsonException>(() => SettingsDocument.Parse("[ 1, 2 ]"));
         Assert.Throws<ArgumentException>(() => document.Set("Gestures:Name", 'x'));
+    }
+
+    private bool WaitForChange()
+    {
+        for (int i = 0; i < 250 && !_live.HasChanges; i++)
+        {
+            System.Threading.Thread.Sleep(20);
+        }
+
+        return _live.HasChanges;
     }
 
     private void Write(string json)

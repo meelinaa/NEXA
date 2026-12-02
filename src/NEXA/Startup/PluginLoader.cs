@@ -56,7 +56,13 @@ public static class PluginLoader
         return plugins;
     }
 
-    private static bool IsPlugin(Type type)
+    /// <summary>
+    /// Checks whether NEXA can create a plugin from a type: a class that is not abstract and has a constructor without
+    /// parameters.
+    /// </summary>
+    /// <param name="type">The type from the DLL.</param>
+    /// <returns><c>true</c> for a plugin.</returns>
+    internal static bool IsPlugin(Type type)
     {
         return typeof(IGesturePlugin).IsAssignableFrom(type) && type is { IsClass: true, IsAbstract: false } &&
                type.GetConstructor(Type.EmptyTypes) != null;

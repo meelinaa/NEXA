@@ -150,6 +150,9 @@ public sealed class PluginTests : IDisposable
         try
         {
             File.Copy(Path.Combine(AppContext.BaseDirectory, "NEXA.Plugins.Sample.dll"), Path.Combine(folder, "NEXA.Plugins.Sample.dll"));
+
+            // Many plugins bring their own copy of the contract. NEXA must still use its own, or it would not know the plugin.
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "NEXA.Plugins.dll"), Path.Combine(folder, "NEXA.Plugins.dll"));
             File.WriteAllText(Path.Combine(folder, "broken.dll"), "not a program");
 
             IGesturePlugin plugin = Assert.Single(PluginLoader.Load(folder));
@@ -171,6 +174,16 @@ public sealed class PluginTests : IDisposable
         {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    [Fact]
+    public void OnlyClassesThatNexaCanCreate_ArePlugins()
+    {
+        Assert.True(PluginLoader.IsPlugin(typeof(RecordingPlugin)));
+        Assert.False(PluginLoader.IsPlugin(typeof(AbstractPlugin)));
+        Assert.False(PluginLoader.IsPlugin(typeof(PluginWithSettings)));
+        Assert.False(PluginLoader.IsPlugin(typeof(IGesturePlugin)));
+        Assert.False(PluginLoader.IsPlugin(typeof(string)));
     }
 
     [Fact]
@@ -212,6 +225,35 @@ public sealed class PluginTests : IDisposable
         }
 
         public void Reset() => Resets++;
+    }
+
+    // An abstract class can have a public constructor, but it can never be created
+    private abstract class AbstractPlugin : IGesturePlugin
+    {
+        public AbstractPlugin()
+        {
+        }
+
+        public string Name => "Abstract";
+
+        public abstract void OnFrame(PluginFrame frame, IPluginActions actions);
+
+        public void Reset()
+        {
+        }
+    }
+
+    private sealed class PluginWithSettings(string name) : IGesturePlugin
+    {
+        public string Name => name;
+
+        public void OnFrame(PluginFrame frame, IPluginActions actions)
+        {
+        }
+
+        public void Reset()
+        {
+        }
     }
 
     private sealed class FailingPlugin : IGesturePlugin
