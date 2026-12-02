@@ -5,6 +5,8 @@ using NEXA.DependencyInjection;
 using NEXA.Domain.Abstractions;
 using NEXA.Engine;
 using NEXA.Infrastructure.Adapters.Capture;
+using NEXA.Infrastructure.Recording;
+using NEXA.Infrastructure.Vision;
 using NEXA.Infrastructure.Vision.Face;
 using NEXA.Presentation.Gestures.CircleUndo;
 using NEXA.Presentation.Gestures.HearNoEvil;
@@ -130,6 +132,53 @@ public class DependencyInjectionTests
         using ServiceProvider provider = BuildProviderWithFakes(configuration, args);
 
         Assert.Equal(expectedName, provider.GetRequiredService<IFrameSource>().Name);
+    }
+
+    // A replay needs neither a camera nor the models
+    [Fact]
+    public void AReplay_ReplacesTheCameraAndTheRecognition()
+    {
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("nexa-di-");
+        try
+        {
+            string path = Path.Combine(folder.FullName, "movements.jsonl.zst");
+            using (MovementRecorder recorder = MovementRecorder.Create(path))
+            {
+                recorder.Write(TimeSpan.Zero, 640, 480, new VisionResult([], null));
+            }
+
+            using ServiceProvider provider = BuildProviderWithFakes(args: ["--replay", path]);
+
+            Assert.IsType<ReplayVisionPipeline>(provider.GetRequiredService<IVisionPipeline>());
+            Assert.Equal("Recording movements.jsonl.zst", provider.GetRequiredService<IFrameSource>().Name);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ARecording_SavesWhatTheRealRecognitionFinds()
+    {
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("nexa-di-");
+        try
+        {
+            string path = Path.Combine(folder.FullName, "new.jsonl.zst");
+
+            using (ServiceProvider provider = BuildProviderWithFakes(args: ["--record", path]))
+            {
+                Assert.IsType<RecordingVisionPipeline>(provider.GetRequiredService<IVisionPipeline>());
+                Assert.True(File.Exists(path));
+            }
+
+            using ServiceProvider normal = BuildProviderWithFakes();
+            Assert.IsType<ParallelVisionPipeline>(normal.GetRequiredService<IVisionPipeline>());
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     [Fact]

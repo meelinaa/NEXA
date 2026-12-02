@@ -5,7 +5,7 @@ namespace NEXA.Startup;
 /// needs a start value. If a new source is added, the compiler reports every <c>switch</c> expression that does not
 /// handle it yet.
 /// </summary>
-public union VideoSource(Webcam, NetworkCamera, PhoneCamera);
+public union VideoSource(Webcam, NetworkCamera, PhoneCamera, RecordedMovements);
 
 /// <summary>
 /// A webcam that is connected to this PC.
@@ -23,3 +23,9 @@ public sealed record NetworkCamera(string Address);
 /// The camera of a phone.
 /// </summary>
 public sealed record PhoneCamera;
+
+/// <summary>
+/// A recording of hand movements. It replaces the camera and the recognition.
+/// </summary>
+/// <param name="Path">The path of the recording.</param>
+public sealed record RecordedMovements(string Path);

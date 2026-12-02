@@ -21,6 +21,11 @@ public interface IVisionPipeline
     VisionResult Process(Mat frame);
 
     /// <summary>
+    /// Gets a short text that the image shows, for example while recording. Usually there is none.
+    /// </summary>
+    string? Status => null;
+
+    /// <summary>
     /// Runs every model once, so that the first real frame is not slowed down.
     /// </summary>
     void WarmUp();

@@ -19,6 +19,11 @@ public sealed record CommandLineOptions
     public bool ShowDemoObject { get; private init; }
 
     /// <summary>
+    /// Gets the file in which the movements are recorded, or <c>null</c> if nothing is recorded.
+    /// </summary>
+    public string? RecordPath { get; private init; }
+
+    /// <summary>
     /// Parses the arguments. Unknown arguments are ignored.
     /// </summary>
     /// <param name="args">The arguments passed to the program.</param>
@@ -30,6 +35,7 @@ public sealed record CommandLineOptions
     {
         VideoSource? source = null;
         bool showDemoObject = false;
+        string? recordPath = null;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -47,6 +53,15 @@ public sealed record CommandLineOptions
                     SetSource(new NetworkCamera(GetValue(args, ref i)));
                     break;
 
+                case "--replay":
+                    SetSource(new RecordedMovements(GetValue(args, ref i)));
+                    break;
+
+                case "--record":
+                    string path = GetValue(args, ref i);
+                    recordPath = recordPath == null ? path : throw new ArgumentException("Use --record only once.");
+                    break;
+
                 case "--cam" or "--camera":
                     string value = GetValue(args, ref i);
                     if (!int.TryParse(value, out int index) || index < 0)
@@ -59,13 +74,18 @@ public sealed record CommandLineOptions
             }
         }
 
-        return new CommandLineOptions { Source = source ?? new Webcam(), ShowDemoObject = showDemoObject };
+        if (recordPath != null && source is { } chosen && chosen is RecordedMovements)
+        {
+            throw new ArgumentException("A replay cannot be recorded. Use either --record or --replay.");
+        }
+
+        return new CommandLineOptions { Source = source ?? new Webcam(), ShowDemoObject = showDemoObject, RecordPath = recordPath };
 
         // Otherwise, it would be unclear which source is used
         void SetSource(VideoSource newSource)
         {
             source = source.HasValue
-                ? throw new ArgumentException("Choose only one video source: --cam, --url or --phone.")
+                ? throw new ArgumentException("Choose only one video source: --cam, --url, --phone or --replay.")
                 : newSource;
         }
     }

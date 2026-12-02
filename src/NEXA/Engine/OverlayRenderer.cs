@@ -42,6 +42,11 @@ public sealed class OverlayRenderer(
         gestures.Render(context);
         hudRenderer.Render(frame, _frameRate.Update(), context.TrackedHands.Count, vision.SmoothingEnabled, controllers);
 
+        if (vision.Status is { } status)
+        {
+            StatusBadge.Render(frame, status);
+        }
+
         // Last, so that nothing covers this message
         if (emergencyStop.IsActive)
         {

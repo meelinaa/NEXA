@@ -23,6 +23,7 @@ using NEXA.Infrastructure.Adapters.Capture.Phone;
 using NEXA.Infrastructure.Adapters.Display;
 using NEXA.Infrastructure.Adapters.Input;
 using NEXA.Infrastructure.Adapters.Output;
+using NEXA.Infrastructure.Recording;
 using NEXA.Infrastructure.Vision;
 using NEXA.Infrastructure.Vision.Face;
 using NEXA.Infrastructure.Vision.Hand;
@@ -74,7 +75,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IInputSink, Win32InputSink>();
         services.AddSingleton<IAudioSink, Win32AudioSink>();
         services.AddSingleton<IScreenshotSink, Win32ScreenshotSink>();
-        services.AddSingleton(sp => CreateFrameSource(startOptions.Source, configuration.Camera, sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => CreateFrameSource(sp, startOptions.Source, configuration.Camera));
         services.AddSingleton<IDisplaySink, OpenCvDisplaySink>();
         services.AddSingleton<IKeyboardEventSource, Win32KeyboardEventSource>();
         services.AddSingleton<IGlobalHotkey, Win32GlobalHotkey>();
@@ -82,7 +83,8 @@ public static class ServiceCollectionExtensions
         // 2. Vision Models & Trackers
         services.AddSingleton(sp => new HandTracker(configuration.Tracking, configuration.Filtering, sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new FaceTracker(configuration.Tracking, sp.GetRequiredService<TimeProvider>()));
-        services.AddSingleton<IVisionPipeline, ParallelVisionPipeline>();
+        services.AddSingleton<ParallelVisionPipeline>();
+        AddRecording(services, startOptions);
 
         // 3. Renderers & Visualizers
         services.AddSingleton<HandMeshRenderer>();
@@ -159,13 +161,35 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    private static IFrameSource CreateFrameSource(VideoSource source, CameraOptions camera, TimeProvider time)
+    private static IFrameSource CreateFrameSource(IServiceProvider services, VideoSource source, CameraOptions camera)
     {
+        TimeProvider time = services.GetRequiredService<TimeProvider>();
         return source switch
         {
             Webcam webcam => VideoCaptureFrameSource.ForWebcam(webcam.Index ?? camera.DeviceIndex, camera, time),
             NetworkCamera network => VideoCaptureFrameSource.ForStream(network.Address, time),
-            PhoneCamera => new PhoneCameraFrameSource()
+            PhoneCamera => new PhoneCameraFrameSource(),
+            RecordedMovements => new ReplayFrameSource(services.GetRequiredService<MovementRecording>(), time)
         };
+    }
+
+    // A replay needs neither a camera nor the models. A recording saves what the real recognition finds.
+    private static void AddRecording(IServiceCollection services, CommandLineOptions startOptions)
+    {
+        if (startOptions.Source is RecordedMovements replay)
+        {
+            services.AddSingleton(_ => MovementRecording.Load(replay.Path));
+            services.AddSingleton<IVisionPipeline>(sp => new ReplayVisionPipeline(sp.GetRequiredService<MovementRecording>()));
+        }
+        else if (startOptions.RecordPath is { } path)
+        {
+            services.AddSingleton(_ => MovementRecorder.Create(path));
+            services.AddSingleton<IVisionPipeline>(sp => new RecordingVisionPipeline(
+                sp.GetRequiredService<ParallelVisionPipeline>(), sp.GetRequiredService<MovementRecorder>(), sp.GetRequiredService<TimeProvider>()));
+        }
+        else
+        {
+            services.AddSingleton<IVisionPipeline>(sp => sp.GetRequiredService<ParallelVisionPipeline>());
+        }
     }
 }

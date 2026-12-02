@@ -29,7 +29,8 @@ public sealed class EngineHarness : IDisposable
     /// Initializes a new instance of the <see cref="EngineHarness"/> class.
     /// </summary>
     /// <param name="useRealVision">Whether to use the real models instead of simulated hands.</param>
-    public EngineHarness(bool useRealVision = false)
+    /// <param name="configure">Replaces further services. It is called after all others are registered.</param>
+    public EngineHarness(bool useRealVision = false, Action<ServiceCollection, EngineHarness>? configure = null)
     {
         Vision = new FakeVisionPipeline(Time);
         Display.ImageShown = Source.AllowFrame;
@@ -49,6 +50,8 @@ public sealed class EngineHarness : IDisposable
         {
             services.AddSingleton<IVisionPipeline>(Vision);
         }
+
+        configure?.Invoke(services, this);
 
         _services = services.BuildServiceProvider();
         Engine = _services.GetRequiredService<NexaEngine>();
