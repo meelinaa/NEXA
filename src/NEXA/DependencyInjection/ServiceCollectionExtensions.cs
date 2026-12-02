@@ -22,6 +22,7 @@ using NEXA.Domain.Gestures.Lock;
 using NEXA.Domain.Gestures.Media;
 using NEXA.Domain.Gestures.MonitorThrow;
 using NEXA.Domain.Gestures.Mouse;
+using NEXA.Domain.Gestures.Obs;
 using NEXA.Domain.Gestures.Presentation;
 using NEXA.Domain.Gestures.Scroll;
 using NEXA.Domain.Gestures.ShhhMute;
@@ -38,6 +39,7 @@ using NEXA.Infrastructure.Adapters.Capture;
 using NEXA.Infrastructure.Adapters.Capture.Phone;
 using NEXA.Infrastructure.Adapters.Display;
 using NEXA.Infrastructure.Adapters.Input;
+using NEXA.Infrastructure.Adapters.Obs;
 using NEXA.Infrastructure.Adapters.Output;
 using NEXA.Infrastructure.Adapters.Output.Brightness;
 using NEXA.Infrastructure.Adapters.SmartHome;
@@ -61,6 +63,7 @@ using NEXA.Presentation.Gestures.Lock;
 using NEXA.Presentation.Gestures.Media;
 using NEXA.Presentation.Gestures.MonitorThrow;
 using NEXA.Presentation.Gestures.Mouse;
+using NEXA.Presentation.Gestures.Obs;
 using NEXA.Presentation.Gestures.Presentation;
 using NEXA.Presentation.Gestures.Scroll;
 using NEXA.Presentation.Gestures.ShhhMute;
@@ -127,6 +130,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<RemoteControl>();
         services.AddSingleton<ICredentialStore, WindowsCredentialStore>();
         services.AddSingleton(sp => CreateSmartHome(configuration.SmartHome, sp.GetRequiredService<ICredentialStore>()));
+        services.AddSingleton<ISceneSwitcher>(sp => string.IsNullOrWhiteSpace(configuration.Obs.Host)
+            ? new NoObs()
+            : new ObsSceneSwitcher(
+                new Uri($"ws://{configuration.Obs.Host}:{configuration.Obs.Port}"),
+                sp.GetRequiredService<ICredentialStore>().Read(configuration.Obs.CredentialName)?.Password));
 
         // 2. Vision Models & Trackers
         services.AddSingleton(sp => new HandTracker(configuration.Tracking, configuration.Filtering, sp.GetRequiredService<TimeProvider>()));
@@ -222,6 +230,10 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IInputSink>(), new TrackSkipDetector(sp.GetRequiredService<TimeProvider>())));
         services.AddSingleton<ISwitchableGesture>(sp => new PinchZoomController(
             sp.GetRequiredService<IInputSink>(), new PinchZoomDetector(sp.GetRequiredService<TimeProvider>())));
+        services.AddSingleton<ISwitchableGesture>(sp => new ObsController(
+            sp.GetRequiredService<ISceneSwitcher>(),
+            new FingerCountDetector(sp.GetRequiredService<TimeProvider>()) { Enabled = configuration.Obs.Enabled },
+            configuration.Obs.GetScenes()));
         services.AddSingleton<ISwitchableGesture>(sp => new SmartHomeController(
             sp.GetRequiredService<ISmartHomeSink>(),
             new LightGestureDetector(sp.GetRequiredService<TimeProvider>()) { Enabled = configuration.SmartHome.Enabled }));

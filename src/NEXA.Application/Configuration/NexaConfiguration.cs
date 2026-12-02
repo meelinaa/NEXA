@@ -41,4 +41,9 @@ public class NexaConfiguration
     /// Gets or sets the connection to a lamp in the smart home.
     /// </summary>
     public SmartHomeOptions SmartHome { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets the connection to OBS.
+    /// </summary>
+    public ObsOptions Obs { get; set; } = new();
 }
