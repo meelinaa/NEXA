@@ -72,6 +72,15 @@ public class SlideDetectorTests
         Assert.Empty(actions);
     }
 
+    // 0.72 palm sizes within 300 ms are too slow, even though the hand moves 2 palm sizes in total
+    [Fact]
+    public void ASlowMovement_DoesNotChangeTheSlide()
+    {
+        Show(HandPoses.Create(HandPose.Open, 800), frames: 8);
+
+        Assert.Empty(Swipe(800, -8f, frames: 25));
+    }
+
     // A hand that opens while it moves is a talking hand, not a swipe
     [Fact]
     public void AHandThatOpensDuringTheMovement_DoesNotChangeTheSlide()

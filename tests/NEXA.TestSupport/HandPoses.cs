@@ -161,8 +161,9 @@ public static class HandPoses
     /// <param name="y">Vertical position of the palm center in pixels.</param>
     /// <param name="size">Distance between the wrist and the palm center in pixels.</param>
     /// <param name="rotation">Clockwise rotation in degrees.</param>
+    /// <param name="isLeft">Whether the model reports a left hand. By default, it is a right hand.</param>
     /// <returns>The hand with the gesture that the real classifier recognizes.</returns>
-    public static TrackedHand Create(HandPose pose, float x = 640, float y = 360, float size = 100, double rotation = 0)
+    public static TrackedHand Create(HandPose pose, float x = 640, float y = 360, float size = 100, double rotation = 0, bool isLeft = false)
     {
         (float X, float Y)[] landmarks = Landmarks[pose == HandPose.EdgeOn ? HandPose.Open : pose];
         float width = pose == HandPose.EdgeOn ? 0.3f : 1f; // From the side, the hand looks much narrower
@@ -179,6 +180,7 @@ public static class HandPoses
         }
 
         hand.Gesture = HandGestureClassifier.Classify(hand);
+        hand.RawResult.HandednessScore = isLeft ? 0.1f : 0.9f; // Most test hands are right hands, like for most users
         return hand;
     }
 

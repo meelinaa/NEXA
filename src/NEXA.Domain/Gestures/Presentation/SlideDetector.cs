@@ -174,7 +174,6 @@ public sealed class SlideDetector
             return null;
         }
 
-        _swipe.Clear();
         return Report(movement.X < 0 ? SlideAction.Next : SlideAction.Previous);
     }
 

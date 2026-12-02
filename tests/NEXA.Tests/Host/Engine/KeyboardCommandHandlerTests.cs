@@ -36,6 +36,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
         services.AddSingleton<IScreenshotSink, FakeScreenshotSink>();
         services.AddSingleton<IVisionPipeline>(new FakeVisionPipeline(new()));
         services.AddSingleton<IDesktopOverlay>(new FakeDesktopOverlay());
+        services.AddSingleton<IBrightnessSink>(new FakeBrightnessSink());
 
         _services = services.BuildServiceProvider();
         _handler = _services.GetRequiredService<KeyboardCommandHandler>();
@@ -72,6 +73,8 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     [InlineData('k', "PinchButtons")]
     [InlineData('o', "DesktopFeedback")]
     [InlineData('i', "Presentation")]
+    [InlineData('y', "Drawing")]
+    [InlineData('1', "Brightness")]
     public void Key_SwitchesOnlyItsFunction(char key, string function)
     {
         Dictionary<string, bool> expected = GetStates();
@@ -91,13 +94,13 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     {
         // The test object cannot be switched off with a key
         IGestureController[] gestures = _controllers.Gestures.Where(gesture => gesture != _controllers.VirtualObject).ToArray();
-        Assert.Equal(15, gestures.Length);
+        Assert.Equal(17, gestures.Length);
 
         foreach (IGestureController gesture in gestures)
         {
             gesture.Enabled = false;
             string status = ((IHudStatusProvider)gesture).GetStatusText();
-            Match match = Regex.Match(status, @"\(([A-Z])\): OFF \(press \1\)$");
+            Match match = Regex.Match(status, @"\(([A-Z1-9])\): OFF \(press \1\)$");
             Assert.True(match.Success, status);
 
             Assert.True(Press(match.Groups[1].Value[0]));
@@ -156,7 +159,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     [Theory]
     [InlineData(-1)]
     [InlineData(0)]
-    [InlineData('1')]
+    [InlineData('9')]
     [InlineData(9999)]
     public void OtherKeys_ChangeNothing(int key)
     {

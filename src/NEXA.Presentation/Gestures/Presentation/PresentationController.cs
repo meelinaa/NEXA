@@ -53,7 +53,8 @@ public sealed class PresentationController : ISwitchableGesture, IHudStatusProvi
         Detector = detector;
         _mapper = mapper;
         _foreground = foreground;
-        _apps = apps.Select(AppProfile.NormalizeApp).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+        // An empty name would match a window whose program is unknown
+        _apps = apps.Select(AppProfile.NormalizeApp).Where(app => app.Length > 0).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>

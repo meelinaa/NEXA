@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenCvSharp;
 
 namespace NEXA.Presentation.Overlays;
 
 /// <summary>
-/// A shape that NEXA shows directly on the desktop, in screen pixels. It is one of these four shapes. If a new shape
+/// A shape that NEXA shows directly on the desktop, in screen pixels. It is one of these five shapes. If a new shape
 /// is added, the compiler reports every <c>switch</c> expression that does not draw it yet.
 /// </summary>
-public union DesktopShape(DesktopRing, DesktopDot, DesktopLabel, DesktopArrow);
+public union DesktopShape(DesktopRing, DesktopDot, DesktopLabel, DesktopArrow, DesktopLine);
 
 /// <summary>
 /// A ring around a point. Only the given part is drawn, starting at the top.
@@ -48,6 +49,14 @@ public sealed record DesktopLabel(int X, int Y, string Text, double Scale, Scala
 /// <param name="ToTheRight">Whether the arrow points to the right.</param>
 /// <param name="Color">The color as blue, green and red.</param>
 public sealed record DesktopArrow(int X, int Y, int Length, bool ToTheRight, Scalar Color);
+
+/// <summary>
+/// A line through several points, for example a line drawn in the air.
+/// </summary>
+/// <param name="Points">The points in screen pixels.</param>
+/// <param name="Thickness">The thickness in pixels.</param>
+/// <param name="Color">The color as blue, green and red.</param>
+public sealed record DesktopLine(IReadOnlyList<(int X, int Y)> Points, int Thickness, Scalar Color);
 
 /// <summary>
 /// Draws desktop shapes into an image with transparency, as Windows needs it for a window that lies over the desktop.
@@ -99,10 +108,25 @@ public static class DesktopShapeRenderer
             DesktopRing ring => new Rect(ring.X - ring.Radius, ring.Y - ring.Radius, 2 * ring.Radius, 2 * ring.Radius),
             DesktopDot dot => new Rect(dot.X - dot.Radius, dot.Y - dot.Radius, 2 * dot.Radius, 2 * dot.Radius),
             DesktopLabel label => GetLabelArea(label),
-            DesktopArrow arrow => new Rect(arrow.ToTheRight ? arrow.X : arrow.X - arrow.Length, arrow.Y - 16, arrow.Length, 32)
+            DesktopArrow arrow => new Rect(arrow.ToTheRight ? arrow.X : arrow.X - arrow.Length, arrow.Y - 16, arrow.Length, 32),
+            DesktopLine line => GetLineArea(line)
         };
 
         return new Rect(area.X - Margin, area.Y - Margin, area.Width + 2 * Margin, area.Height + 2 * Margin);
+    }
+
+    private static Rect GetLineArea(DesktopLine line)
+    {
+        if (line.Points.Count == 0)
+        {
+            return default;
+        }
+
+        int left = line.Points.Min(point => point.X);
+        int top = line.Points.Min(point => point.Y);
+        int width = line.Points.Max(point => point.X) - left;
+        int height = line.Points.Max(point => point.Y) - top;
+        return new Rect(left - line.Thickness, top - line.Thickness, width + 2 * line.Thickness, height + 2 * line.Thickness);
     }
 
     private static Rect GetLabelArea(DesktopLabel label)
@@ -134,6 +158,10 @@ public static class DesktopShapeRenderer
                 Size size = OverlayText.GetSize(label.Text, label.Scale, 2);
                 OverlayText.Draw(image, label.Text, new Point(local.X + LabelPadding, local.Y + LabelPadding + size.Height),
                     label.Scale, Opaque(label.Color), 2);
+                break;
+            case DesktopLine line when line.Points.Count > 0:
+                Point[] points = [.. line.Points.Select(point => new Point(point.X - offset.X, point.Y - offset.Y))];
+                Cv2.Polylines(image, [points], false, Opaque(line.Color), line.Thickness, LineTypes.AntiAlias);
                 break;
             case DesktopArrow arrow:
                 Point start = new(arrow.X - offset.X, arrow.Y - offset.Y);

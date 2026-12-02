@@ -55,6 +55,7 @@ public sealed class GestureSimulator : IDisposable
         services.AddSingleton<IAudioSink>(Audio);
         services.AddSingleton<IScreenshotSink>(Screenshots);
         services.AddSingleton<IForegroundApp>(Foreground);
+        services.AddSingleton<IBrightnessSink>(Brightness);
         _services = services.BuildServiceProvider();
 
         Controllers = _services.GetRequiredService<NexaControllerBundle>();
@@ -76,6 +77,9 @@ public sealed class GestureSimulator : IDisposable
 
     /// <summary>Gets the program in front. Without a name, no profile and no presentation is active.</summary>
     public FakeForegroundApp Foreground { get; } = new();
+
+    /// <summary>Gets the fake for the brightness of the screens. The tests never change the real brightness.</summary>
+    public FakeBrightnessSink Brightness { get; } = new();
 
     /// <summary>Gets the fake for screenshots.</summary>
     public FakeScreenshotSink Screenshots { get; } = new();

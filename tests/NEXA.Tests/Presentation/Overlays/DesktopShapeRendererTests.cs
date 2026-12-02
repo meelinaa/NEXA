@@ -108,6 +108,20 @@ public class DesktopShapeRendererTests
     }
 
     [Fact]
+    public void ALine_ConnectsItsPoints()
+    {
+        DesktopLine line = new([(100, 100), (200, 100), (200, 150)], 5, Color);
+        Rect bounds = DesktopShapeRenderer.GetBounds([line]);
+
+        using Mat image = DesktopShapeRenderer.Render([line], bounds);
+
+        Assert.Equal(new Rect(87, 87, 126, 76), bounds);
+        Assert.Equal(255, image.At<Vec4b>(100 - bounds.Y, 150 - bounds.X).Item3);
+        Assert.Equal(255, image.At<Vec4b>(125 - bounds.Y, 200 - bounds.X).Item3);
+        Assert.Equal(0, image.At<Vec4b>(140 - bounds.Y, 120 - bounds.X).Item3);
+    }
+
+    [Fact]
     public void ShapesAreDrawnAtTheirScreenPosition()
     {
         using Mat image = DesktopShapeRenderer.Render([new DesktopDot(1020, 520, 5, Color)], new Rect(1000, 500, 40, 40));

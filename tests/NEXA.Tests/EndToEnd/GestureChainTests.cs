@@ -926,6 +926,48 @@ public sealed class GestureChainTests : IDisposable
         Assert.Empty(_simulator.Input.ZoomSteps);
     }
 
+    // ----------------------------------------------------------- Brightness
+
+    // The left hand turns the brightness, the right hand keeps turning the volume
+    [Fact]
+    public void TheLeftL_ChangesTheBrightness_AndTheRightLTheVolume()
+    {
+        float volume = _simulator.Audio.GetMasterVolume();
+        TurnL(isLeft: true);
+
+        Assert.NotEmpty(_simulator.Brightness.Values);
+        Assert.True(_simulator.Brightness.Brightness > 50);
+        Assert.Equal(volume, _simulator.Audio.GetMasterVolume());
+
+        int changes = _simulator.Brightness.Values.Count;
+        _simulator.ShowFor(1);
+        TurnL(isLeft: false);
+
+        Assert.Equal(changes, _simulator.Brightness.Values.Count);
+        Assert.True(_simulator.Audio.GetMasterVolume() > volume);
+    }
+
+    // Without the brightness gesture, the left hand changes the volume as before
+    [Fact]
+    public void WithoutTheBrightness_TheLeftLChangesTheVolume()
+    {
+        float volume = _simulator.Audio.GetMasterVolume();
+        _simulator.Controllers.ExtraGestures.Single(gesture => gesture.Name == "Brightness").Enabled = false;
+
+        TurnL(isLeft: true);
+
+        Assert.Empty(_simulator.Brightness.Values);
+        Assert.True(_simulator.Audio.GetMasterVolume() > volume);
+    }
+
+    private void TurnL(bool isLeft)
+    {
+        for (int i = 0; i < 40; i++)
+        {
+            _simulator.ShowFrame(HandPoses.Create(HandPose.L, 640, 360, rotation: Math.Min(i, 25), isLeft: isLeft));
+        }
+    }
+
     // -------------------------------------------------------- Emergency stop
 
     [Fact]

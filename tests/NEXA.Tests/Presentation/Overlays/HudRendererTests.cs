@@ -99,7 +99,7 @@ public class HudRendererTests
     private static void AssertAllFit(GestureSimulator simulator)
     {
         string[] texts = simulator.Controllers.StatusProviders.Select(provider => provider.GetStatusText()).ToArray();
-        Assert.Equal(16, texts.Length);
+        Assert.Equal(18, texts.Length);
         Assert.All(texts, AssertFits);
     }
 

@@ -11,6 +11,7 @@ using NEXA.Domain.Gestures.Media;
 using NEXA.Domain.Gestures.Mouse;
 using NEXA.Presentation.Gestures.AwayLock;
 using NEXA.Presentation.Gestures.Desktop;
+using NEXA.Presentation.Gestures.Drawing;
 using NEXA.Presentation.Gestures.Media;
 using NEXA.Presentation.Gestures.Presentation;
 using NEXA.Presentation.Gestures.Zoom;
@@ -56,8 +57,8 @@ public sealed class DesktopFeedback(
     /// </summary>
     public void Update()
     {
-        // The light dot of a presentation is always shown, because it only exists on the screen
-        IReadOnlyList<DesktopShape> shapes = Enabled ? Build() : [.. BuildLightDot()];
+        // The light dot of a presentation and the drawing are always shown, because they only exist on the screen
+        IReadOnlyList<DesktopShape> shapes = Enabled ? Build() : [.. BuildAlwaysShown()];
         if (shapes.Count == 0)
         {
             if (_isShown)
@@ -87,16 +88,23 @@ public sealed class DesktopFeedback(
             return [new DesktopLabel(center.X, 60, "NEXA STOPPED - press P to continue", 0.9, Red)];
         }
 
-        List<DesktopShape> shapes = [.. BuildLightDot()];
+        List<DesktopShape> shapes = [.. BuildAlwaysShown()];
         AddPointer(shapes);
         AddCenter(shapes, center);
         return shapes;
     }
 
-    private IEnumerable<DesktopShape> BuildLightDot()
+    private IEnumerable<DesktopShape> BuildAlwaysShown()
     {
-        if (!emergencyStop.IsActive &&
-            controllers.ExtraGestures.OfType<PresentationController>().FirstOrDefault() is { LightDotOnScreen: { } dot })
+        if (controllers.ExtraGestures.OfType<DrawingController>().FirstOrDefault() is { Enabled: true } drawing)
+        {
+            foreach (IReadOnlyList<(int X, int Y)> line in drawing.GetScreenLines())
+            {
+                yield return new DesktopLine(line, 5, DrawingController.LineColor);
+            }
+        }
+
+        if (controllers.ExtraGestures.OfType<PresentationController>().FirstOrDefault() is { LightDotOnScreen: { } dot })
         {
             yield return new DesktopDot(dot.X, dot.Y, 12, Red);
         }

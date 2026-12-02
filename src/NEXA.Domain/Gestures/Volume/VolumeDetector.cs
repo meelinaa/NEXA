@@ -57,6 +57,11 @@ public class VolumeDetector
     public bool Enabled { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether an L of the left hand is ignored, because it changes the brightness.
+    /// </summary>
+    public bool IgnoreLeftHand { get; set; }
+
+    /// <summary>
     /// Evaluates tracked hand data for the current frame to compute master audio volume adjustments.
     /// </summary>
     /// <param name="hand">The tracked hand instance.</param>
@@ -74,8 +79,8 @@ public class VolumeDetector
         State.DialCenter = hand.SmoothedLandmarks2D[9];
         State.IndexTip = hand.SmoothedLandmarks2D[8];
 
-        // 1. Check the L Gesture
-        bool isL = hand.Gesture == HandGesture.L;
+        // 1. Check the L Gesture. With the brightness gesture, the L of the left hand is for the brightness.
+        bool isL = hand.Gesture == HandGesture.L && !(IgnoreLeftHand && hand.Handedness == "Left");
         if (!_pose.Update(isL))
         {
             Reset();
@@ -87,11 +92,9 @@ public class VolumeDetector
             return null; // A short interruption
         }
 
-        Vector2 indexVec = State.IndexTip - hand.SmoothedLandmarks2D[5];
-
         // 2. Compute Index Finger Rotary Angle
         // Angle in degrees: 0 is horizontal right, -90 is straight up, +90 is straight down
-        double currentAngle = Math.Atan2(indexVec.Y, indexVec.X) * 180.0 / Math.PI;
+        double currentAngle = RotaryDial.GetAngle(hand);
 
         // 3. Gesture Initiation: Lock Baseline Angle & Capture Starting System Volume
         // If the volume was changed by something else, the gesture starts over with this value. After switching to
@@ -107,22 +110,13 @@ public class VolumeDetector
             return null;
         }
 
-        // 4. Compute Angular Delta with Circular Wrap-Around Protection
-        double delta = currentAngle - State.BaselineAngle;
-        while (delta > 180.0) delta -= 360.0;
-        while (delta < -180.0) delta += 360.0;
-
-        // Deadzone: ignore micro-wobbles within +/- 2.0 degrees
-        if (Math.Abs(delta) < 2.0)
-        {
-            delta = 0.0;
-        }
-
+        // 4. Compute Angular Delta with Circular Wrap-Around Protection and a dead zone of +/- 2 degrees
+        double delta = RotaryDial.GetRotation(currentAngle, State.BaselineAngle);
         State.AngleDelta = delta;
 
         // Clockwise rotation (tilting right) increases volume; Counter-clockwise decreases volume
         // Sensitivity: 75 degrees rotation maps to 100% full-scale volume range
-        double volumeChange = delta / 75.0;
+        double volumeChange = delta / RotaryDial.FullRangeDegrees;
         float rawTargetVolume = (float)Math.Clamp(State.BaselineVolume + volumeChange, 0.0, 1.0);
 
         // Adaptive smoothing

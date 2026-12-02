@@ -77,6 +77,42 @@ public sealed class PresentationControllerTests : IDisposable
         Assert.True(_simulator.Input.CursorMoveCount > 30);
     }
 
+    [Theory]
+    [InlineData("POWERPNT.EXE")]
+    [InlineData("powerpnt")]
+    public void TheProgramName_MayEndWithExe(string app)
+    {
+        _simulator.Foreground.ProcessName = app;
+
+        Swipe(-40f);
+
+        Assert.True(_controller.IsActive);
+    }
+
+    // Without a hand, the presentation blocks nothing, so that locking the PC when nobody is there still works
+    [Fact]
+    public void WithoutAHand_ThePresentationBlocksNothing()
+    {
+        _simulator.ShowFor(0.5);
+
+        Assert.True(_controller.IsActive);
+        Assert.Null(_simulator.ActiveGesture);
+    }
+
+    [Fact]
+    public void AnUnknownProgram_IsNoPresentation_EvenWithAnEmptyName()
+    {
+        PresentationController controller = new(
+            _simulator.Input, new NEXA.Domain.Gestures.Presentation.SlideDetector(_simulator.Time),
+            new NEXA.Domain.Gestures.ScreenCoordinateMapper(new NEXA.Domain.Gestures.ScreenLayout(() => _simulator.Input.Monitors, false, _simulator.Time)),
+            new FakeForegroundApp(), ["POWERPNT", " ", ""]);
+
+        using Mat frame = new(720, 1280, MatType.CV_8UC3);
+        controller.Process(new NEXA.Application.Abstractions.FrameContext(frame, [], null));
+
+        Assert.False(controller.IsActive);
+    }
+
     [Fact]
     public void LibreOffice_CountsAsAPresentationToo()
     {

@@ -94,7 +94,7 @@ public class Win32ScreenshotSink : IScreenshotSink
             }
 
             IntPtr previous = Native.SelectObject(memory, bitmap);
-            bool copied = Native.BitBlt(memory, 0, 0, width, height, source, 0, 0, Native.SourceCopy);
+            bool copied = Native.BitBlt(memory, 0, 0, width, height, source, 0, 0, Native.SourceCopy | Native.CaptureLayeredWindows);
             Native.SelectObject(memory, previous); // The bitmap must not be selected when its pixels are read
 
             if (!copied)
@@ -221,6 +221,9 @@ public class Win32ScreenshotSink : IScreenshotSink
     private static class Native
     {
         public const int SourceCopy = 0x00CC0020;
+
+        // Without it, windows with their own transparency are missing, for example the lines drawn in the air
+        public const int CaptureLayeredWindows = 0x40000000;
         public const uint ClipboardBitmap = 2;
         public const uint ImageBitmap = 0;
         public const int ScreenWidthMetric = 0;
