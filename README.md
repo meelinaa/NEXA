@@ -138,7 +138,7 @@ These functions came after the basic gestures. They use the same coordinator, th
 | **Next / Previous Title** | **Fist with the thumb pointing sideways** | The thumb must point at least twice as far sideways as up or down, for $0.3\text{s}$. One title per tilt, then the thumb has to come back for $0.3\text{s}$. | Thumb to the right: next title, to the left: previous title (media keys). |
 | **OBS Scenes** | **One, two or three fingers** | Off until it is set up in `appsettings.json` (`Obs`). The fingers are counted from the index finger, and the little finger must be folded. Hold them for $0.3\text{s}$. While the mode is on and a hand is visible, the other gestures wait. | Switches to the first, second or third scene in `Obs:Scenes` through the OBS WebSocket 5 protocol. The password comes from the Windows Credential Manager (`NEXA/OBS`). |
 
-Seeking within a title and showing its name are not implemented. They need the Windows media session API, which only a Windows-specific build of `NEXA.Application` could use.
+Seeking within a title and showing its name are not implemented. They need the media session API of Windows, which only works with a Windows-specific target framework. `NEXA.Infrastructure` and all projects that use it would have to switch to it.
 
 ### Personal and Accessible
 
