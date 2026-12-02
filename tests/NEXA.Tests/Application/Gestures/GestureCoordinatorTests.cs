@@ -5,7 +5,10 @@ using NEXA.Application.Abstractions;
 using NEXA.Application.Gestures;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Gestures.Arbitration;
+using NEXA.Domain.Gestures.Wake;
+using NEXA.Domain.Tracking.Hand;
 using NEXA.Tests.Fakes;
+using NEXA.TestSupport;
 using OpenCvSharp;
 using Serilog.Events;
 using Xunit;
@@ -282,9 +285,47 @@ public sealed class GestureCoordinatorTests : IDisposable
         Assert.Equal((0, 1), (second.ProcessCount, second.SuspendCount));
     }
 
+    // While NEXA sleeps, no gesture runs. The frame in which it wakes up only starts them all over.
+    [Fact]
+    public void WhileNexaSleeps_NoGestureRuns_AndWakingUpStartsThemOver()
+    {
+        StubGesture gesture = new("mouse") { IsEngaged = true };
+        WakeDetector wake = new(_time, TimeSpan.FromSeconds(0.1), TimeSpan.FromSeconds(30));
+        GestureCoordinator coordinator = new([gesture], _arbitrator, _emergencyStop, _time, wake);
+        TrackedHand hand = HandPoses.Create(HandPose.Open);
+
+        RunFrame(coordinator, hand);
+        RunFrame(coordinator, hand);
+        Assert.Equal(0, gesture.ProcessCount);
+        Assert.False(wake.IsAwake);
+
+        RunFrame(coordinator, hand);
+        Assert.True(wake.IsAwake);
+        Assert.Equal(0, gesture.ProcessCount);
+        int suspended = gesture.SuspendCount;
+
+        RunFrame(coordinator, hand);
+        Assert.Equal(1, gesture.ProcessCount);
+        Assert.Equal(suspended, gesture.SuspendCount);
+        Assert.Equal("mouse", _arbitrator.ActiveGesture);
+
+        wake.Sleep();
+        RunFrame(coordinator);
+        Assert.Equal(1, gesture.ProcessCount);
+        Assert.Null(_arbitrator.ActiveGesture);
+    }
+
     private GestureCoordinator Create(params StubGesture[] gestures)
     {
         return new GestureCoordinator(gestures.Cast<IGestureController>(), _arbitrator, _emergencyStop, _time);
+    }
+
+    private void RunFrame(GestureCoordinator coordinator, TrackedHand hand)
+    {
+        _time.Advance(TimeSpan.FromMilliseconds(60));
+        FrameContext context = new(_frame, [hand], null);
+        coordinator.Process(context);
+        coordinator.Render(context);
     }
 
     private void RunFrame(GestureCoordinator coordinator)

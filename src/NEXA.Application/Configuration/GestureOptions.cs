@@ -42,4 +42,21 @@ public class GestureOptions
     /// </summary>
     [Range(5.0, 170.0)]
     public double UndoRotationThresholdDegrees { get; set; } = 42.0;
+
+    /// <summary>
+    /// Whether NEXA only reacts after an open hand has been held still. It is off by default, so NEXA works as before.
+    /// </summary>
+    public bool RequireWakeGesture { get; set; }
+
+    /// <summary>
+    /// How long the open hand must be held still to wake NEXA, in seconds. Default is 1.0 s.
+    /// </summary>
+    [Range(0.3, 5.0)]
+    public double WakeHoldSeconds { get; set; } = 1.0;
+
+    /// <summary>
+    /// After how many seconds without a visible hand NEXA falls asleep again. Default is 30 s.
+    /// </summary>
+    [Range(5, 3600)]
+    public int SleepAfterSeconds { get; set; } = 30;
 }

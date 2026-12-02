@@ -42,6 +42,7 @@ public sealed class EngineHarness : IDisposable
         services.AddSingleton<IDisplaySink>(Display);
         services.AddSingleton<IKeyboardEventSource>(Keyboard);
         services.AddSingleton<IGlobalHotkey>(Hotkey);
+        services.AddSingleton<IStatusIndicator>(Indicator);
         services.AddSingleton<IInputSink>(Input);
         services.AddSingleton<IAudioSink, FakeAudioSink>();
         services.AddSingleton<IScreenshotSink, FakeScreenshotSink>();
@@ -77,6 +78,9 @@ public sealed class EngineHarness : IDisposable
 
     /// <summary>Gets the fake for the mouse, the keyboard shortcuts and the windows.</summary>
     public FakeInputSink Input { get; } = new();
+
+    /// <summary>Gets the fake icon next to the clock.</summary>
+    public FakeStatusIndicator Indicator { get; } = new();
 
     /// <summary>Gets the real main loop.</summary>
     public NexaEngine Engine { get; }

@@ -55,6 +55,8 @@ public sealed class ConfigurationLoaderTests : IDisposable
     [InlineData("""{ "Nexa": { "Tracking": { "IntraOpThreads": -1 } } }""", "IntraOpThreads")]
     [InlineData("""{ "Nexa": { "Tracking": { "PalmModelPath": "" } } }""", "PalmModelPath")]
     [InlineData("""{ "Nexa": { "Gestures": { "DwellRadiusPixels": 0 } } }""", "DwellRadiusPixels")]
+    [InlineData("""{ "Nexa": { "Gestures": { "WakeHoldSeconds": 0.2 } } }""", "WakeHoldSeconds")]
+    [InlineData("""{ "Nexa": { "Gestures": { "SleepAfterSeconds": 4 } } }""", "SleepAfterSeconds")]
     [InlineData("""{ "Nexa": { "Filtering": { "MinCutoffFrequency": 0 } } }""", "MinCutoffFrequency")]
     public void Load_WithInvalidValue_NamesTheSetting(string json, string setting)
     {

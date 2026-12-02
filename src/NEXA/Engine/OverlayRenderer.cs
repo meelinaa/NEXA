@@ -1,6 +1,7 @@
 using System;
 using NEXA.Application.Abstractions;
 using NEXA.Application.Gestures;
+using NEXA.Domain.Gestures.Wake;
 using NEXA.Presentation.Overlays;
 using OpenCvSharp;
 
@@ -25,7 +26,8 @@ public sealed class OverlayRenderer(
     HandMeshRenderer handRenderer,
     FaceMeshRenderer faceRenderer,
     HudRenderer hudRenderer,
-    TimeProvider time)
+    TimeProvider time,
+    WakeDetector? wake = null)
 {
     private readonly FrameRateCounter _frameRate = new(time);
 
@@ -41,6 +43,11 @@ public sealed class OverlayRenderer(
         handRenderer.Render(frame, context.TrackedHands);
         gestures.Render(context);
         hudRenderer.Render(frame, _frameRate.Update(), context.TrackedHands.Count, vision.SmoothingEnabled, controllers);
+
+        if (wake != null)
+        {
+            WakeRenderer.Render(frame, wake);
+        }
 
         if (vision.Status is { } status)
         {

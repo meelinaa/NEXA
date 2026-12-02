@@ -3,6 +3,7 @@ using System.Threading;
 using NEXA.Application.Abstractions;
 using NEXA.Application.Gestures;
 using NEXA.Application.Pipeline;
+using NEXA.Domain.Gestures.Wake;
 using NEXA.Domain.Timing;
 using NEXA.Presentation.Overlays;
 using OpenCvSharp;
@@ -37,6 +38,8 @@ public sealed class NexaEngine
     private readonly KeyboardCommandHandler _commandHandler;
     private readonly IGlobalHotkey _hotkey;
     private readonly EmergencyStop _emergencyStop;
+    private readonly IStatusIndicator _indicator;
+    private readonly WakeDetector? _wake;
     private readonly GestureTimer _sinceLastFrame;
     private bool _hasLoggedVisionError;
 
@@ -63,7 +66,9 @@ public sealed class NexaEngine
         KeyboardCommandHandler commandHandler,
         IGlobalHotkey hotkey,
         EmergencyStop emergencyStop,
-        TimeProvider time)
+        IStatusIndicator indicator,
+        TimeProvider time,
+        WakeDetector? wake = null)
     {
         _frameSource = frameSource;
         _vision = vision;
@@ -74,6 +79,8 @@ public sealed class NexaEngine
         _commandHandler = commandHandler;
         _hotkey = hotkey;
         _emergencyStop = emergencyStop;
+        _indicator = indicator;
+        _wake = wake;
         _sinceLastFrame = new GestureTimer(time);
     }
 
@@ -141,7 +148,7 @@ public sealed class NexaEngine
                 }
 
                 // Without this check, the next frame would open the window again
-                if (_display.IsClosed)
+                if (_display.IsClosed || !ProcessStatus())
                 {
                     return;
                 }
@@ -151,6 +158,26 @@ public sealed class NexaEngine
         {
             frame.Dispose();
         }
+    }
+
+    // Returns false if NEXA should end
+    private bool ProcessStatus()
+    {
+        _indicator.Show(_emergencyStop.IsActive ? NexaStatus.Stopped : _wake is { IsAwake: false } ? NexaStatus.Asleep : NexaStatus.Active);
+
+        switch (_indicator.ReadCommand())
+        {
+            case StatusCommand.ToggleStop when _emergencyStop.IsActive:
+                _emergencyStop.Reset();
+                break;
+            case StatusCommand.ToggleStop:
+                _emergencyStop.Activate();
+                break;
+            case StatusCommand.Exit:
+                return false;
+        }
+
+        return true;
     }
 
     private void ProcessFrame(Mat frame)

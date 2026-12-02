@@ -16,6 +16,7 @@ using NEXA.Domain.Gestures.ShhhMute;
 using NEXA.Domain.Gestures.TwoHand;
 using NEXA.Domain.Gestures.VirtualObject;
 using NEXA.Domain.Gestures.Volume;
+using NEXA.Domain.Gestures.Wake;
 using NEXA.Domain.Gestures.WindowGrab;
 using NEXA.Engine;
 using NEXA.Infrastructure.Adapters.Capture;
@@ -79,6 +80,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDisplaySink, OpenCvDisplaySink>();
         services.AddSingleton<IKeyboardEventSource, Win32KeyboardEventSource>();
         services.AddSingleton<IGlobalHotkey, Win32GlobalHotkey>();
+        services.AddSingleton<IStatusIndicator, Win32TrayIcon>();
 
         // 2. Vision Models & Trackers
         services.AddSingleton(sp => new HandTracker(configuration.Tracking, configuration.Filtering, sp.GetRequiredService<TimeProvider>()));
@@ -148,13 +150,20 @@ public static class ServiceCollectionExtensions
 
         // 6. Application Loop, Hotkey Dispatcher & Controller Bundle
         services.AddSingleton<EmergencyStop>();
+        if (gestures.RequireWakeGesture)
+        {
+            services.AddSingleton(sp => new WakeDetector(
+                sp.GetRequiredService<TimeProvider>(), TimeSpan.FromSeconds(gestures.WakeHoldSeconds), TimeSpan.FromSeconds(gestures.SleepAfterSeconds)));
+        }
+
         services.AddSingleton<KeyboardCommandHandler>();
         services.AddSingleton<NexaControllerBundle>();
         services.AddSingleton(sp => new GestureCoordinator(
             sp.GetRequiredService<NexaControllerBundle>().Gestures,
             sp.GetRequiredService<IGestureArbitrator>(),
             sp.GetRequiredService<EmergencyStop>(),
-            sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetService<WakeDetector>()));
         services.AddSingleton<OverlayRenderer>();
         services.AddSingleton<NexaEngine>();
 

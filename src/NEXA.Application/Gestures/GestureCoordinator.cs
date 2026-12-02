@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NEXA.Application.Abstractions;
 using NEXA.Domain.Abstractions;
+using NEXA.Domain.Gestures.Wake;
 using NEXA.Domain.Timing;
 using Serilog;
 
@@ -37,6 +38,7 @@ public sealed class GestureCoordinator
     private readonly IGestureArbitrator _arbitrator;
     private readonly EmergencyStop _emergencyStop;
     private readonly GestureTimer _sinceLastFrame;
+    private readonly WakeDetector? _wake;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GestureCoordinator"/> class.
@@ -49,12 +51,14 @@ public sealed class GestureCoordinator
         IEnumerable<IGestureController> gestures,
         IGestureArbitrator arbitrator,
         EmergencyStop emergencyStop,
-        TimeProvider time)
+        TimeProvider time,
+        WakeDetector? wake = null)
     {
         _entries = gestures.Select(gesture => new Entry(gesture)).ToArray();
         _arbitrator = arbitrator;
         _emergencyStop = emergencyStop;
         _sinceLastFrame = new GestureTimer(time);
+        _wake = wake;
     }
 
     /// <summary>
@@ -67,18 +71,29 @@ public sealed class GestureCoordinator
         bool hasGap = _sinceLastFrame.Elapsed > MaxFrameGap;
         _sinceLastFrame.Restart();
 
+        // While NEXA sleeps, all gestures stop. Waking up starts them over, so the wake gesture itself triggers nothing.
+        WakeChange change = _wake?.Update(context.TrackedHands) ?? WakeChange.None;
+        bool isAsleep = _wake is { IsAwake: false } || change == WakeChange.WokeUp;
+        if (change != WakeChange.None)
+        {
+            Logger.Information(change == WakeChange.WokeUp ? "NEXA is awake" : "NEXA is asleep");
+        }
+
         foreach (Entry entry in _entries)
         {
             entry.StartFrame();
 
             try
             {
-                if (hasGap)
+                if (hasGap || isAsleep)
                 {
                     Stop(entry.Gesture);
                 }
 
-                Update(entry.Gesture, context);
+                if (!isAsleep)
+                {
+                    Update(entry.Gesture, context);
+                }
             }
             catch (Exception ex)
             {

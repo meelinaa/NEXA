@@ -3,8 +3,10 @@ using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
 using NEXA.DependencyInjection;
 using NEXA.Domain.Abstractions;
+using NEXA.Domain.Gestures.Wake;
 using NEXA.Engine;
 using NEXA.Infrastructure.Adapters.Capture;
+using NEXA.Infrastructure.Adapters.Display;
 using NEXA.Infrastructure.Recording;
 using NEXA.Infrastructure.Vision;
 using NEXA.Infrastructure.Vision.Face;
@@ -132,6 +134,28 @@ public class DependencyInjectionTests
         using ServiceProvider provider = BuildProviderWithFakes(configuration, args);
 
         Assert.Equal(expectedName, provider.GetRequiredService<IFrameSource>().Name);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheWakeGesture_IsOnlyUsedIfItIsSwitchedOn(bool isOn)
+    {
+        NexaConfiguration configuration = new();
+        configuration.Gestures.RequireWakeGesture = isOn;
+        configuration.Gestures.WakeHoldSeconds = 2.5;
+        configuration.Gestures.SleepAfterSeconds = 45;
+
+        using ServiceProvider provider = BuildProviderWithFakes(configuration);
+        WakeDetector? wake = provider.GetService<WakeDetector>();
+
+        Assert.Equal(isOn, wake != null);
+        if (wake != null)
+        {
+            Assert.Equal((TimeSpan.FromSeconds(2.5), TimeSpan.FromSeconds(45)), (wake.HoldDuration, wake.SleepAfter));
+        }
+
+        Assert.IsType<Win32TrayIcon>(provider.GetRequiredService<IStatusIndicator>());
     }
 
     // A replay needs neither a camera nor the models
