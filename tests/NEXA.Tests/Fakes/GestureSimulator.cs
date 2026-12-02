@@ -4,6 +4,7 @@ using Microsoft.Extensions.Time.Testing;
 using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
 using NEXA.Application.Gestures;
+using NEXA.Application.Practice;
 using NEXA.DependencyInjection;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Tracking.Face;
@@ -51,12 +52,13 @@ public sealed class GestureSimulator : IDisposable
         ServiceCollection services = new();
         services.AddNexaServices(configuration, CommandLineOptions.Parse(showDemoObject ? ["--demo"] : []));
         services.AddSingleton<TimeProvider>(Time);
-        services.AddSingleton<IInputSink>(Input);
+        services.AddSingleton<IInputSink>(Practice);
         services.AddSingleton<IAudioSink>(Audio);
         services.AddSingleton<IScreenshotSink>(Screenshots);
         services.AddSingleton<IForegroundApp>(Foreground);
         services.AddSingleton<IBrightnessSink>(Brightness);
         services.AddSingleton<ICalibrationStore>(Calibration);
+        services.AddSingleton<IPracticeStore>(new FakePracticeStore());
         _services = services.BuildServiceProvider();
 
         Controllers = _services.GetRequiredService<NexaControllerBundle>();
@@ -72,6 +74,12 @@ public sealed class GestureSimulator : IDisposable
 
     /// <summary>Gets the fake for the mouse, the keyboard and the windows.</summary>
     public FakeInputSink Input { get; } = new();
+
+    /// <summary>Gets the output in front of <see cref="Input"/>, which holds back the actions during the practice.</summary>
+    public PracticeInputSink Practice => field ??= new PracticeInputSink(Input);
+
+    /// <summary>Gets the practice.</summary>
+    public PracticeCoach Coach => _services.GetRequiredService<PracticeCoach>();
 
     /// <summary>Gets the fake for the speakers and the microphone.</summary>
     public FakeAudioSink Audio { get; }

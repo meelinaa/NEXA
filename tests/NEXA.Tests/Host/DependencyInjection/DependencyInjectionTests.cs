@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
 using NEXA.Application.Gestures;
+using NEXA.Application.Practice;
 using NEXA.Application.Profiles;
 using NEXA.DependencyInjection;
 using NEXA.Domain.Abstractions;
@@ -190,7 +191,7 @@ public class DependencyInjectionTests
 
         using ServiceProvider provider = new ServiceCollection().AddNexaServices(configuration).BuildServiceProvider();
 
-        Assert.IsType<ProfileInputSink>(provider.GetRequiredService<IInputSink>());
+        Assert.IsType<ProfileInputSink>(Assert.IsType<PracticeInputSink>(provider.GetRequiredService<IInputSink>()).Inner);
         Assert.Equal(["POWERPNT"], provider.GetRequiredService<ProfileSelector>().Apps);
         Assert.IsType<Win32ForegroundApp>(provider.GetRequiredService<IForegroundApp>());
     }
@@ -246,7 +247,7 @@ public class DependencyInjectionTests
     {
         using ServiceProvider provider = new ServiceCollection().AddNexaServices(new NexaConfiguration()).BuildServiceProvider();
 
-        Assert.IsType<Win32InputSink>(provider.GetRequiredService<IInputSink>());
+        Assert.IsType<Win32InputSink>(Assert.IsType<PracticeInputSink>(provider.GetRequiredService<IInputSink>()).Inner);
     }
 
     // A misspelled gesture would otherwise silently switch nothing off

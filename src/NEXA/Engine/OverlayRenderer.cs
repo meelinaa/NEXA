@@ -30,7 +30,8 @@ public sealed class OverlayRenderer(
     TimeProvider time,
     WakeDetector? wake = null,
     ProfileSelector? profiles = null,
-    DesktopFeedback? desktop = null)
+    DesktopFeedback? desktop = null,
+    PracticeCoach? practice = null)
 {
     private readonly FrameRateCounter _frameRate = new(time);
 
@@ -47,6 +48,10 @@ public sealed class OverlayRenderer(
         gestures.Render(context);
         hudRenderer.Render(frame, _frameRate.Update(), context.TrackedHands.Count, vision.SmoothingEnabled, controllers, profiles?.Current.App);
         desktop?.Update();
+
+        // The practice checks the gestures after they ran in this frame, and shows its hint at the bottom
+        practice?.Update(context);
+        practice?.Render(frame);
 
         if (wake != null)
         {

@@ -88,6 +88,5 @@ public sealed class BlinkClickDetector(TimeProvider time)
     public void Reset()
     {
         AreClosed = false;
-        _closed.Reset();
     }
 }

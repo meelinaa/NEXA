@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
 using NEXA.Application.Gestures;
+using NEXA.Application.Practice;
 using NEXA.Application.Profiles;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Calibration;
@@ -38,6 +39,7 @@ using NEXA.Infrastructure.Adapters.Input;
 using NEXA.Infrastructure.Adapters.Output;
 using NEXA.Infrastructure.Adapters.Output.Brightness;
 using NEXA.Infrastructure.Calibration;
+using NEXA.Infrastructure.Practice;
 using NEXA.Infrastructure.Recording;
 using NEXA.Infrastructure.Vision;
 using NEXA.Infrastructure.Vision.Face;
@@ -99,9 +101,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IForegroundApp, Win32ForegroundApp>();
         services.AddSingleton(sp => new ProfileSelector(sp.GetRequiredService<IForegroundApp>(), CreateProfiles(configuration)));
         services.AddSingleton<Win32InputSink>();
-        services.AddSingleton<IInputSink>(sp => configuration.Profiles.Count == 0
+        services.AddSingleton<IInputSink>(sp => new PracticeInputSink(configuration.Profiles.Count == 0
             ? sp.GetRequiredService<Win32InputSink>()
-            : new ProfileInputSink(sp.GetRequiredService<Win32InputSink>(), sp.GetRequiredService<ProfileSelector>()));
+            : new ProfileInputSink(sp.GetRequiredService<Win32InputSink>(), sp.GetRequiredService<ProfileSelector>())));
+        services.AddSingleton<IPracticeStore>(_ => new JsonPracticeStore());
         services.AddSingleton<IUserActivity, Win32UserActivity>();
         services.AddSingleton<IBrightnessSink>(_ => new BrightnessWorker(new WindowsBrightnessBackend()));
         services.AddSingleton<ICalibrationStore>(_ => new JsonCalibrationStore());
@@ -247,6 +250,11 @@ public static class ServiceCollectionExtensions
         {
             Enabled = gestures.ShowFeedbackOnDesktop
         });
+        services.AddSingleton(sp => new PracticeCoach(
+            sp.GetRequiredService<NexaControllerBundle>(),
+            sp.GetRequiredService<IInputSink>(),
+            sp.GetRequiredService<IPracticeStore>(),
+            sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<OverlayRenderer>();
         services.AddSingleton<NexaEngine>();
 

@@ -16,6 +16,7 @@ namespace NEXA.Engine;
 /// <param name="faceRenderer">Draws the face.</param>
 /// <param name="hudRenderer">Draws the HUD.</param>
 /// <param name="desktop">Optional feedback on the desktop.</param>
+/// <param name="practice">Optional practice of the gestures.</param>
 public class KeyboardCommandHandler(
     IVisionPipeline vision,
     NexaControllerBundle controllers,
@@ -23,7 +24,8 @@ public class KeyboardCommandHandler(
     HandMeshRenderer handRenderer,
     FaceMeshRenderer faceRenderer,
     HudRenderer hudRenderer,
-    DesktopFeedback? desktop = null)
+    DesktopFeedback? desktop = null,
+    PracticeCoach? practice = null)
 {
     /// <summary>
     /// Prints the console summary of all interactive keyboard hotkeys.
@@ -37,6 +39,7 @@ public class KeyboardCommandHandler(
         output.WriteLine("  [C]         : Toggle Mouse Navigation & Dwell-Click");
         output.WriteLine("  [K]         : Toggle Pinch Clicks (Click, Double Click, Drag, Right Click)");
         output.WriteLine("  [O]         : Show or hide the feedback directly on the desktop");
+        output.WriteLine("  [4]         : Start or end the practice with hints for each gesture");
         output.WriteLine("  [W]         : Toggle Swipe Scrolling");
         output.WriteLine("  [G]         : Toggle Real Window Grabbing & Pinch-Resizing");
         output.WriteLine("  [T]         : Toggle 2-Hand Gestures (Maximize/Minimize/Screenshot/PlayPause)");
@@ -156,6 +159,10 @@ public class KeyboardCommandHandler(
         else if (key is 'o' or 'O' && desktop != null)
         {
             desktop.Enabled = !desktop.Enabled;
+        }
+        else if (key == '4' && practice != null)
+        {
+            practice.Toggle();
         }
         else
         {

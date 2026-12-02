@@ -104,5 +104,9 @@ public sealed class HeadControllerTests : IDisposable
 
         Assert.True(Cv2.CountNonZero(frame.CvtColor(ColorConversionCodes.BGR2GRAY)) > 300);
         Assert.Equal('3', _controller.Key);
+
+        // The arrow starts at the nose and points to the turned side
+        using Mat arrow = new(frame, new Rect(670, 296, 40, 9));
+        Assert.True(Cv2.CountNonZero(arrow.CvtColor(ColorConversionCodes.BGR2GRAY)) > 60);
     }
 }

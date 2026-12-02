@@ -38,6 +38,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
         services.AddSingleton<IDesktopOverlay>(new FakeDesktopOverlay());
         services.AddSingleton<IBrightnessSink>(new FakeBrightnessSink());
         services.AddSingleton<ICalibrationStore>(new FakeCalibrationStore());
+        services.AddSingleton<IPracticeStore>(new FakePracticeStore());
 
         _services = services.BuildServiceProvider();
         _handler = _services.GetRequiredService<KeyboardCommandHandler>();
@@ -78,6 +79,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     [InlineData('1', "Brightness")]
     [InlineData('2', "Calibration")]
     [InlineData('3', "Head")]
+    [InlineData('4', "Practice")]
     public void Key_SwitchesOnlyItsFunction(char key, string function)
     {
         Dictionary<string, bool> expected = GetStates();
@@ -162,7 +164,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     [Theory]
     [InlineData(-1)]
     [InlineData(0)]
-    [InlineData('9')]
+    [InlineData('8')]
     [InlineData(9999)]
     public void OtherKeys_ChangeNothing(int key)
     {
@@ -213,7 +215,8 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
             ["Hud"] = _services.GetRequiredService<HudRenderer>().IsVisible,
             ["EmergencyStop"] = _services.GetRequiredService<EmergencyStop>().IsActive,
             ["PinchButtons"] = _controllers.Mouse.Buttons.Enabled,
-            ["DesktopFeedback"] = _services.GetRequiredService<DesktopFeedback>().Enabled
+            ["DesktopFeedback"] = _services.GetRequiredService<DesktopFeedback>().Enabled,
+            ["Practice"] = _services.GetRequiredService<PracticeCoach>().IsActive
         };
 
         foreach (ISwitchableGesture gesture in _controllers.ExtraGestures)

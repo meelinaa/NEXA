@@ -49,13 +49,23 @@ public class HeadControlTests
         Assert.Equal(0f, FaceMeasurements.GetEyeOpenness(face), 0.0001f);
     }
 
+    // A broken result of the model must never click, so an eye without width counts as open
     [Fact]
-    public void AFaceWithoutPoints_HasNoDirectionAndClosedEyes()
+    public void AFaceWithoutPoints_HasNoDirectionAndOpenEyes()
     {
         TrackedFace face = new();
 
         Assert.Equal(System.Numerics.Vector2.Zero, FaceMeasurements.GetDirection(face));
-        Assert.Equal(0f, FaceMeasurements.GetEyeOpenness(face));
+        Assert.True(FaceMeasurements.GetEyeOpenness(face) > BlinkClickDetector.OpenAbove);
+    }
+
+    [Fact]
+    public void AnEyeWithoutWidth_LeavesTheOtherEye()
+    {
+        TrackedFace face = FacePoses.Create(eyes: 0.05f);
+        face.Landmarks[362] = face.Landmarks[263];
+
+        Assert.Equal(0.05f, FaceMeasurements.GetEyeOpenness(face), 0.0001f);
     }
 
     // Hundreds of normal blinks of different lengths never click
@@ -163,11 +173,53 @@ public class HeadControlTests
         Assert.InRange(first!.Value.X, 960 + 200, 960 + 400);
     }
 
+    // The middle is the average while measuring, not the first frame
+    [Fact]
+    public void TheMiddle_IsTheAverageDirection()
+    {
+        HeadPointer head = new(_time);
+        for (int i = 0; i < 30; i++)
+        {
+            Move(head, FacePoses.Create(turn: i % 2 == 0 ? 0f : 0.04f), FrameTime);
+        }
+
+        Point? position = Move(head, FacePoses.Create(turn: 0.02f), TimeSpan.FromSeconds(1));
+
+        Assert.InRange(position!.Value.X, 960 - 40, 960 + 40);
+    }
+
+    [Fact]
+    public void AFaceThatComesBack_IsNotSmoothedWithTheOldPosition()
+    {
+        HeadPointer head = new(_time);
+        Move(head, FacePoses.Create(), TimeSpan.FromSeconds(1));
+        Move(head, null, FrameTime);
+
+        Point? position = Move(head, FacePoses.Create(turn: 0.12f), FrameTime);
+
+        Assert.Equal(1919, position!.Value.X);
+    }
+
+    [Fact]
+    public void OnASecondScreen_ThePointerStaysOnIt()
+    {
+        HeadPointer head = new(_time);
+        Rectangle second = new(1920, 0, 1280, 1024);
+        for (int i = 0; i < 60; i++)
+        {
+            _time.Advance(FrameTime);
+            head.Update(FacePoses.Create(), second);
+        }
+
+        _time.Advance(FrameTime);
+        Assert.Equal(new Point(1920 + 640, 512), head.Update(FacePoses.Create(), second));
+    }
+
     [Fact]
     public void Recenter_MeasuresTheMiddleAgain()
     {
         HeadPointer head = new(_time);
-        Move(head, FacePoses.Create(), TimeSpan.FromMilliseconds(600));
+        Move(head, FacePoses.Create(turn: 0.05f), TimeSpan.FromMilliseconds(600));
 
         head.Recenter();
 

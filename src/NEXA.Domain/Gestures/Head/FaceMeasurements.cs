@@ -56,7 +56,8 @@ public static class FaceMeasurements
     /// Returns how far both eyes are open: the height of the eye divided by its width.
     /// </summary>
     /// <param name="face">The face.</param>
-    /// <returns>The smaller value of both eyes. Open eyes are about 0.3, closed eyes below 0.15.</returns>
+    /// <returns>The smaller value of both eyes. Open eyes are about 0.3, closed eyes below 0.15. An eye without
+    /// width counts as open, so that a broken result of the model never clicks.</returns>
     public static float GetEyeOpenness(TrackedFace face)
     {
         return Math.Min(GetOpenness(face, FirstEye), GetOpenness(face, SecondEye));
@@ -66,6 +67,6 @@ public static class FaceMeasurements
     {
         Vector2[] points = face.Landmarks;
         float width = Vector2.Distance(points[eye.Inner], points[eye.Outer]);
-        return width < 1f ? 0f : Vector2.Distance(points[eye.Upper], points[eye.Lower]) / width;
+        return width < 1f ? float.MaxValue : Vector2.Distance(points[eye.Upper], points[eye.Lower]) / width;
     }
 }

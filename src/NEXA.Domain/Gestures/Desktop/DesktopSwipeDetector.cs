@@ -63,6 +63,11 @@ public sealed class DesktopSwipeDetector
     public DesktopDirection? LastDirection { get; private set; }
 
     /// <summary>
+    /// Gets the movement of the hand within <see cref="SwipeTime"/>, in palm sizes. The practice uses it for its hints.
+    /// </summary>
+    public Vector2 Movement { get; private set; }
+
+    /// <summary>
     /// Gets the palm center at the last switch.
     /// </summary>
     public Vector2 LastPosition { get; private set; }
@@ -101,10 +106,12 @@ public sealed class DesktopSwipeDetector
         if (!IsThreeFingers || InCooldown)
         {
             _swipe.Clear();
+            Movement = Vector2.Zero;
             return null;
         }
 
         Vector2 movement = _swipe.Add(hand!.PalmCenter, hand.PalmSize);
+        Movement = movement;
         if (Math.Abs(movement.X) < MinSwipeDistance || Math.Abs(movement.Y) > MaxVerticalDrift)
         {
             return null;

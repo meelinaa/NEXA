@@ -1,0 +1,221 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NEXA.Application.Abstractions;
+using NEXA.Application.Practice;
+using NEXA.Domain.Practice;
+using NEXA.Engine;
+using NEXA.Presentation.Overlays;
+using NEXA.Tests.Fakes;
+using NEXA.TestSupport;
+using OpenCvSharp;
+using Xunit;
+
+namespace NEXA.Tests.Host.Engine;
+
+/// <summary>
+/// Tests the practice: its hints come from the real detectors, and following them leads to the goal.
+/// </summary>
+public sealed class PracticeCoachTests : IDisposable
+{
+    private readonly GestureSimulator _simulator = new();
+    private readonly PracticeCoach _coach;
+    private readonly Mat _frame = new(720, 1280, MatType.CV_8UC3, Scalar.All(0));
+
+    public PracticeCoachTests()
+    {
+        _coach = _simulator.Coach;
+    }
+
+    public void Dispose()
+    {
+        _frame.Dispose();
+        _simulator.Dispose();
+    }
+
+    [Fact]
+    public void ThePractice_GoesThroughAllExercises_AndKeepsTheResults()
+    {
+        _coach.Toggle();
+
+        Run(1.3, HandPoses.Create(HandPose.Pointing, 600)); // Click by resting
+        Finish();
+        Run(0.4, HandPoses.Create(HandPose.Pointing, 620));
+        Run(0.12, HandPoses.Create(HandPose.PointingPinch, 620)); // Click with a pinch
+        Run(0.2, HandPoses.Create(HandPose.Pointing, 620));
+        Finish();
+        Run(0.4, HandPoses.Create(HandPose.ThreeFingers, 700)); // Switch the desktop
+        Swipe(HandPose.ThreeFingers, 700, -30f);
+        Finish();
+        Run(0.6, HandPoses.Create(HandPose.ThumbsUp, rotation: 90)); // Next title
+        Finish();
+        Run(0.4, HandPoses.Create(HandPose.Pinch, 500), HandPoses.Create(HandPose.Pinch, 800)); // Zoom
+        Run(0.1, HandPoses.Create(HandPose.Pinch, 400), HandPoses.Create(HandPose.Pinch, 900));
+        Finish();
+        for (int i = 0; i < 30; i++) // Volume
+        {
+            Run(0.03, HandPoses.Create(HandPose.L, rotation: i));
+        }
+
+        Finish();
+
+        Assert.False(_coach.IsActive);
+        Assert.Equal(_coach.Exercises.Order(), _coach.Results.Exercises.Keys.Order());
+        Assert.All(_coach.Results.Exercises.Values, result => Assert.Equal(1, result.Successes));
+    }
+
+    // During the practice, nothing really happens in Windows. Only the pointer moves.
+    [Fact]
+    public void DuringThePractice_TheActionsAreOnlyCounted()
+    {
+        _coach.Toggle();
+        Run(1.3, HandPoses.Create(HandPose.Pointing, 600));
+
+        Assert.Equal(0, _simulator.Input.ClickCount);
+        Assert.True(_simulator.Input.CursorMoveCount > 10);
+        Assert.Contains("Click", _simulator.Practice.Actions);
+        Assert.IsType<DoneHint>(_coach.Hint);
+
+        _coach.Toggle();
+        Assert.False(_simulator.Practice.IsPracticing);
+        Assert.Empty(_simulator.Practice.Actions);
+    }
+
+    // A simulated learner only follows the hints, and reaches the goal of the swipe
+    [Fact]
+    public void FollowingTheHints_LeadsToTheGoal()
+    {
+        _coach.Toggle();
+        Run(1.3, HandPoses.Create(HandPose.Pointing, 600));
+        Finish();
+        Run(0.4, HandPoses.Create(HandPose.Pointing, 620));
+        Run(0.12, HandPoses.Create(HandPose.PointingPinch, 620));
+        Run(0.2, HandPoses.Create(HandPose.Pointing, 620));
+        Finish();
+        Assert.Equal(2, _coach.Index);
+
+        HandPose pose = HandPose.Open;
+        float x = 900;
+        float step = 4f;
+        List<double> reached = [];
+        for (int frame = 0; frame < 200 && _coach.Hint is not DoneHint; frame++)
+        {
+            switch (_coach.Hint)
+            {
+                case ShowHandHint:
+                    break;
+                case ChangePoseHint { Wanted: var wanted } when wanted.Contains("three fingers"):
+                    pose = HandPose.ThreeFingers;
+                    break;
+                case MoveFurtherHint further:
+                    reached.Add(further.Reached);
+                    step *= 1.3f; // Move faster
+                    break;
+            }
+
+            x -= pose == HandPose.ThreeFingers ? step : 0;
+            Run(0.03, HandPoses.Create(pose, x));
+        }
+
+        Assert.IsType<DoneHint>(_coach.Hint);
+        Assert.Empty(_simulator.Input.DesktopSwitches);
+        Assert.True(reached.Count >= 2);
+        Assert.True(reached[^1] > reached[0], "The hint did not lead closer to the goal");
+    }
+
+    [Fact]
+    public void AHandInTheWrongShape_GetsAHintAboutTheShape()
+    {
+        _coach.Toggle();
+        Run(0.1);
+        Assert.IsType<ShowHandHint>(_coach.Hint);
+
+        Run(0.1, HandPoses.Create(HandPose.Fist));
+        Assert.Equal(new ChangePoseHint("point with the index finger"), _coach.Hint);
+
+        Run(0.3, HandPoses.Create(HandPose.Pointing));
+        HoldStillHint hold = Assert.IsType<HoldStillHint>(_coach.Hint);
+        Assert.InRange(hold.Progress, 0.01, 0.99);
+    }
+
+    [Fact]
+    public void ThePractice_IsShownAtTheBottomOfTheImage()
+    {
+        _coach.Render(_frame);
+        Assert.Equal(0, Cv2.CountNonZero(_frame.CvtColor(ColorConversionCodes.BGR2GRAY)));
+
+        _coach.Toggle();
+        _coach.Render(_frame);
+
+        using Mat bottom = new(_frame, new Rect(0, 620, 1280, 100));
+        using Mat top = new(_frame, new Rect(0, 0, 1280, 600));
+        Assert.True(Cv2.CountNonZero(bottom.CvtColor(ColorConversionCodes.BGR2GRAY)) > 1000);
+        Assert.Equal(0, Cv2.CountNonZero(top.CvtColor(ColorConversionCodes.BGR2GRAY)));
+    }
+
+    [Theory]
+    [MemberData(nameof(AllHints))]
+    public void EveryHint_HasAText(PracticeHint hint)
+    {
+        Assert.False(string.IsNullOrWhiteSpace(PracticeRenderer.GetText(hint)));
+    }
+
+    public static TheoryData<PracticeHint> AllHints() =>
+    [
+        new ShowHandHint(), new ChangePoseHint("L"), new MoveFurtherHint(0.5), new StayLevelHint(),
+        new HoldStillHint(0.5), new ShowBothHandsHint(), new DoneHint()
+    ];
+
+    [Fact]
+    public void OutsideThePractice_EverythingGoesToWindows()
+    {
+        PracticeInputSink sink = new(_simulator.Input);
+
+        sink.Click();
+        sink.SwitchDesktop(true);
+        sink.PressLeftButton();
+
+        Assert.Equal((1, 1, 1), (_simulator.Input.ClickCount, _simulator.Input.DesktopSwitches.Count, _simulator.Input.PressCount));
+        Assert.Empty(sink.Actions);
+    }
+
+    // A pressed button must always be released, also when the practice starts in the middle of a drag
+    [Fact]
+    public void DuringThePractice_AReleaseStillGoesToWindows()
+    {
+        PracticeInputSink sink = new(_simulator.Input) { IsPracticing = true };
+
+        sink.ReleaseLeftButton();
+        sink.MoveCursor(10, 20);
+        sink.RightClick();
+
+        Assert.Equal(1, _simulator.Input.ReleaseCount);
+        Assert.Equal((10, 20), (_simulator.Input.CursorX, _simulator.Input.CursorY));
+        Assert.Equal(0, _simulator.Input.RightClickCount);
+        Assert.Equal(["ReleaseLeftButton", "RightClick"], sink.Actions);
+    }
+
+    private void Swipe(HandPose pose, float start, float step)
+    {
+        for (int i = 1; i <= 8; i++)
+        {
+            Run(0.03, HandPoses.Create(pose, start + step * i));
+        }
+    }
+
+    // Waits until the success of an exercise has been shown
+    private void Finish()
+    {
+        Assert.IsType<DoneHint>(_coach.Hint);
+        Run(1.7);
+    }
+
+    private void Run(double seconds, params NEXA.Domain.Tracking.Hand.TrackedHand[] hands)
+    {
+        for (double elapsed = 0; elapsed < seconds; elapsed += GestureSimulator.FrameTime.TotalSeconds)
+        {
+            _simulator.ShowFrame(hands);
+            _coach.Update(new FrameContext(_frame, [.. hands], null));
+        }
+    }
+}
