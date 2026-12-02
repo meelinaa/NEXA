@@ -32,4 +32,9 @@
     <None Include="..\testconfig.json" Link="$(AssemblyName).testconfig.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The sample plugin is only copied, so that a test can load it like NEXA does -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\samples\NEXA.Plugins.Sample\NEXA.Plugins.Sample.csproj" ReferenceOutputAssembly="false" OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -69,7 +69,7 @@ public class ArchitectureTests
     public void InfrastructureAndPresentation_DoNotUseEachOtherOrTheHost()
     {
         Assert.Equal(["NEXA.Application", "NEXA.Domain"], GetNexaReferences(Infrastructure));
-        Assert.Equal(["NEXA.Application", "NEXA.Domain"], GetNexaReferences(Presentation));
+        Assert.Equal(["NEXA.Application", "NEXA.Domain", "NEXA.Plugins"], GetNexaReferences(Presentation)); // The public contract for plugins
     }
 
     // Only the presentation and the host change settings or the state of a gesture in the domain. Tests may use more.

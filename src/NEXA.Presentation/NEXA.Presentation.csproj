@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="..\NEXA.Domain\NEXA.Domain.csproj" />
     <ProjectReference Include="..\NEXA.Application\NEXA.Application.csproj" />
+    <ProjectReference Include="..\NEXA.Plugins\NEXA.Plugins.csproj" />
   </ItemGroup>
 
   <ItemGroup>

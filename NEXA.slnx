@@ -6,12 +6,16 @@
     <Project Path="src/NEXA.Presentation/NEXA.Presentation.csproj" />
     <Project Path="src/NEXA/NEXA.csproj" />
     <Project Path="src/NEXA.Settings/NEXA.Settings.csproj" />
+    <Project Path="src/NEXA.Plugins/NEXA.Plugins.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/NEXA.Domain.Tests/NEXA.Domain.Tests.csproj" />
     <Project Path="tests/NEXA.Tests/NEXA.Tests.csproj" />
     <Project Path="tests/NEXA.BrowserTests/NEXA.BrowserTests.csproj" />
     <Project Path="tests/NEXA.TestSupport/NEXA.TestSupport.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/NEXA.Plugins.Sample/NEXA.Plugins.Sample.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/NEXA.Benchmarks/NEXA.Benchmarks.csproj" />

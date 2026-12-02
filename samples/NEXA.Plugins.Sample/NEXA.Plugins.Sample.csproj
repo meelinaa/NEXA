@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- An example of a plugin. Its DLL goes into the folder plugins next to NEXA.exe. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NEXA.Plugins\NEXA.Plugins.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>

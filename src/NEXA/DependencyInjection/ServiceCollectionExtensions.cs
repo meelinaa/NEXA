@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
@@ -64,6 +65,7 @@ using NEXA.Presentation.Gestures.Media;
 using NEXA.Presentation.Gestures.MonitorThrow;
 using NEXA.Presentation.Gestures.Mouse;
 using NEXA.Presentation.Gestures.Obs;
+using NEXA.Presentation.Gestures.Plugins;
 using NEXA.Presentation.Gestures.Presentation;
 using NEXA.Presentation.Gestures.Scroll;
 using NEXA.Presentation.Gestures.ShhhMute;
@@ -230,6 +232,10 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IInputSink>(), new TrackSkipDetector(sp.GetRequiredService<TimeProvider>())));
         services.AddSingleton<ISwitchableGesture>(sp => new PinchZoomController(
             sp.GetRequiredService<IInputSink>(), new PinchZoomDetector(sp.GetRequiredService<TimeProvider>())));
+        services.AddSingleton<ISwitchableGesture>(sp => new PluginController(
+            PluginLoader.Load(Path.Combine(AppContext.BaseDirectory, "plugins")),
+            sp.GetRequiredService<IInputSink>(),
+            sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<ISwitchableGesture>(sp => new ObsController(
             sp.GetRequiredService<ISceneSwitcher>(),
             new FingerCountDetector(sp.GetRequiredService<TimeProvider>()) { Enabled = configuration.Obs.Enabled },
