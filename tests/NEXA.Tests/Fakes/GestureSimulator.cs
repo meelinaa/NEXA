@@ -80,6 +80,14 @@ public sealed class GestureSimulator : IDisposable
     /// <summary>Gets the output in front of <see cref="Input"/>, which holds back the actions during the practice.</summary>
     public PracticeInputSink Practice => field ??= new PracticeInputSink(Input);
 
+    /// <summary>
+    /// Returns a service of the app, for example a detector.
+    /// </summary>
+    /// <typeparam name="T">The type of the service.</typeparam>
+    /// <returns>The service.</returns>
+    public T Get<T>()
+        where T : notnull => _services.GetRequiredService<T>();
+
     /// <summary>Gets the practice.</summary>
     public PracticeCoach Coach => _services.GetRequiredService<PracticeCoach>();
 

@@ -57,19 +57,13 @@ public static class ConfigurationLoader
         return true;
     }
 
+    // The settings window uses the same rules
     private static void Validate(NexaConfiguration configuration)
     {
-        List<ValidationResult> errors = [];
-        object[] sections = [configuration.Camera, configuration.Tracking, configuration.Gestures, configuration.Filtering, configuration.SmartHome, configuration.Obs, .. configuration.Profiles];
-
-        foreach (object section in sections)
-        {
-            Validator.TryValidateObject(section, new ValidationContext(section), errors, validateAllProperties: true);
-        }
-
+        IReadOnlyList<string> errors = ConfigurationRules.Validate(configuration);
         if (errors.Count > 0)
         {
-            throw new InvalidOperationException($"Invalid settings in {FileName}: {string.Join(" ", errors.Select(e => e.ErrorMessage))}");
+            throw new InvalidOperationException($"Invalid settings in {FileName}: {string.Join(" ", errors)}");
         }
     }
 }

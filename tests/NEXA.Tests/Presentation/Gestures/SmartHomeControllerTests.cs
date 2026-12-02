@@ -69,6 +69,10 @@ public sealed class SmartHomeControllerTests : IDisposable
 
         Assert.NotEmpty(_home.Commands);
         Assert.All(_home.Commands, command => Assert.StartsWith("dim ", command));
+
+        // Lamps react slowly, so only changes of at least 5 % are sent
+        int[] values = [.. _home.Commands.Select(command => int.Parse(command[4..], System.Globalization.CultureInfo.InvariantCulture))];
+        Assert.All(values.Zip(values.Skip(1)), pair => Assert.True(pair.First - pair.Second >= 5, $"{pair.First} -> {pair.Second}"));
         Assert.InRange(int.Parse(_home.Commands[^1][4..], System.Globalization.CultureInfo.InvariantCulture), 60, 64); // 30 degrees less are 40 % less, sent in steps of 5 %
     }
 

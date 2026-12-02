@@ -41,6 +41,21 @@ public sealed class ObsControllerTests
         Assert.Equal(expected, FingerCountDetector.CountFingers(HandPoses.Create(pose)));
     }
 
+    // The index and the little finger together are no count
+    [Fact]
+    public void TheLittleFinger_MustBeFolded()
+    {
+        NEXA.Domain.Tracking.Hand.TrackedHand hand = HandPoses.Create(HandPose.Open);
+        System.Numerics.Vector2[] points = hand.SmoothedLandmarks2D;
+        points[12] = points[9] + (points[0] - points[9]) * 0.05f;
+        points[11] = points[9] + (points[10] - points[9]) * 0.4f;
+        points[16] = points[13] + (points[0] - points[13]) * 0.05f;
+        points[15] = points[13] + (points[14] - points[13]) * 0.4f;
+
+        Assert.Equal(NEXA.Domain.Tracking.Hand.FingerState.Extended, NEXA.Domain.Tracking.Hand.HandShape.Of(hand).Pinky);
+        Assert.Null(FingerCountDetector.CountFingers(hand));
+    }
+
     [Fact]
     public void FingersShownBriefly_ChooseTheScene_OncePerShape()
     {

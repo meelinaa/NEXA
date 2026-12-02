@@ -6,6 +6,7 @@ using NEXA.Application.Pipeline;
 using NEXA.Domain.Gestures.Wake;
 using NEXA.Domain.Timing;
 using NEXA.Presentation.Overlays;
+using NEXA.Startup;
 using OpenCvSharp;
 using Serilog;
 
@@ -41,6 +42,7 @@ public sealed class NexaEngine
     private readonly IStatusIndicator _indicator;
     private readonly WakeDetector? _wake;
     private readonly RemoteControl? _remote;
+    private readonly LiveSettings? _liveSettings;
     private readonly GestureTimer _sinceLastFrame;
     private bool _hasLoggedVisionError;
 
@@ -70,7 +72,8 @@ public sealed class NexaEngine
         IStatusIndicator indicator,
         TimeProvider time,
         WakeDetector? wake = null,
-        RemoteControl? remote = null)
+        RemoteControl? remote = null,
+        LiveSettings? liveSettings = null)
     {
         _frameSource = frameSource;
         _vision = vision;
@@ -84,6 +87,7 @@ public sealed class NexaEngine
         _indicator = indicator;
         _wake = wake;
         _remote = remote;
+        _liveSettings = liveSettings;
         _sinceLastFrame = new GestureTimer(time);
     }
 
@@ -174,6 +178,9 @@ public sealed class NexaEngine
         NexaStatus status = _emergencyStop.IsActive ? NexaStatus.Stopped : _wake is { IsAwake: false } ? NexaStatus.Asleep : NexaStatus.Active;
         _indicator.Show(status);
         _remote?.Report(status);
+
+        // Changed settings are only taken over between gestures
+        _liveSettings?.Update();
 
         switch (_indicator.ReadCommand())
         {

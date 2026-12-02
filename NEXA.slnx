@@ -5,6 +5,7 @@
     <Project Path="src/NEXA.Infrastructure/NEXA.Infrastructure.csproj" />
     <Project Path="src/NEXA.Presentation/NEXA.Presentation.csproj" />
     <Project Path="src/NEXA/NEXA.csproj" />
+    <Project Path="src/NEXA.Settings/NEXA.Settings.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/NEXA.Domain.Tests/NEXA.Domain.Tests.csproj" />

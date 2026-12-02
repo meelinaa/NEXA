@@ -49,6 +49,21 @@ public sealed class ObsSceneSwitcherTests : IDisposable
         Assert.NotEqual(answer, ObsSceneSwitcher.CreateAuthentication("secret", "salt", "another challenge"));
     }
 
+    // A server that does not confirm the login is not OBS, or it refused the login
+    [Fact]
+    public async Task WithoutAConfirmedLogin_NothingIsSent()
+    {
+        _obs.IdentifiedOp = 5;
+        using ObsSceneSwitcher switcher = new(_obs.Address, "secret");
+
+        switcher.ShowScene("Camera");
+        await WaitUntilAsync(() => _obs.Logins > 0);
+        Thread.Sleep(300);
+
+        Assert.False(switcher.IsConnected);
+        Assert.True(_obs.IsEmpty);
+    }
+
     [Fact]
     public async Task AWrongPassword_IsRejected()
     {
@@ -141,6 +156,8 @@ public sealed class ObsSceneSwitcherTests : IDisposable
 
         public int Logins => Volatile.Read(ref _logins);
 
+        public int IdentifiedOp { get; set; } = 2;
+
         public bool IsEmpty => _scenes.Count == 0;
 
         public async Task<string> ReadSceneAsync()
@@ -208,7 +225,9 @@ public sealed class ObsSceneSwitcherTests : IDisposable
 
                 JsonNode identify = await ReceiveAsync(socket);
                 Interlocked.Increment(ref _logins);
-                string expected = ObsSceneSwitcher.CreateAuthentication(_password, Salt, Challenge);
+                // Computed here again, as the documentation of OBS describes it, so that a mistake in NEXA is noticed
+                string secret = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(_password + Salt)));
+                string expected = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(secret + Challenge)));
                 LoginWasCorrect = identify["d"]?["authentication"]?.GetValue<string>() == expected;
                 EventSubscriptions = identify["d"]?["eventSubscriptions"]?.GetValue<int>() ?? -1;
                 if (!LoginWasCorrect)
@@ -217,7 +236,7 @@ public sealed class ObsSceneSwitcherTests : IDisposable
                     return;
                 }
 
-                await SendAsync(socket, new JsonObject { ["op"] = 2, ["d"] = new JsonObject { ["negotiatedRpcVersion"] = 1 } });
+                await SendAsync(socket, new JsonObject { ["op"] = IdentifiedOp, ["d"] = new JsonObject { ["negotiatedRpcVersion"] = 1 } });
                 while (socket.State == WebSocketState.Open)
                 {
                     JsonNode request = await ReceiveAsync(socket);

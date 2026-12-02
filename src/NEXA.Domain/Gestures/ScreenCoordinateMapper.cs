@@ -17,7 +17,7 @@ public class ScreenCoordinateMapper
     public const float DefaultMargin = 0.15f;
 
     private readonly ScreenLayout _screens;
-    private readonly float _margin;
+    private float _margin;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ScreenCoordinateMapper"/> class.
@@ -28,6 +28,16 @@ public class ScreenCoordinateMapper
     {
         _screens = screens;
         _margin = margin;
+    }
+
+    /// <summary>
+    /// Gets or sets the share of the camera image on each side that is not needed to reach the screen edge. It can
+    /// change while NEXA runs, for example from the settings window. It stays between 0 and 0.45.
+    /// </summary>
+    public float Margin
+    {
+        get => _margin;
+        set => _margin = Math.Clamp(value, 0f, 0.45f);
     }
 
     /// <summary>

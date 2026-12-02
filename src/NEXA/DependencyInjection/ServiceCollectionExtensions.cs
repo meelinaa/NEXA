@@ -287,6 +287,14 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IInputSink>(),
             sp.GetRequiredService<IPracticeStore>(),
             sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new LiveSettings(
+            AppContext.BaseDirectory,
+            sp.GetRequiredService<ICalibrationStore>(),
+            sp.GetRequiredService<IGestureArbitrator>(),
+            sp.GetRequiredService<DwellClickDetector>(),
+            sp.GetRequiredService<ScreenCoordinateMapper>(),
+            sp.GetRequiredService<NexaControllerBundle>(),
+            sp.GetRequiredService<DesktopFeedback>()));
         services.AddSingleton<OverlayRenderer>();
         services.AddSingleton<NexaEngine>();
 
