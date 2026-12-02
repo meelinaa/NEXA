@@ -13,6 +13,7 @@ using NEXA.Domain.Gestures.Arbitration;
 using NEXA.Domain.Gestures.AwayLock;
 using NEXA.Domain.Gestures.Brightness;
 using NEXA.Domain.Gestures.CircleUndo;
+using NEXA.Domain.Gestures.Custom;
 using NEXA.Domain.Gestures.Desktop;
 using NEXA.Domain.Gestures.Drawing;
 using NEXA.Domain.Gestures.Head;
@@ -39,6 +40,7 @@ using NEXA.Infrastructure.Adapters.Input;
 using NEXA.Infrastructure.Adapters.Output;
 using NEXA.Infrastructure.Adapters.Output.Brightness;
 using NEXA.Infrastructure.Calibration;
+using NEXA.Infrastructure.CustomGestures;
 using NEXA.Infrastructure.Practice;
 using NEXA.Infrastructure.Recording;
 using NEXA.Infrastructure.Vision;
@@ -48,6 +50,7 @@ using NEXA.Presentation.Gestures.AwayLock;
 using NEXA.Presentation.Gestures.Brightness;
 using NEXA.Presentation.Gestures.Calibration;
 using NEXA.Presentation.Gestures.CircleUndo;
+using NEXA.Presentation.Gestures.Custom;
 using NEXA.Presentation.Gestures.Desktop;
 using NEXA.Presentation.Gestures.Drawing;
 using NEXA.Presentation.Gestures.Head;
@@ -105,6 +108,8 @@ public static class ServiceCollectionExtensions
             ? sp.GetRequiredService<Win32InputSink>()
             : new ProfileInputSink(sp.GetRequiredService<Win32InputSink>(), sp.GetRequiredService<ProfileSelector>())));
         services.AddSingleton<IPracticeStore>(_ => new JsonPracticeStore());
+        services.AddSingleton<ICustomGestureStore>(_ => new JsonCustomGestureStore());
+        services.AddSingleton<IProgramLauncher, ShellProgramLauncher>();
         services.AddSingleton<IUserActivity, Win32UserActivity>();
         services.AddSingleton<IBrightnessSink>(_ => new BrightnessWorker(new WindowsBrightnessBackend()));
         services.AddSingleton<ICalibrationStore>(_ => new JsonCalibrationStore());
@@ -211,6 +216,12 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IInputSink>(), new TrackSkipDetector(sp.GetRequiredService<TimeProvider>())));
         services.AddSingleton<ISwitchableGesture>(sp => new PinchZoomController(
             sp.GetRequiredService<IInputSink>(), new PinchZoomDetector(sp.GetRequiredService<TimeProvider>())));
+        services.AddSingleton<ISwitchableGesture>(sp => new CustomGestureController(
+            sp.GetRequiredService<IInputSink>(),
+            sp.GetRequiredService<IProgramLauncher>(),
+            sp.GetRequiredService<ICustomGestureStore>(),
+            new CustomGestureDetector(sp.GetRequiredService<TimeProvider>()),
+            sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<ISwitchableGesture>(sp => new HeadController(
             sp.GetRequiredService<IInputSink>(),
             new HeadPointer(sp.GetRequiredService<TimeProvider>()),

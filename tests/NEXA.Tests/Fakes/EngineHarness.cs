@@ -52,6 +52,8 @@ public sealed class EngineHarness : IDisposable
         services.AddSingleton<IBrightnessSink>(new FakeBrightnessSink());
         services.AddSingleton<ICalibrationStore>(new FakeCalibrationStore());
         services.AddSingleton<IPracticeStore>(new FakePracticeStore());
+        services.AddSingleton<ICustomGestureStore>(new FakeCustomGestureStore());
+        services.AddSingleton<IProgramLauncher>(new FakeProgramLauncher());
         services.AddSingleton<IInputSink>(Input);
         services.AddSingleton<IAudioSink, FakeAudioSink>();
         services.AddSingleton<IScreenshotSink, FakeScreenshotSink>();

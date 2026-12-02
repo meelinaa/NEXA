@@ -87,6 +87,24 @@ public sealed class NexaEngineTests : IDisposable
         Assert.NotNull(app.Overlay.Shown[0]);
     }
 
+    [Fact]
+    public void TheKey4_StartsThePractice_AtTheBottomOfTheImage()
+    {
+        _app.Keyboard.GetKey = () => _app.Vision.ProcessedFrames switch
+        {
+            3 => '4',
+            >= 10 => 'q',
+            _ => -1
+        };
+
+        _app.Run();
+
+        using Mat bottom = new(_app.Display.LastImage!, new Rect(0, 610, 1280, 110));
+        using Mat text = new();
+        Cv2.InRange(bottom, new Scalar(100, 235, 160), new Scalar(140, 255, 200), text);
+        Assert.True(Cv2.CountNonZero(text) > 100);
+    }
+
     // A button that NEXA pressed must not stay pressed after NEXA has ended
     [Fact]
     public void Ending_ReleasesAPressedMouseButton()

@@ -58,7 +58,9 @@ public sealed class GestureSimulator : IDisposable
         services.AddSingleton<IForegroundApp>(Foreground);
         services.AddSingleton<IBrightnessSink>(Brightness);
         services.AddSingleton<ICalibrationStore>(Calibration);
-        services.AddSingleton<IPracticeStore>(new FakePracticeStore());
+        services.AddSingleton<IPracticeStore>(PracticeStore);
+        services.AddSingleton<ICustomGestureStore>(CustomGestures);
+        services.AddSingleton<IProgramLauncher>(Launcher);
         _services = services.BuildServiceProvider();
 
         Controllers = _services.GetRequiredService<NexaControllerBundle>();
@@ -92,6 +94,15 @@ public sealed class GestureSimulator : IDisposable
 
     /// <summary>Gets the fake for the saved calibration. The tests never write into the folders of the user.</summary>
     public FakeCalibrationStore Calibration { get; } = new();
+
+    /// <summary>Gets the fake for the results of the practice.</summary>
+    public FakePracticeStore PracticeStore { get; } = new();
+
+    /// <summary>Gets the fake for the own gestures. The tests never write into the folders of the user.</summary>
+    public FakeCustomGestureStore CustomGestures { get; } = new();
+
+    /// <summary>Gets the fake that starts programs.</summary>
+    public FakeProgramLauncher Launcher { get; } = new();
 
     /// <summary>Gets the fake for screenshots.</summary>
     public FakeScreenshotSink Screenshots { get; } = new();

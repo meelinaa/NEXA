@@ -21,18 +21,21 @@ public sealed class StatusIndicatorTests
     {
         using EngineHarness app = new();
         app.Vision.GetHands = _ => [HandPoses.Create(HandPose.Pointing)];
+
+        // The keys are read more often than frames arrive, so each command is only chosen once
+        int chosen = 0;
         app.Keyboard.GetKey = () =>
         {
             switch (app.Vision.ProcessedFrames)
             {
-                case 10 when app.Indicator.Shown.Count == 1:
+                case >= 10 when chosen == 0:
+                case >= 60 when chosen == 1:
                     app.Indicator.Choose(StatusCommand.ToggleStop);
+                    chosen++;
                     break;
-                case 60 when app.Indicator.Shown.Count == 2:
-                    app.Indicator.Choose(StatusCommand.ToggleStop);
-                    break;
-                case 70:
+                case >= 70 when chosen == 2:
                     app.Indicator.Choose(StatusCommand.Exit);
+                    chosen++;
                     break;
             }
 

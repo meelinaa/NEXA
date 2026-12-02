@@ -39,6 +39,8 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
         services.AddSingleton<IBrightnessSink>(new FakeBrightnessSink());
         services.AddSingleton<ICalibrationStore>(new FakeCalibrationStore());
         services.AddSingleton<IPracticeStore>(new FakePracticeStore());
+        services.AddSingleton<ICustomGestureStore>(new FakeCustomGestureStore());
+        services.AddSingleton<IProgramLauncher>(new FakeProgramLauncher());
 
         _services = services.BuildServiceProvider();
         _handler = _services.GetRequiredService<KeyboardCommandHandler>();
@@ -80,6 +82,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     [InlineData('2', "Calibration")]
     [InlineData('3', "Head")]
     [InlineData('4', "Practice")]
+    [InlineData('5', "Custom")]
     public void Key_SwitchesOnlyItsFunction(char key, string function)
     {
         Dictionary<string, bool> expected = GetStates();
@@ -99,7 +102,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     {
         // The test object cannot be switched off with a key
         IGestureController[] gestures = _controllers.Gestures.Where(gesture => gesture != _controllers.VirtualObject).ToArray();
-        Assert.Equal(19, gestures.Length);
+        Assert.Equal(20, gestures.Length);
 
         foreach (IGestureController gesture in gestures)
         {

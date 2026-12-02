@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
 using NEXA.Application.Abstractions;
 using NEXA.Application.Gestures;
+using NEXA.Presentation.Gestures.Custom;
 using NEXA.Presentation.Overlays;
 
 namespace NEXA.Engine;
@@ -40,6 +42,7 @@ public class KeyboardCommandHandler(
         output.WriteLine("  [K]         : Toggle Pinch Clicks (Click, Double Click, Drag, Right Click)");
         output.WriteLine("  [O]         : Show or hide the feedback directly on the desktop");
         output.WriteLine("  [4]         : Start or end the practice with hints for each gesture");
+        output.WriteLine("  [6]         : Record a new own gesture (hold the shape still)");
         output.WriteLine("  [W]         : Toggle Swipe Scrolling");
         output.WriteLine("  [G]         : Toggle Real Window Grabbing & Pinch-Resizing");
         output.WriteLine("  [T]         : Toggle 2-Hand Gestures (Maximize/Minimize/Screenshot/PlayPause)");
@@ -163,6 +166,10 @@ public class KeyboardCommandHandler(
         else if (key == '4' && practice != null)
         {
             practice.Toggle();
+        }
+        else if (key == '6' && controllers.ExtraGestures.OfType<CustomGestureController>().FirstOrDefault() is { } custom)
+        {
+            custom.StartRecording();
         }
         else
         {
