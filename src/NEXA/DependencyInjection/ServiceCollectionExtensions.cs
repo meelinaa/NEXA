@@ -14,6 +14,7 @@ using NEXA.Domain.Gestures.Brightness;
 using NEXA.Domain.Gestures.CircleUndo;
 using NEXA.Domain.Gestures.Desktop;
 using NEXA.Domain.Gestures.Drawing;
+using NEXA.Domain.Gestures.Head;
 using NEXA.Domain.Gestures.HearNoEvil;
 using NEXA.Domain.Gestures.Lock;
 using NEXA.Domain.Gestures.Media;
@@ -47,6 +48,7 @@ using NEXA.Presentation.Gestures.Calibration;
 using NEXA.Presentation.Gestures.CircleUndo;
 using NEXA.Presentation.Gestures.Desktop;
 using NEXA.Presentation.Gestures.Drawing;
+using NEXA.Presentation.Gestures.Head;
 using NEXA.Presentation.Gestures.HearNoEvil;
 using NEXA.Presentation.Gestures.Lock;
 using NEXA.Presentation.Gestures.Media;
@@ -206,6 +208,10 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IInputSink>(), new TrackSkipDetector(sp.GetRequiredService<TimeProvider>())));
         services.AddSingleton<ISwitchableGesture>(sp => new PinchZoomController(
             sp.GetRequiredService<IInputSink>(), new PinchZoomDetector(sp.GetRequiredService<TimeProvider>())));
+        services.AddSingleton<ISwitchableGesture>(sp => new HeadController(
+            sp.GetRequiredService<IInputSink>(),
+            new HeadPointer(sp.GetRequiredService<TimeProvider>()),
+            new BlinkClickDetector(sp.GetRequiredService<TimeProvider>())));
         services.AddSingleton<ISwitchableGesture>(sp => new CalibrationController(
             new CalibrationSession(sp.GetRequiredService<TimeProvider>()),
             sp.GetRequiredService<ICalibrationStore>(),

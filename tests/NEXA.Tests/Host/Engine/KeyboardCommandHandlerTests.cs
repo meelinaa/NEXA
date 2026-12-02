@@ -77,6 +77,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     [InlineData('y', "Drawing")]
     [InlineData('1', "Brightness")]
     [InlineData('2', "Calibration")]
+    [InlineData('3', "Head")]
     public void Key_SwitchesOnlyItsFunction(char key, string function)
     {
         Dictionary<string, bool> expected = GetStates();
@@ -96,7 +97,7 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     {
         // The test object cannot be switched off with a key
         IGestureController[] gestures = _controllers.Gestures.Where(gesture => gesture != _controllers.VirtualObject).ToArray();
-        Assert.Equal(18, gestures.Length);
+        Assert.Equal(19, gestures.Length);
 
         foreach (IGestureController gesture in gestures)
         {

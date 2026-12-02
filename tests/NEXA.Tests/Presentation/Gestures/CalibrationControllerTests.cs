@@ -39,6 +39,8 @@ public sealed class CalibrationControllerTests : IDisposable
     [Fact]
     public void TheCalibration_SavesItsResult_AndTheClickValuesApplyAtOnce()
     {
+        _simulator.Controllers.Mouse.DwellState.DwellRadiusPx = 50;
+        _simulator.Controllers.Mouse.DwellState.RequiredDwellSeconds = 2.0;
         _controller.Enabled = true;
 
         foreach (Vector2 corner in Corners)
@@ -134,10 +136,15 @@ public sealed class CalibrationControllerTests : IDisposable
 
         Assert.True(ConfigurationLoader.ApplyCalibration(configuration, store));
 
-        Assert.Equal(CalibrationResult.MaxMargin, configuration.Gestures.ScreenComfortMarginPercent);
-        Assert.Equal(CalibrationResult.MaxRadius, configuration.Gestures.DwellRadiusPixels);
-        Assert.Equal(CalibrationResult.MinDwell, configuration.Gestures.DwellClickMilliseconds);
-        Assert.Equal(CalibrationResult.MaxCutoff, configuration.Filtering.MinCutoffFrequency);
+        Assert.Equal(0.30f, configuration.Gestures.ScreenComfortMarginPercent);
+        Assert.Equal(80f, configuration.Gestures.DwellRadiusPixels);
+        Assert.Equal(850, configuration.Gestures.DwellClickMilliseconds);
+        Assert.Equal(1.2, configuration.Filtering.MinCutoffFrequency);
+
+        store.Stored = new CalibrationResult(0.1f, 40f, 1200, 0.6, 0.02);
+        ConfigurationLoader.ApplyCalibration(configuration, store);
+        Assert.Equal((0.1f, 40f, 1200, 0.6), (configuration.Gestures.ScreenComfortMarginPercent, configuration.Gestures.DwellRadiusPixels,
+            configuration.Gestures.DwellClickMilliseconds, configuration.Filtering.MinCutoffFrequency));
     }
 
     [Fact]

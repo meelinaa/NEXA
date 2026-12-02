@@ -38,10 +38,35 @@ public class CalibrationSessionTests
         CalibrationResult result = Calibrate(tremor, seed: 7);
 
         Assert.InRange(result.Tremor, tremor * 0.75, tremor * 1.25);
-        double extra = Math.Max(0, result.Tremor - CalibrationResult.SteadyTremor);
+        double extra = Math.Max(0, result.Tremor - 0.01);
         Assert.Equal(Math.Clamp(28 + extra * 1500, 28, 80), result.DwellRadiusPixels, 0.01);
         Assert.Equal((int)Math.Clamp(850 + extra * 10_000, 850, 2000), result.DwellClickMilliseconds);
         Assert.Equal(Math.Clamp(1.2 - extra * 30, 0.3, 1.2), result.MinCutoffFrequency, 6);
+    }
+
+    // A steady hand keeps the normal settings
+    [Fact]
+    public void ASteadyHand_KeepsTheNormalSettings()
+    {
+        CalibrationResult result = Calibrate(0.007, seed: 2);
+
+        Assert.Equal((28f, 850, 1.2), (result.DwellRadiusPixels, result.DwellClickMilliseconds, result.MinCutoffFrequency));
+    }
+
+    // Each corner needs 1.5 seconds of rest
+    [Theory]
+    [InlineData(1.2, false)]
+    [InlineData(1.6, true)]
+    public void EachCorner_NeedsOneAndAHalfSeconds(double seconds, bool counts)
+    {
+        _session.Start();
+
+        for (double elapsed = 0; elapsed < seconds; elapsed += FrameTime.TotalSeconds)
+        {
+            Show(HandPoses.CreateAtFingertip(HandPose.Pointing, 200, 150));
+        }
+
+        Assert.Equal(counts ? CalibrationCorner.TopRight : CalibrationCorner.TopLeft, _session.CurrentCorner);
     }
 
     // A stronger trembling never leads to a smaller click radius or a weaker filter

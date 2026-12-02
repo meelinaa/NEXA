@@ -58,7 +58,7 @@ public class MotionPredictorTests
             predicted = Predict(predictor, position);
         }
 
-        Assert.Equal(MotionPredictor.MaxLead, Vector2.Distance(position, predicted), 0.01f);
+        Assert.Equal(25f, Vector2.Distance(position, predicted), 0.01f);
         Assert.True(predicted.X > position.X && predicted.Y > position.Y);
     }
 

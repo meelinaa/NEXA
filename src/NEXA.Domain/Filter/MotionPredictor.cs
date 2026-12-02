@@ -42,7 +42,7 @@ public sealed class MotionPredictor(TimeProvider time, TimeSpan lead)
     public Vector2 Predict(Vector2 position)
     {
         long now = time.GetTimestamp();
-        if (_lastTime is not { } lastTime || Lead <= TimeSpan.Zero)
+        if (_lastTime is not { } lastTime)
         {
             Remember(position, now, Vector2.Zero);
             return position;
