@@ -60,6 +60,7 @@ public sealed class ConfigurationLoaderTests : IDisposable
     [InlineData("""{ "Nexa": { "Gestures": { "AwaySeconds": 9 } } }""", "AwaySeconds")]
     [InlineData("""{ "Nexa": { "Gestures": { "LockCountdownSeconds": 2 } } }""", "LockCountdownSeconds")]
     [InlineData("""{ "Nexa": { "Filtering": { "MinCutoffFrequency": 0 } } }""", "MinCutoffFrequency")]
+    [InlineData("""{ "Nexa": { "Filtering": { "PredictionMilliseconds": 101 } } }""", "PredictionMilliseconds")]
     public void Load_WithInvalidValue_NamesTheSetting(string json, string setting)
     {
         WriteFile(json);

@@ -935,6 +935,7 @@ public sealed class GestureChainTests : IDisposable
         float volume = _simulator.Audio.GetMasterVolume();
         TurnL(isLeft: true);
 
+        Assert.Equal("Brightness", _simulator.ActiveGesture); // No other gesture interrupts the turning
         Assert.NotEmpty(_simulator.Brightness.Values);
         Assert.True(_simulator.Brightness.Brightness > 50);
         Assert.Equal(volume, _simulator.Audio.GetMasterVolume());

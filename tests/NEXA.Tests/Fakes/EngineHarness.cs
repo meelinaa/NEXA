@@ -50,6 +50,7 @@ public sealed class EngineHarness : IDisposable
         services.AddSingleton<IDesktopOverlay>(Overlay);
         services.AddSingleton<IForegroundApp>(new FakeForegroundApp());
         services.AddSingleton<IBrightnessSink>(new FakeBrightnessSink());
+        services.AddSingleton<ICalibrationStore>(new FakeCalibrationStore());
         services.AddSingleton<IInputSink>(Input);
         services.AddSingleton<IAudioSink, FakeAudioSink>();
         services.AddSingleton<IScreenshotSink, FakeScreenshotSink>();

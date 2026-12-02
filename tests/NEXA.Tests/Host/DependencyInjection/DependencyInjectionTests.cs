@@ -195,6 +195,38 @@ public class DependencyInjectionTests
         Assert.IsType<Win32ForegroundApp>(provider.GetRequiredService<IForegroundApp>());
     }
 
+    // The prediction is only used if it is switched on. Then the pointer is ahead of a moving hand.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(40, true)]
+    public void ThePrediction_ComesFromTheSettings(int milliseconds, bool predicts)
+    {
+        NexaConfiguration configuration = new();
+        configuration.Filtering.PredictionMilliseconds = milliseconds;
+
+        Assert.Equal(predicts, MovePointer(configuration) > MovePointer(new NexaConfiguration()));
+    }
+
+    private static int MovePointer(NexaConfiguration configuration)
+    {
+        Microsoft.Extensions.Time.Testing.FakeTimeProvider time = new();
+        FakeInputSink input = new();
+        ServiceCollection services = new();
+        services.AddNexaServices(configuration);
+        services.AddSingleton<TimeProvider>(time);
+        services.AddSingleton<IInputSink>(input);
+        using ServiceProvider provider = services.BuildServiceProvider();
+        NEXA.Presentation.Gestures.Mouse.MouseController mouse = provider.GetRequiredService<NexaControllerBundle>().Mouse;
+
+        for (int i = 0; i < 10; i++)
+        {
+            time.Advance(TimeSpan.FromMilliseconds(33));
+            mouse.Update(HandPoses.Create(HandPose.Pointing, 400 + 30 * i), 1280, 720);
+        }
+
+        return input.CursorX;
+    }
+
     [Fact]
     public void TheProfiles_ComeFromTheSettings()
     {

@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using Microsoft.Extensions.Configuration;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
+using Serilog;
 
 namespace NEXA.Startup;
 
@@ -33,6 +35,26 @@ public static class ConfigurationLoader
 
         Validate(configuration);
         return configuration;
+    }
+
+    /// <summary>
+    /// Takes over the values of a saved calibration, if there is one.
+    /// </summary>
+    /// <param name="configuration">The settings from <c>appsettings.json</c>.</param>
+    /// <param name="store">Where the calibration is saved.</param>
+    /// <returns><c>true</c> if a calibration was applied.</returns>
+    public static bool ApplyCalibration(NexaConfiguration configuration, ICalibrationStore store)
+    {
+        if (store.Load() is not { } calibration)
+        {
+            return false;
+        }
+
+        CalibrationSettings.Apply(configuration, calibration);
+        Log.ForContext(typeof(ConfigurationLoader)).Information(
+            "The calibration is used: click radius {Radius:0} px, rest {Dwell} ms, margin {Margin:P0}",
+            calibration.DwellRadiusPixels, calibration.DwellClickMilliseconds, calibration.MarginPercent);
+        return true;
     }
 
     private static void Validate(NexaConfiguration configuration)

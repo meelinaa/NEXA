@@ -4,6 +4,7 @@ using System.IO;
 using global::NEXA.Application.Configuration;
 using global::NEXA.DependencyInjection;
 using global::NEXA.Engine;
+using global::NEXA.Infrastructure.Calibration;
 using global::NEXA.Startup;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
@@ -45,6 +46,7 @@ try
 
         // 1. Read the settings and the start options
         NexaConfiguration configuration = ConfigurationLoader.Load(AppContext.BaseDirectory);
+        ConfigurationLoader.ApplyCalibration(configuration, new JsonCalibrationStore());
         CommandLineOptions commandLine = CommandLineOptions.Parse(args);
 
         // 2. Build the container. The validation reports services that cannot be created right away.

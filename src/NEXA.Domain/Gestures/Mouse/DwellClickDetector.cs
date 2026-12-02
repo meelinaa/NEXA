@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using NEXA.Domain.Filter;
 using NEXA.Domain.Tracking.Hand;
 
 namespace NEXA.Domain.Gestures.Mouse;
@@ -29,7 +30,8 @@ namespace NEXA.Domain.Gestures.Mouse;
 /// </remarks>
 /// <param name="mapper">Converts camera positions to screen positions.</param>
 /// <param name="time">Optional source of the time. The system time is used by default.</param>
-public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? time = null)
+/// <param name="predictor">Optional prediction of the movement. Without it, the pointer follows the measured finger.</param>
+public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? time = null, MotionPredictor? predictor = null)
 {
     private readonly PointerActivation _activation = new(time ?? TimeProvider.System);
 
@@ -101,7 +103,8 @@ public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? tim
             return (null, null, false);
         }
 
-        Vector2 indexTip = hand.SmoothedLandmarks2D[8]; // Landmark 8 = Index fingertip
+        // Landmark 8 = Index fingertip. The optional prediction makes up for part of the delay of camera and models.
+        Vector2 indexTip = predictor?.Predict(hand.SmoothedLandmarks2D[8]) ?? hand.SmoothedLandmarks2D[8];
         (double targetX, double targetY) = MapToScreen(indexTip.X, indexTip.Y, frameWidth, frameHeight);
 
         // 1. Dynamic smoothing with stillness deadzone to eliminate webcam tremor
@@ -219,6 +222,7 @@ public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? tim
 
     private void ResetPosition()
     {
+        predictor?.Reset();
         _hasInitializedPos = false;
         DwellState.Reset();
     }

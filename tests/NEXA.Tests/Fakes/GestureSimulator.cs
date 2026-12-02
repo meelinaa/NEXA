@@ -56,6 +56,7 @@ public sealed class GestureSimulator : IDisposable
         services.AddSingleton<IScreenshotSink>(Screenshots);
         services.AddSingleton<IForegroundApp>(Foreground);
         services.AddSingleton<IBrightnessSink>(Brightness);
+        services.AddSingleton<ICalibrationStore>(Calibration);
         _services = services.BuildServiceProvider();
 
         Controllers = _services.GetRequiredService<NexaControllerBundle>();
@@ -80,6 +81,9 @@ public sealed class GestureSimulator : IDisposable
 
     /// <summary>Gets the fake for the brightness of the screens. The tests never change the real brightness.</summary>
     public FakeBrightnessSink Brightness { get; } = new();
+
+    /// <summary>Gets the fake for the saved calibration. The tests never write into the folders of the user.</summary>
+    public FakeCalibrationStore Calibration { get; } = new();
 
     /// <summary>Gets the fake for screenshots.</summary>
     public FakeScreenshotSink Screenshots { get; } = new();

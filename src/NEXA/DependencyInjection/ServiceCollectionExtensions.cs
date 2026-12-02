@@ -5,6 +5,8 @@ using NEXA.Application.Configuration;
 using NEXA.Application.Gestures;
 using NEXA.Application.Profiles;
 using NEXA.Domain.Abstractions;
+using NEXA.Domain.Calibration;
+using NEXA.Domain.Filter;
 using NEXA.Domain.Gestures;
 using NEXA.Domain.Gestures.Arbitration;
 using NEXA.Domain.Gestures.AwayLock;
@@ -34,12 +36,14 @@ using NEXA.Infrastructure.Adapters.Display;
 using NEXA.Infrastructure.Adapters.Input;
 using NEXA.Infrastructure.Adapters.Output;
 using NEXA.Infrastructure.Adapters.Output.Brightness;
+using NEXA.Infrastructure.Calibration;
 using NEXA.Infrastructure.Recording;
 using NEXA.Infrastructure.Vision;
 using NEXA.Infrastructure.Vision.Face;
 using NEXA.Infrastructure.Vision.Hand;
 using NEXA.Presentation.Gestures.AwayLock;
 using NEXA.Presentation.Gestures.Brightness;
+using NEXA.Presentation.Gestures.Calibration;
 using NEXA.Presentation.Gestures.CircleUndo;
 using NEXA.Presentation.Gestures.Desktop;
 using NEXA.Presentation.Gestures.Drawing;
@@ -98,6 +102,7 @@ public static class ServiceCollectionExtensions
             : new ProfileInputSink(sp.GetRequiredService<Win32InputSink>(), sp.GetRequiredService<ProfileSelector>()));
         services.AddSingleton<IUserActivity, Win32UserActivity>();
         services.AddSingleton<IBrightnessSink>(_ => new BrightnessWorker(new WindowsBrightnessBackend()));
+        services.AddSingleton<ICalibrationStore>(_ => new JsonCalibrationStore());
         services.AddSingleton<IAudioSink, Win32AudioSink>();
         services.AddSingleton<IScreenshotSink, Win32ScreenshotSink>();
         services.AddSingleton(sp => CreateFrameSource(sp, startOptions.Source, configuration.Camera));
@@ -127,7 +132,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(sp =>
         {
             ScreenCoordinateMapper mapper = sp.GetRequiredService<ScreenCoordinateMapper>();
-            DwellClickDetector detector = new(mapper, sp.GetRequiredService<TimeProvider>());
+            TimeProvider time = sp.GetRequiredService<TimeProvider>();
+            MotionPredictor? predictor = configuration.Filtering.PredictionMilliseconds > 0
+                ? new MotionPredictor(time, TimeSpan.FromMilliseconds(configuration.Filtering.PredictionMilliseconds))
+                : null;
+            DwellClickDetector detector = new(mapper, time, predictor);
             detector.DwellState.RequiredDwellSeconds = gestures.DwellClickMilliseconds / 1000.0;
             detector.DwellState.DwellRadiusPx = gestures.DwellRadiusPixels;
             return detector;
@@ -197,6 +206,10 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IInputSink>(), new TrackSkipDetector(sp.GetRequiredService<TimeProvider>())));
         services.AddSingleton<ISwitchableGesture>(sp => new PinchZoomController(
             sp.GetRequiredService<IInputSink>(), new PinchZoomDetector(sp.GetRequiredService<TimeProvider>())));
+        services.AddSingleton<ISwitchableGesture>(sp => new CalibrationController(
+            new CalibrationSession(sp.GetRequiredService<TimeProvider>()),
+            sp.GetRequiredService<ICalibrationStore>(),
+            sp.GetRequiredService<DwellClickDetector>()));
         services.AddSingleton<ISwitchableGesture>(sp => new BrightnessController(
             sp.GetRequiredService<IBrightnessSink>(),
             new BrightnessDetector(sp.GetRequiredService<TimeProvider>()),

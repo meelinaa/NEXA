@@ -58,6 +58,10 @@ public sealed class BrightnessWorkerTests : IDisposable
         Thread.Sleep(100);
 
         Assert.Equal([10, 60], _backend.Written);
+
+        // Reading the brightness later does not send the last value again
+        _ = _worker.Brightness;
+        Thread.Sleep(200);
         Assert.Equal(2, _worker.SentCount);
     }
 
@@ -83,6 +87,12 @@ public sealed class BrightnessWorkerTests : IDisposable
 
         Assert.Null(_worker.Brightness);
         Assert.True(SpinWait.SpinUntil(() => _worker.Brightness == 70, TimeSpan.FromSeconds(5)));
+
+        // The screens are read only once
+        _worker.SetBrightness(20);
+        _worker.SetBrightness(30);
+        Assert.True(SpinWait.SpinUntil(() => _worker.SentCount >= 1, TimeSpan.FromSeconds(5)));
+        Thread.Sleep(100);
         Assert.Equal(1, _backend.ReadCount);
     }
 
@@ -155,17 +165,25 @@ public sealed class BrightnessWorkerTests : IDisposable
             return Current;
         }
 
+        // An attempt only counts when it is over, so that a test can change Fail afterwards without a race
         public void Write(int percent)
         {
-            Interlocked.Increment(ref _attempts);
+            bool fail = Fail;
             Started.Set();
             Release.Wait(TimeSpan.FromSeconds(10));
-            if (Fail)
+            try
             {
-                throw new InvalidOperationException("The monitor does not answer");
-            }
+                if (fail)
+                {
+                    throw new InvalidOperationException("The monitor does not answer");
+                }
 
-            Written.Enqueue(percent);
+                Written.Enqueue(percent);
+            }
+            finally
+            {
+                Interlocked.Increment(ref _attempts);
+            }
         }
     }
 }
