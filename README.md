@@ -8,7 +8,7 @@
 <p align="center">
   <img src="assets/readme/hero.webp" width="640" alt="Animation: a fist grabs a window and moves it, a pinch drags a file into a folder, three fingers switch the virtual desktop, and a turned L changes the volume.">
 </p>
-<p align="center"><sub>All animations in this README are drawn illustrations, not screen recordings. The left side shows what the camera sees, the right side what happens on the screen.</sub></p>
+<p align="center"><sub>All animations in this README are drawn illustrations, not screen recordings. The left side shows what the camera sees, the right side what happens on the screen. <a href="tools/readme-animations/README.md">How they are drawn</a></sub></p>
 
 ```
                                  +------------------------+
@@ -250,6 +250,7 @@ NEXA/
 │   └── NEXA.Plugins.Sample/     # Example plugin: a waving hand shows a greeting
 ├── benchmarks/
 │   └── NEXA.Benchmarks/         # BenchmarkDotNet suite
+├── tools/readme-animations/     # Draws the animations of this README
 └── assets/readme/               # The animations of this README
 ```
 
