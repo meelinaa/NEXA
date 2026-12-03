@@ -36,12 +36,17 @@ public sealed class SmartHomeControllerTests : IDisposable
     }
 
     [Fact]
-    public void TheMode_IsOffByDefault()
+    public void TheMode_IsOffByDefault_AndNeedsASetup()
     {
         SmartHomeController controller = _simulator.Controllers.ExtraGestures.OfType<SmartHomeController>().Single();
 
         Assert.False(controller.Enabled);
-        Assert.Equal("Smart home (7): OFF (press 7)", controller.GetStatusText());
+        Assert.False(controller.IsAvailable);
+        Assert.Equal("Smart home (7): not set up (see the README)", controller.GetStatusText());
+
+        _controller.Enabled = false;
+        Assert.True(_controller.IsAvailable);
+        Assert.Equal("Smart home (7): OFF (press 7)", _controller.GetStatusText());
     }
 
     [Fact]

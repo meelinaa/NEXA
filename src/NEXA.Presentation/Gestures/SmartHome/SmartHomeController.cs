@@ -108,9 +108,13 @@ public sealed class SmartHomeController(ISmartHomeSink sink, LightGestureDetecto
     }
 
     /// <inheritdoc />
+    public bool IsAvailable => sink.IsSetUp;
+
+    /// <inheritdoc />
     public string GetStatusText()
     {
-        string status = !Enabled ? "OFF (press 7)"
+        string status = !IsAvailable ? "not set up (see the README)"
+            : !Enabled ? "OFF (press 7)"
             : !sink.IsConnected ? "On, not connected yet"
             : "On (open hand, fist, turned L)";
         return $"Smart home (7): {status}";

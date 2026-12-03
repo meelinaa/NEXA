@@ -22,6 +22,8 @@ There are no releases yet. The list starts after the first prototype (28 August 
 - **Record and replay:** `--record` saves the recognized movements, and `--replay` plays them back instead of the camera.
 - **Pointer prediction:** `Filtering:PredictionMilliseconds` moves the pointer ahead of fast hands. It is off by default.
 - **README:** Animations of all gestures and functions.
+- **Overview of all gestures:** The key `0` shows every function with its key, its gesture and whether it is on.
+- **Basic functions first:** At the first start, only the pointer with its clicks, scrolling, windows and the volume are on, plus own gestures and plugins. NEXA remembers every switch in `%LOCALAPPDATA%\NEXA\functions.json`.
 
 ### Changed
 - **.NET 11:** NEXA now uses .NET 11 and C# 15. It needs the .NET 11 SDK and an x64 processor with SSE4.2 and POPCNT. With .NET 10 and .NET 11, all models return exactly the same values. The tests now use xUnit v3.
@@ -37,6 +39,9 @@ There are no releases yet. The list starts after the first prototype (28 August 
 - **Programs that hang:** They no longer block NEXA.
 - **Closing NEXA:** Closing its window or the console now ends NEXA cleanly.
 - **Own gestures:** Switching them on with `5` reads `gestures.json` again, so a changed action works without a restart.
+- **HUD:** It only lists the functions that are on, and its last line points to the overview.
+- **Practice:** Each exercise switches its gesture on while it runs, so it also works for a gesture that is off.
+- **Lamp and OBS:** Their modes can only be switched on once they are set up. Before, they blocked the other gestures without doing anything.
 
 ### Removed
 - **Phone camera:** `--phone` and the website for the phone are removed. In the prototype, any website that was open in a browser could send images to NEXA and so control the mouse. NEXA no longer needs ASP.NET Core.

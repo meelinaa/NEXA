@@ -11,6 +11,9 @@ public sealed class NoSmartHome : ISmartHomeSink
     public bool IsConnected => false;
 
     /// <inheritdoc />
+    public bool IsSetUp => false;
+
+    /// <inheritdoc />
     public void SetLight(bool switchOn)
     {
     }

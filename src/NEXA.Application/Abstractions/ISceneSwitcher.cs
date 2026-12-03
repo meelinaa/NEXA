@@ -12,6 +12,11 @@ public interface ISceneSwitcher
     bool IsConnected { get; }
 
     /// <summary>
+    /// Gets a value indicating whether a server is set up. Without one, the OBS mode cannot be switched on.
+    /// </summary>
+    bool IsSetUp => true;
+
+    /// <summary>
     /// Shows a scene. It returns at once. Without a connection, the command is dropped.
     /// </summary>
     /// <param name="sceneName">The name of the scene.</param>

@@ -39,13 +39,15 @@ public class HudRenderer
     /// <param name="smoothed">Whether OneEuroFilter smoothing is active.</param>
     /// <param name="statusProviders">Collection of status line providers decoupled via <see cref="IHudStatusProvider"/>.</param>
     /// <param name="profile">Optional name of the program whose profile applies now.</param>
+    /// <param name="hint">Optional last line, for example how to show all gestures.</param>
     public void Render(
         Mat frame,
         double fps,
         int handsCount,
         bool smoothed,
         IEnumerable<IHudStatusProvider> statusProviders,
-        string? profile = null)
+        string? profile = null,
+        string? hint = null)
     {
         if (!IsVisible)
         {
@@ -53,7 +55,7 @@ public class HudRenderer
         }
 
         List<IHudStatusProvider> providers = [.. statusProviders];
-        Rect area = GetArea(providers.Count);
+        Rect area = GetArea(providers.Count + (hint == null ? 0 : 1));
         TranslucentBox.Fill(frame, area, new Scalar(10, 10, 15), 0.7);
         Cv2.Rectangle(frame, area, new Scalar(0, 220, 255), 1);
 
@@ -75,6 +77,11 @@ public class HudRenderer
                 StatusFontScale, provider.GetStatusColor());
 
             y += LineHeight;
+        }
+
+        if (hint != null)
+        {
+            OverlayText.Draw(frame, Shorten(hint), new Point(TextX, y), StatusFontScale, new Scalar(0, 220, 255));
         }
     }
 

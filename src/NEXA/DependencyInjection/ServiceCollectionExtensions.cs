@@ -291,6 +291,12 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IInputSink>(),
             sp.GetRequiredService<IPracticeStore>(),
             sp.GetRequiredService<TimeProvider>()));
+        // Only the app itself replaces this store with the file, so that tests never write into the profile of the user
+        services.AddSingleton<IFunctionSwitchStore, MemoryFunctionSwitchStore>();
+        services.AddSingleton(sp => new FunctionSwitches(
+            sp.GetRequiredService<NexaControllerBundle>(),
+            sp.GetRequiredService<IFunctionSwitchStore>(),
+            sp.GetRequiredService<DesktopFeedback>()));
         services.AddSingleton(sp => new LiveSettings(
             AppContext.BaseDirectory,
             sp.GetRequiredService<ICalibrationStore>(),
@@ -298,7 +304,9 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<DwellClickDetector>(),
             sp.GetRequiredService<ScreenCoordinateMapper>(),
             sp.GetRequiredService<NexaControllerBundle>(),
-            sp.GetRequiredService<DesktopFeedback>()));
+            sp.GetRequiredService<DesktopFeedback>(),
+            sp.GetRequiredService<FunctionSwitches>(),
+            gestures));
         services.AddSingleton<OverlayRenderer>();
         services.AddSingleton<NexaEngine>();
 

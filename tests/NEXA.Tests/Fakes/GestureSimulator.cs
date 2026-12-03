@@ -61,6 +61,7 @@ public sealed class GestureSimulator : IDisposable
         services.AddSingleton<IPracticeStore>(PracticeStore);
         services.AddSingleton<ICustomGestureStore>(CustomGestures);
         services.AddSingleton<IProgramLauncher>(Launcher);
+        services.AddSingleton<IDesktopOverlay>(new FakeDesktopOverlay());
         _services = services.BuildServiceProvider();
 
         Controllers = _services.GetRequiredService<NexaControllerBundle>();

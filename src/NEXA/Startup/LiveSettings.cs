@@ -20,6 +20,11 @@ namespace NEXA.Startup;
 /// off a gesture nor triggers one. Values with mistakes are rejected with the same rules as at the start. Some values,
 /// such as the camera or the filter, only change at the next start.
 /// </para>
+/// <para>
+/// <b>Switches:</b> The away lock and the feedback on the desktop can also be switched with a key. A changed file only
+/// switches them if their value in the file has changed, so that saving another value never undoes a key. NEXA
+/// remembers the new state for the next start.
+/// </para>
 /// </summary>
 public sealed class LiveSettings : IDisposable
 {
@@ -32,8 +37,11 @@ public sealed class LiveSettings : IDisposable
     private readonly ScreenCoordinateMapper _mapper;
     private readonly NexaControllerBundle _controllers;
     private readonly DesktopFeedback _desktop;
+    private readonly FunctionSwitches? _switches;
     private readonly FileSystemWatcher? _watcher;
     private volatile bool _hasChanges;
+    private bool _lockWhenAway;
+    private bool _feedbackOnDesktop;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LiveSettings"/> class and starts watching the file.
@@ -45,6 +53,8 @@ public sealed class LiveSettings : IDisposable
     /// <param name="mapper">Converts camera pixels into screen pixels.</param>
     /// <param name="controllers">All gestures.</param>
     /// <param name="desktop">The feedback on the desktop.</param>
+    /// <param name="switches">Optional switches, which remember a changed switch for the next start.</param>
+    /// <param name="initial">The settings at the start. A switch in the file only applies once it differs from them.</param>
     public LiveSettings(
         string directory,
         ICalibrationStore calibration,
@@ -52,7 +62,9 @@ public sealed class LiveSettings : IDisposable
         DwellClickDetector dwell,
         ScreenCoordinateMapper mapper,
         NexaControllerBundle controllers,
-        DesktopFeedback desktop)
+        DesktopFeedback desktop,
+        FunctionSwitches? switches = null,
+        GestureOptions? initial = null)
     {
         _directory = directory;
         _calibration = calibration;
@@ -61,6 +73,10 @@ public sealed class LiveSettings : IDisposable
         _mapper = mapper;
         _controllers = controllers;
         _desktop = desktop;
+        _switches = switches;
+        GestureOptions start = initial ?? new GestureOptions();
+        _lockWhenAway = start.LockWhenAway;
+        _feedbackOnDesktop = start.ShowFeedbackOnDesktop;
 
         if (Directory.Exists(directory))
         {
@@ -124,10 +140,19 @@ public sealed class LiveSettings : IDisposable
         _dwell.DwellState.RequiredDwellSeconds = gestures.DwellClickMilliseconds / 1000.0;
         _dwell.DwellState.DwellRadiusPx = gestures.DwellRadiusPixels;
         _mapper.Margin = gestures.ScreenComfortMarginPercent;
-        _desktop.Enabled = gestures.ShowFeedbackOnDesktop;
-        if (_controllers.ExtraGestures.OfType<AwayLockController>().FirstOrDefault() is { } awayLock)
+
+        if (gestures.ShowFeedbackOnDesktop != _feedbackOnDesktop)
         {
-            awayLock.Enabled = gestures.LockWhenAway;
+            _feedbackOnDesktop = gestures.ShowFeedbackOnDesktop;
+            _desktop.Enabled = _feedbackOnDesktop;
+            _switches?.Remember("DesktopFeedback", _feedbackOnDesktop);
+        }
+
+        if (gestures.LockWhenAway != _lockWhenAway && _controllers.ExtraGestures.OfType<AwayLockController>().FirstOrDefault() is { } awayLock)
+        {
+            _lockWhenAway = gestures.LockWhenAway;
+            awayLock.Enabled = _lockWhenAway;
+            _switches?.Remember(awayLock.Name, _lockWhenAway);
         }
     }
 

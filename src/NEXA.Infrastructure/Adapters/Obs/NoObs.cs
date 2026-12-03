@@ -11,6 +11,9 @@ public sealed class NoObs : ISceneSwitcher
     public bool IsConnected => false;
 
     /// <inheritdoc />
+    public bool IsSetUp => false;
+
+    /// <inheritdoc />
     public void ShowScene(string sceneName)
     {
     }

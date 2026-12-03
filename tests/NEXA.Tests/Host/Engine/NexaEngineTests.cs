@@ -331,6 +331,20 @@ public sealed class NexaEngineTests : IDisposable
         Assert.Equal(1, _app.Display.ShownImages);
     }
 
+    // The key 0 shows the overview of all gestures on top of the camera image
+    [Fact]
+    public void TheKey0_ShowsTheOverviewOnTopOfTheCameraImage()
+    {
+        int polls = 0;
+        _app.Keyboard.GetKey = () => ++polls == 1 ? '0' : _app.Vision.ProcessedFrames >= 3 ? 'q' : -1;
+
+        _app.Run();
+
+        // The gray test image (40) is darkened by the panel of the overview
+        using Mat center = new(_app.Display.LastImage!, new Rect(400, 250, 480, 220));
+        Assert.InRange(center.Mean().Val0, 1, 32);
+    }
+
     // An earlier version mirrored this screen together with the camera image, so nobody could read it.
     [Fact]
     public void Run_WhileWaiting_ShowsTheWaitingScreenUnmirrored()

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using NEXA.Application.Abstractions;
 using NEXA.Application.Configuration;
 using NEXA.Domain.Abstractions;
 using NEXA.Domain.Calibration;
@@ -23,10 +24,12 @@ public sealed class LiveSettingsTests : IDisposable
     private readonly GestureSimulator _simulator = new();
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("nexa-live-");
     private readonly FakeCalibrationStore _calibration = new();
+    private readonly DesktopFeedback _desktop;
     private readonly LiveSettings _live;
 
     public LiveSettingsTests()
     {
+        _desktop = new DesktopFeedback(new FakeDesktopOverlay(), _simulator.Controllers, _simulator.EmergencyStop, _simulator.Input);
         _live = new LiveSettings(
             _folder.FullName,
             _calibration,
@@ -34,7 +37,7 @@ public sealed class LiveSettingsTests : IDisposable
             _simulator.Get<DwellClickDetector>(),
             _simulator.Get<ScreenCoordinateMapper>(),
             _simulator.Controllers,
-            new DesktopFeedback(new FakeDesktopOverlay(), _simulator.Controllers, _simulator.EmergencyStop, _simulator.Input));
+            _desktop);
     }
 
     public void Dispose()
@@ -133,6 +136,43 @@ public sealed class LiveSettingsTests : IDisposable
         {
             folder.Delete(recursive: true);
         }
+    }
+
+    // A changed switch in the file is remembered for the next start, like a key
+    [Fact]
+    public void AChangedSwitchInTheFile_IsRemembered()
+    {
+        MemoryFunctionSwitchStore store = new();
+        using LiveSettings live = new(
+            _folder.FullName,
+            _calibration,
+            _simulator.Get<IGestureArbitrator>(),
+            _simulator.Get<DwellClickDetector>(),
+            _simulator.Get<ScreenCoordinateMapper>(),
+            _simulator.Controllers,
+            _desktop,
+            new FunctionSwitches(_simulator.Controllers, store, _desktop));
+        File.WriteAllText(Path.Combine(_folder.FullName, "appsettings.json"), """{ "Nexa": { "Gestures": { "ShowFeedbackOnDesktop": true } } }""");
+        live.NotifyChanged();
+
+        Assert.True(live.Update());
+
+        Assert.True(_desktop.Enabled);
+        Assert.True(store.Load()["DesktopFeedback"]);
+    }
+
+    // Saving another value in the settings window must not undo a switch that was made with a key
+    [Fact]
+    public void AnotherChangeOfTheFile_DoesNotUndoAKey()
+    {
+        AwayLockController awayLock = _simulator.Controllers.ExtraGestures.OfType<AwayLockController>().Single();
+        awayLock.Enabled = true;
+
+        Write("""{ "Nexa": { "Gestures": { "DwellClickMilliseconds": 1200 } } }""");
+
+        Assert.True(_live.Update());
+        Assert.True(awayLock.Enabled);
+        Assert.Equal(1.2, _simulator.Controllers.Mouse.DwellState.RequiredDwellSeconds);
     }
 
     [Fact]

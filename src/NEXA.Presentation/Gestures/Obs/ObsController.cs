@@ -89,9 +89,13 @@ public sealed class ObsController(ISceneSwitcher switcher, FingerCountDetector d
     }
 
     /// <inheritdoc />
+    public bool IsAvailable => switcher.IsSetUp;
+
+    /// <inheritdoc />
     public string GetStatusText()
     {
-        string status = !Enabled ? "OFF (press 8)"
+        string status = !IsAvailable ? "not set up (see the README)"
+            : !Enabled ? "OFF (press 8)"
             : !switcher.IsConnected ? "On, not connected"
             : $"On (1 to {scenes.Count} fingers)";
         return $"OBS (8): {status}";

@@ -37,7 +37,31 @@ public sealed class PracticeCoachTests : IDisposable
     public void ThePractice_GoesThroughAllExercises_AndKeepsTheResults()
     {
         _coach.Toggle();
+        DoAllExercises();
 
+        Assert.False(_coach.IsActive);
+        Assert.Equal(_coach.Exercises.Order(), _coach.Results.Exercises.Keys.Order());
+        Assert.All(_coach.Results.Exercises.Values, result => Assert.Equal(1, result.Successes));
+    }
+
+    // At the first start, only the basic gestures are on. Each exercise switches its gesture on while it runs.
+    [Fact]
+    public void WithOnlyTheBasics_EveryExerciseWorks_AndItsGestureIsSwitchedOffAgain()
+    {
+        FunctionSwitches switches = _simulator.Get<FunctionSwitches>();
+        switches.ApplySaved();
+        Dictionary<string, bool> before = switches.All.ToDictionary(function => function.Id, function => function.IsOn());
+
+        _coach.Toggle();
+        DoAllExercises();
+
+        Assert.False(before["PinchZoom"]);
+        Assert.All(_coach.Results.Exercises.Values, result => Assert.Equal(1, result.Successes));
+        Assert.Equal(before, switches.All.ToDictionary(function => function.Id, function => function.IsOn()));
+    }
+
+    private void DoAllExercises()
+    {
         Run(1.3, HandPoses.Create(HandPose.Pointing, 600)); // Click by resting
         Finish();
         Run(0.4, HandPoses.Create(HandPose.Pointing, 620));
@@ -58,10 +82,6 @@ public sealed class PracticeCoachTests : IDisposable
         }
 
         Finish();
-
-        Assert.False(_coach.IsActive);
-        Assert.Equal(_coach.Exercises.Order(), _coach.Results.Exercises.Keys.Order());
-        Assert.All(_coach.Results.Exercises.Values, result => Assert.Equal(1, result.Successes));
     }
 
     // The results of earlier practices are kept and counted further

@@ -13,6 +13,7 @@ using NEXA.Domain.Timing;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Presentation.Gestures.Desktop;
 using NEXA.Presentation.Gestures.Media;
+using NEXA.Presentation.Gestures.Mouse;
 using NEXA.Presentation.Gestures.Zoom;
 using NEXA.Presentation.Overlays;
 using OpenCvSharp;
@@ -24,6 +25,10 @@ namespace NEXA.Engine;
 /// <para>
 /// <b>Real rules:</b> The hints use the rules and the measurements of the real detectors, so they always fit. During
 /// the practice, the actions are only counted and not sent to Windows. The results stay on the PC of the user.
+/// </para>
+/// <para>
+/// <b>Switched off gestures:</b> At the first start, only the basic gestures are on. An exercise therefore switches its
+/// gesture on for as long as it runs, and switches it off again afterwards. This is not saved.
 /// </para>
 /// </summary>
 public sealed class PracticeCoach
@@ -39,6 +44,7 @@ public sealed class PracticeCoach
     private readonly GestureTimer _sinceStart;
     private readonly GestureTimer _sinceDone;
     private readonly List<Exercise> _exercises;
+    private readonly List<Need> _switchedOn = [];
     private PracticeResults _results = PracticeResults.Empty();
 
     /// <summary>
@@ -151,6 +157,7 @@ public sealed class PracticeCoach
     private void Next()
     {
         _sinceDone.Reset();
+        SwitchOffAgain();
         Index++;
         if (Index < _exercises.Count)
         {
@@ -163,6 +170,12 @@ public sealed class PracticeCoach
 
     private void StartExercise()
     {
+        foreach (Need need in _exercises[Index].Needs.Where(need => !need.IsOn()))
+        {
+            need.Set(true);
+            _switchedOn.Add(need);
+        }
+
         _sink?.ClearActions();
         _sink?.IsPracticing = true;
         _sinceStart.Restart();
@@ -173,19 +186,35 @@ public sealed class PracticeCoach
     {
         IsActive = false;
         _sinceDone.Reset();
+        SwitchOffAgain();
         _sink?.IsPracticing = false;
         _sink?.ClearActions();
     }
 
+    // Only what the practice switched on. If the user switched a gesture in between, it stays as it is.
+    private void SwitchOffAgain()
+    {
+        foreach (Need need in _switchedOn.Where(need => need.IsOn()))
+        {
+            need.Set(false);
+        }
+
+        _switchedOn.Clear();
+    }
+
     private List<Exercise> CreateExercises()
     {
+        MouseController mouse = _controllers.Mouse;
+        Need pointer = Need.For(mouse);
+        Need pinch = new(() => mouse.Buttons.Enabled, value => mouse.Buttons.Enabled = value);
         return
         [
             new Exercise(
                 "Click by resting",
                 "Point with the index finger and hold the pointer still",
                 actions => actions.Contains(nameof(IInputSink.Click)),
-                context => GetRestHint(context.PrimaryHand)),
+                context => GetRestHint(context.PrimaryHand),
+                [pointer]),
             new Exercise(
                 "Click with a pinch",
                 "Point, then touch the thumb and the index finger briefly",
@@ -193,30 +222,41 @@ public sealed class PracticeCoach
                            _controllers.Mouse.Buttons.LastAction is MouseButtonAction.Click or MouseButtonAction.DoubleClick,
                 context => context.PrimaryHand is not { } hand ? new ShowHandHint()
                     : PointerActivation.IsPointingPose(hand) ? new ChangePoseHint("touch the thumb and the index finger briefly")
-                    : new ChangePoseHint("point with the index finger")),
+                    : new ChangePoseHint("point with the index finger"),
+                [pointer, pinch]),
             new Exercise(
                 "Switch the desktop",
                 "Swipe three fingers quickly to the side",
                 actions => actions.Contains(nameof(IInputSink.SwitchDesktop)),
-                context => GetSwipeHint(context.PrimaryHand)),
+                context => GetSwipeHint(context.PrimaryHand),
+                NeedsExtra<DesktopSwitchController>()),
             new Exercise(
                 "Next title",
                 "Make a fist and point the thumb to the right",
                 actions => actions.Contains(nameof(IInputSink.SkipTrack)),
-                context => GetTitleHint(context.PrimaryHand)),
+                context => GetTitleHint(context.PrimaryHand),
+                NeedsExtra<TrackSkipController>()),
             new Exercise(
                 "Zoom",
                 "Pinch with both hands and move them apart",
                 actions => actions.Contains(nameof(IInputSink.Zoom)),
-                GetZoomHint),
+                GetZoomHint,
+                NeedsExtra<PinchZoomController>()),
             new Exercise(
                 "Volume",
                 "Make an L with the right hand and turn it like a knob",
                 _ => Math.Abs(_controllers.Volume.State.AngleDelta) >= 20,
                 context => context.PrimaryHand is not { } hand ? new ShowHandHint()
                     : hand.Gesture != HandGesture.L ? new ChangePoseHint("L: thumb and index finger extended")
-                    : new MoveFurtherHint(Math.Abs(_controllers.Volume.State.AngleDelta) / 20.0))
+                    : new MoveFurtherHint(Math.Abs(_controllers.Volume.State.AngleDelta) / 20.0),
+                [Need.For(_controllers.Volume)])
         ];
+    }
+
+    private Need[] NeedsExtra<T>()
+        where T : class, IGestureController
+    {
+        return _controllers.ExtraGestures.OfType<T>().FirstOrDefault() is { } gesture ? [Need.For(gesture)] : [];
     }
 
     private PracticeHint GetRestHint(TrackedHand? hand)
@@ -280,5 +320,15 @@ public sealed class PracticeCoach
         string Title,
         string Instruction,
         Func<IReadOnlyList<string>, bool> IsDone,
-        Func<FrameContext, PracticeHint> GetHint);
+        Func<FrameContext, PracticeHint> GetHint,
+        IReadOnlyList<Need> Needs);
+
+    // A gesture that an exercise needs, and how it is switched
+    private sealed record Need(Func<bool> IsOn, Action<bool> Set)
+    {
+        public static Need For(IGestureController gesture)
+        {
+            return new Need(() => gesture.Enabled, value => gesture.Enabled = value);
+        }
+    }
 }

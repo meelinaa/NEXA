@@ -56,6 +56,7 @@ N.E.X.A. is a local desktop application built with **C# 15 and .NET 11**. It tur
 - **Error Isolation:** An error in one gesture does not affect the others. After repeated errors, only that gesture is switched off. Errors in the recognition do not end NEXA either.
 - **Made for Your Hand:** You can record your own hand shapes and give them an action, change actions for each program, calibrate the pointer for a trembling hand, practice every gesture with hints, or control the pointer with your head and a long blink ([details](#3-more-gestures-and-features)).
 - **Extensible:** Other developers can add gestures as plugins. A plugin that fails is switched off, and the other gestures go on.
+- **Starts Simple:** At the first start, only the basic gestures are on. The key `0` shows all others with their gesture and how to switch them on, and NEXA remembers every switch for the next start.
 - **Validated Settings:** `appsettings.json` is checked at startup and at every change while NEXA runs. Invalid values and misspelled settings are reported instead of being ignored. A small settings window changes the most important values.
 
 ---
@@ -65,6 +66,8 @@ N.E.X.A. is a local desktop application built with **C# 15 and .NET 11**. It tur
 All gestures use landmarks from the camera image. Distances and speeds in this image are relative to the size of the hand or the face, so they do not depend on the distance to the camera. The values below are the defaults.
 
 ### At a Glance
+
+At the first start, only the pointer with its clicks, scrolling, windows and the volume are on. Every other gesture is one key away, see [section 7](#7-interactive-keyboard-controls).
 
 <table>
 <tr><td width="50%" valign="top"><img src="assets/readme/mouse.webp" width="400" alt="A pointing hand moves, and the mouse pointer follows it across the desktop."><br><b>Move the Pointer</b> · <kbd>C</kbd><br>Point with the index finger.</td><td width="50%" valign="top"><img src="assets/readme/dwell.webp" width="400" alt="A pointing hand stops over a button. A ring fills at the fingertip, then the button is clicked."><br><b>Dwell Click</b> · <kbd>C</kbd><br>Hold the pointer still for 0.85 s.</td></tr>
@@ -107,7 +110,7 @@ Ten controllers implement these gestures. With `--demo`, an eleventh one shows a
 
 ## 3. More Gestures and Features
 
-These functions came after the basic gestures. They use the same coordinator, the same hand poses and the same emergency stop. Most of them have a key in the NEXA window, and functions that could surprise you are off until you switch them on. The keys are listed in [section 7](#7-interactive-keyboard-controls).
+These functions came after the basic gestures. They use the same coordinator, the same hand poses and the same emergency stop. Most of them have a key in the NEXA window. At the first start, they are off, except your own gestures and the plugins, and NEXA remembers every switch. The keys are listed in [section 7](#7-interactive-keyboard-controls).
 
 ### Windows and Mouse
 
@@ -364,6 +367,8 @@ The settings of the newer functions, with their defaults:
 | `SmartHome` | off | The MQTT broker of the lamp: `Enabled`, `Host`, `Port` (1883), `Topic` (`nexa/light/set`) and `CredentialName` (`NEXA/MQTT`). |
 | `Obs` | off | The WebSocket server of OBS: `Enabled`, `Host`, `Port` (4455), `Scenes` (three names, separated by commas) and `CredentialName` (`NEXA/OBS`). |
 
+`LockWhenAway`, `ShowFeedbackOnDesktop` and `Enabled` of `SmartHome` and `Obs` apply until you switch the function with its key. After that, NEXA keeps the state of the last key. A change of `LockWhenAway` or `ShowFeedbackOnDesktop` while NEXA runs counts like a key.
+
 ### Own Gestures and Profiles
 A profile switches gestures off in one program or gives them other keys. The keys can replace `DesktopSwitch.Left`, `DesktopSwitch.Right`, `TrackSkip.Previous`, `TrackSkip.Next`, `PinchZoom.In` and `PinchZoom.Out`. `DesktopSwitch.Right` is the swipe to the left, which normally shows the desktop on the right. The names in `Off` are the names of the gestures, such as `Scroll`, `Volume` or `DesktopSwitch`. If a name is wrong, NEXA does not start and lists all valid names:
 
@@ -409,52 +414,53 @@ Both connections are not encrypted, so only use them in a network you trust.
 
 **Emergency stop:** `Ctrl + Alt + P` stops all gestures in every program. A red banner is shown until you press `P` in the NEXA window. If another program already uses these keys, NEXA shows a warning at startup. `P` in the NEXA window then still works.
 
-While the camera feed window is focused, use the following hotkeys to toggle features and visual layers:
+**Overview of all gestures:** Press `0` in the NEXA window. It shows every function with its key, how its gesture works and whether it is on. Press a key in the list to switch its function on or off, and `0` again to close the overview. The HUD lists only the functions that are on, and its last line reminds you of the key `0`.
 
-| Key | Action / Feature Toggle |
+**First start and remembered switches:** At the first start, only the basics are on. NEXA saves every function that you switch in `%LOCALAPPDATA%\NEXA\functions.json` and switches it the same way at the next start. A function that you never switched starts as at the first start. The lamp and OBS can only be switched on once they are set up. During the practice (`4`), each exercise switches its gesture on while it runs and off again afterwards, without saving it.
+
+| Key | Function | At the First Start |
+| :---: | :--- | :--- |
+| `C` | Mouse Navigation & Dwell-Click | on |
+| `K` | Pinch Clicks (Click, Double Click, Drag, Right Click) | on |
+| `W` | Swipe Scrolling | on |
+| `G` | Window Grabbing, Docking & Dual-Hand Resizing | on |
+| `V` | Volume Control (L-Gesture Rotary Dial) | on |
+| `T` | Two-Hand Gestures (Maximize / Minimize / Screenshot / Play-Pause) | off |
+| `M` | Multi-Monitor Throw (Blade Swipe) | off |
+| `L` | Workstation Lock Gesture (Open-Fist-Open-Fist) | off |
+| `U` | Undo / Redo Gesture (Peace Sign Wrist-Twist) | off |
+| `X` | "Shhh" Microphone Mute (4 Fingers to Mouth) | off |
+| `E` | "Hear No Evil" Speaker Mute (Hands to Ears) | off |
+| `D` | Virtual Desktop Switching (Three-Finger Swipe) | off |
+| `N` | Next/Previous Title (Thumb to the Side) | off |
+| `Z` | Zoom (Pinch with Both Hands) | off |
+| `1` | Brightness (L with the Left Hand) | off |
+| `I` | Presentation Mode (Swipe Slides, Light Dot, Fist Blackout) | off |
+| `Y` | Drawing Mode (Pinch Draws, Open Hand Erases) | off |
+| `3` | Head Control (Turn the Head, Close the Eyes a Little Longer to Click) | off |
+| `5` | Own Gestures. Switching them on reads `gestures.json` again | on |
+| `9` | Gestures from Plugins | on |
+| `7` | Smart Home Mode (Open Hand On, Fist Off, Turned L Dims) | as in `appsettings.json`, needs a server |
+| `8` | OBS Mode (One, Two or Three Fingers Choose a Scene) | as in `appsettings.json`, needs a server |
+| `A` | Lock When Away (No Face, Hand or Input) | as in `appsettings.json` |
+| `O` | Feedback Directly on the Desktop | as in `appsettings.json` |
+
+These keys start an action or change what the window shows:
+
+| Key | Action |
 | :---: | :--- |
-| `ESC` / `Q` | Exit application cleanly |
+| `0` | Show or Hide the Overview of All Gestures |
+| `ESC` / `Q` | Exit Application Cleanly |
 | `P` | Stop All Gestures or Continue |
-| `C` | Toggle Mouse Navigation & Dwell-Click |
-| `W` | Toggle Swipe Scrolling |
-| `G` | Toggle Window Grabbing & Dual-Hand Resizing |
-| `T` | Toggle Two-Hand Gestures (Maximize / Minimize / Screenshot / Play-Pause) |
-| `M` | Toggle Multi-Monitor Throw (Blade Swipe) |
-| `V` | Toggle Volume Control (L-Gesture Rotary Dial) |
-| `L` | Toggle Workstation Lock Gesture (Open-Fist-Open-Fist) |
-| `U` | Toggle Undo / Redo Gesture (Peace Sign Wrist-Twist) |
-| `X` | Toggle "Shhh" Microphone Mute (4 Fingers to Mouth) |
-| `E` | Toggle "Hear No Evil" Speaker Sound Mute (Hands to Ears) |
+| `4` | Start or End the Practice with Hints for Each Gesture |
+| `6` | Record a New Own Gesture (Hold the Shape Still) |
+| `2` | Start or Cancel the Calibration (Point at the Four Corners) |
+| `H` | Toggle Real-Time Telemetry HUD Overlay |
 | `F` | Show or Hide the Face Overlay |
 | `S` | Toggle 1€-Filter Landmark Smoothing |
 | `J` | Toggle Hand Skeleton Joint Nodes |
 | `B` | Toggle Hand Bounding Boxes & HUD Labels |
 | `R` | Reset the Virtual Test Object (only with `--demo`) |
-| `H` | Toggle Real-Time Telemetry HUD Overlay |
-
-The newer functions from [section 3](#3-more-gestures-and-features) have these keys:
-
-| Key | Action / Feature Toggle |
-| :---: | :--- |
-| `K` | Toggle Pinch Clicks (Click, Double Click, Drag, Right Click) |
-| `Z` | Toggle Zoom (Pinch with Both Hands) |
-| `D` | Toggle Virtual Desktop Switching (Three-Finger Swipe) |
-| `1` | Toggle Brightness (L with the Left Hand) |
-| `I` | Toggle Presentation Mode (Swipe Slides, Light Dot, Fist Blackout) |
-| `Y` | Toggle Drawing Mode (Pinch Draws, Open Hand Erases), off at the start |
-| `N` | Toggle Next/Previous Title (Thumb to the Side) |
-| `8` | Toggle OBS Mode (One, Two or Three Fingers Choose a Scene) |
-| `5` | Toggle Own Gestures and read `gestures.json` again |
-| `6` | Record a New Own Gesture (Hold the Shape Still) |
-| `3` | Toggle Head Control (Turn the Head, Close the Eyes a Little Longer to Click), off at the start |
-| `2` | Start or Cancel the Calibration (Point at the Four Corners) |
-| `O` | Show or Hide the Feedback Directly on the Desktop |
-| `4` | Start or End the Practice with Hints for Each Gesture |
-| `7` | Toggle Smart Home Mode (Open Hand On, Fist Off, Turned L Dims) |
-| `9` | Toggle the Gestures from Plugins |
-| `A` | Toggle Lock When Away (No Face, Hand or Input) |
-
-The HUD shows each of these functions with its key and its state. A function that is off shows the key that switches it on.
 
 ---
 

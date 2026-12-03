@@ -11,6 +11,11 @@ public interface ISmartHomeSink
     bool IsConnected { get; }
 
     /// <summary>
+    /// Gets a value indicating whether a server is set up. Without one, the smart home mode cannot be switched on.
+    /// </summary>
+    bool IsSetUp => true;
+
+    /// <summary>
     /// Switches the lamp on or off. It returns at once. Without a connection, the command is dropped and never sent
     /// later, so that an old command can never surprise anyone.
     /// </summary>

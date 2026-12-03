@@ -15,4 +15,10 @@ public interface ISwitchableGesture : IGestureController
     /// Gets a short description for the list of keys.
     /// </summary>
     string Description { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the gesture can be switched on. A function that needs a setup, such as the
+    /// smart home lamp, is only available once it is set up. Otherwise, it would block the other gestures for nothing.
+    /// </summary>
+    bool IsAvailable => true;
 }

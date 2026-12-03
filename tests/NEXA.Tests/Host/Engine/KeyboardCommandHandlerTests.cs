@@ -42,6 +42,10 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
         services.AddSingleton<ICustomGestureStore>(new FakeCustomGestureStore());
         services.AddSingleton<IProgramLauncher>(new FakeProgramLauncher());
 
+        // Lamp and OBS can only be switched on once they are set up
+        services.AddSingleton<ISmartHomeSink>(new SetUpLamp());
+        services.AddSingleton<ISceneSwitcher>(new SetUpScenes());
+
         _services = services.BuildServiceProvider();
         _handler = _services.GetRequiredService<KeyboardCommandHandler>();
         _controllers = _services.GetRequiredService<NexaControllerBundle>();
@@ -147,15 +151,45 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     }
 
     [Fact]
-    public void TheListOfKeys_ContainsTheNewerGestures()
+    public void TheListOfKeys_ContainsEveryFunction_WithItsState()
     {
         using System.IO.StringWriter output = new();
 
         _handler.PrintControls(output);
 
         Assert.All(_controllers.ExtraGestures, gesture => Assert.Contains($"[{gesture.Key}]", output.ToString()));
-        Assert.Contains("Toggle Virtual Desktop Switching", output.ToString());
-        Assert.Contains("[K]", output.ToString());
+        Assert.Contains("[0]         : Show or hide the overview of all gestures", output.ToString());
+        Assert.Contains("Virtual desktops: Swipe three fingers to the side", output.ToString());
+        Assert.Contains("[K] ON ", output.ToString());
+    }
+
+    [Fact]
+    public void TheKey0_ShowsAndHidesTheOverview()
+    {
+        FunctionSwitches switches = _services.GetRequiredService<FunctionSwitches>();
+        Dictionary<string, bool> before = GetStates();
+
+        Assert.True(Press('0'));
+        Assert.True(switches.ShowsOverview);
+        Assert.True(Press('0'));
+
+        Assert.False(switches.ShowsOverview);
+        Assert.Equal(before, GetStates());
+    }
+
+    // Each switch is saved at once, so that it is still there after a crash
+    [Fact]
+    public void ASwitchedFunction_IsRememberedAtOnce()
+    {
+        MemoryFunctionSwitchStore store = (MemoryFunctionSwitchStore)_services.GetRequiredService<IFunctionSwitchStore>();
+        bool zoom = _controllers.ExtraGestures.OfType<NEXA.Presentation.Gestures.Zoom.PinchZoomController>().Single().Enabled;
+
+        Assert.True(Press('z'));
+        Assert.True(Press('C'));
+
+        Assert.Equal(2, store.SaveCount);
+        Assert.Equal(!zoom, store.Load()["PinchZoom"]);
+        Assert.False(store.Load()["Mouse"]);
     }
 
     [Fact]
@@ -181,7 +215,6 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     [Theory]
     [InlineData(-1)]
     [InlineData(0)]
-    [InlineData('0')]
     [InlineData(9999)]
     public void OtherKeys_ChangeNothing(int key)
     {
@@ -209,6 +242,28 @@ public sealed class KeyboardCommandHandlerTests : IDisposable
     private bool Press(int key)
     {
         return _handler.ProcessKey(key, 1280, 720);
+    }
+
+    private sealed class SetUpLamp : ISmartHomeSink
+    {
+        public bool IsConnected => false;
+
+        public void SetLight(bool switchOn)
+        {
+        }
+
+        public void SetBrightness(int percent)
+        {
+        }
+    }
+
+    private sealed class SetUpScenes : ISceneSwitcher
+    {
+        public bool IsConnected => false;
+
+        public void ShowScene(string sceneName)
+        {
+        }
     }
 
     private Dictionary<string, bool> GetStates()
