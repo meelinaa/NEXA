@@ -94,9 +94,6 @@ public sealed class EngineHarness : IDisposable
     /// <summary>Gets the fake icon next to the clock.</summary>
     public FakeStatusIndicator Indicator { get; } = new();
 
-    /// <summary>Gets the remote control that the phone uses.</summary>
-    public RemoteControl Remote => _services.GetRequiredService<RemoteControl>();
-
     /// <summary>Gets the fake for the feedback on the desktop.</summary>
     public FakeDesktopOverlay Overlay { get; } = new();
 

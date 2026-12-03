@@ -37,7 +37,6 @@ using NEXA.Domain.Gestures.Zoom;
 using NEXA.Domain.Profiles;
 using NEXA.Engine;
 using NEXA.Infrastructure.Adapters.Capture;
-using NEXA.Infrastructure.Adapters.Capture.Phone;
 using NEXA.Infrastructure.Adapters.Display;
 using NEXA.Infrastructure.Adapters.Input;
 using NEXA.Infrastructure.Adapters.Obs;
@@ -129,7 +128,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IGlobalHotkey, Win32GlobalHotkey>();
         services.AddSingleton<IStatusIndicator, Win32TrayIcon>();
         services.AddSingleton<IDesktopOverlay, Win32DesktopOverlay>();
-        services.AddSingleton<RemoteControl>();
         services.AddSingleton<ICredentialStore, WindowsCredentialStore>();
         services.AddSingleton(sp => CreateSmartHome(configuration.SmartHome, sp.GetRequiredService<ICredentialStore>()));
         services.AddSingleton<ISceneSwitcher>(sp => string.IsNullOrWhiteSpace(configuration.Obs.Host)
@@ -358,7 +356,6 @@ public static class ServiceCollectionExtensions
         {
             Webcam webcam => VideoCaptureFrameSource.ForWebcam(webcam.Index ?? camera.DeviceIndex, camera, time),
             NetworkCamera network => VideoCaptureFrameSource.ForStream(network.Address, time),
-            PhoneCamera => new PhoneCameraFrameSource(services.GetRequiredService<RemoteControl>()),
             RecordedMovements => new ReplayFrameSource(services.GetRequiredService<MovementRecording>(), time)
         };
     }

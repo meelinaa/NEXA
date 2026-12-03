@@ -33,9 +33,6 @@ public sealed class FakeFrameSource : IFrameSource
     /// <inheritdoc/>
     public string Name => "test camera";
 
-    /// <inheritdoc/>
-    public ConnectInfo? ConnectInfo { get; set; }
-
     /// <summary>
     /// Replaces the image. The camera waits until this is finished, because it is read on another thread.
     /// </summary>

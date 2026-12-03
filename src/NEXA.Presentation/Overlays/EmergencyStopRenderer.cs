@@ -10,8 +10,8 @@ public static class EmergencyStopRenderer
     private const int Height = 90;
 
     /// <summary>
-    /// Draws a red banner at the top of the frame. A phone that is held upright can send images that are higher than
-    /// the screen, so the bottom may not be visible.
+    /// Draws a red banner at the top of the frame. A video source can send images that are higher than the screen, so
+    /// the bottom may not be visible.
     /// </summary>
     /// <param name="frame">The frame to draw on.</param>
     public static void Render(Mat frame)

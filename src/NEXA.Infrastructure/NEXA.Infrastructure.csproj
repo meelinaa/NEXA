@@ -5,10 +5,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Microsoft.ML.OnnxRuntime" />
     <PackageReference Include="OpenCvSharp4" />
     <PackageReference Include="OpenCvSharp4.runtime.win" />
@@ -21,12 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Adapters\Capture\Phone\Website\*" LogicalName="PhoneWebsite.%(Filename)%(Extension)" />
-  </ItemGroup>
-
-  <ItemGroup>
     <InternalsVisibleTo Include="NEXA.Tests" />
-    <InternalsVisibleTo Include="NEXA.BrowserTests" />
     <InternalsVisibleTo Include="NEXA.Benchmarks" />
   </ItemGroup>
 

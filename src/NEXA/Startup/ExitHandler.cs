@@ -7,8 +7,8 @@ namespace NEXA.Startup;
 /// <summary>
 /// Ends NEXA cleanly when the user presses Ctrl+C or closes the console.
 /// <para>
-/// By default, Windows ends the program immediately. The camera would then not be released properly, and the private
-/// key of the phone camera certificate would stay on the hard drive. Signing out and shutting down still end NEXA
+/// By default, Windows ends the program immediately. The camera would then not be released properly, and the main
+/// loop could not release a mouse button that a pinch holds. Signing out and shutting down still end NEXA
 /// immediately, because Windows only reports them to services.
 /// </para>
 /// </summary>

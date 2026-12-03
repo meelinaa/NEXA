@@ -3,7 +3,7 @@
 [![CI](https://github.com/meelinaa/NEXA/actions/workflows/ci.yml/badge.svg)](https://github.com/meelinaa/NEXA/actions/workflows/ci.yml)
 
 > **Real-Time Touchless Control for Windows 10/11**  
-> Translates hand and face landmarks into Windows actions, using local ONNX neural networks and a webcam or a phone camera.
+> Translates hand and face landmarks into Windows actions, using local ONNX neural networks and a webcam or a network camera.
 
 <p align="center">
   <img src="assets/readme/hero.webp" width="640" alt="Animation: a fist grabs a window and moves it, a pinch drags a file into a folder, three fingers switch the virtual desktop, and a turned L changes the volume.">
@@ -12,7 +12,7 @@
 
 ```
                                  +------------------------+
-                                 | Webcam, Stream, Phone  |
+                                 | Webcam, Stream, Replay |
                                  +-----------+------------+
                                              |
                                         (Mat Frames)
@@ -45,13 +45,12 @@
 
 ## 1. Overview & Capabilities
 
-N.E.X.A. is a local desktop application built with **C# 15 and .NET 11**. It turns a webcam or a phone camera into a touchless controller for Windows: you can move and click the mouse, scroll, zoom, manage windows and virtual desktops, change the volume and the brightness, control slides, music, OBS and a smart home lamp, take screenshots and lock the PC with hand gestures, or move the pointer with your head. A **Hexagonal Architecture (Ports & Adapters)** separates the gesture logic from the Windows APIs.
+N.E.X.A. is a local desktop application built with **C# 15 and .NET 11**. It turns a webcam or a network camera into a touchless controller for Windows: you can move and click the mouse, scroll, zoom, manage windows and virtual desktops, change the volume and the brightness, control slides, music, OBS and a smart home lamp, take screenshots and lock the PC with hand gestures, or move the pointer with your head. A **Hexagonal Architecture (Ports & Adapters)** separates the gesture logic from the Windows APIs.
 
 ### Key Highlights
 - **Fully Local:** NEXA needs no cloud service and collects no telemetry. ONNX Runtime runs all four models on the CPU, so no GPU is required.
 - **Measured Performance:** On the test PC, the recognition of a still image with two hands and one face takes about 8 ms. With the ONNX Runtime defaults, it took 44 ms and used far more CPU cores ([details](#9-performance)).
-- **Emergency Stop:** `Ctrl + Alt + P` stops all gestures, no matter which program is active. They stay off until you press `P` in the NEXA window. With the phone camera, a button on the phone stops them too.
-- **Phone as a Camera:** Scan a QR code, and the phone sends its camera images over HTTPS. A random access code protects the connection, and only one phone can connect per start ([setup](#phone-camera)).
+- **Emergency Stop:** `Ctrl + Alt + P` stops all gestures, no matter which program is active. They stay off until you press `P` in the NEXA window.
 - **Gesture Coordination:** Only one gesture can act at a time. Two-hand gestures can interrupt one-hand gestures, and nothing can interrupt a window that is being held. Interrupted gestures start over, so they never continue with outdated values.
 - **Stable Hand Tracking:** NEXA follows calm hands instead of searching the whole image in every frame. This makes them steadier. Every hand keeps its own ID and its own **$1\text{€}$ filters**. A hand that is detected twice only counts once, and control does not jump between hands.
 - **Error Isolation:** An error in one gesture does not affect the others. After repeated errors, only that gesture is switched off. Errors in the recognition do not end NEXA either.
@@ -76,7 +75,7 @@ All gestures use landmarks from the camera image. Distances and speeds in this i
 <tr><td width="50%" valign="top"><img src="assets/readme/clap.webp" width="400" alt="Two open hands clap, and a paused video starts to play."><br><b>Play / Pause</b> · <kbd>T</kbd><br>Clap your hands.</td><td width="50%" valign="top"><img src="assets/readme/screenshot.webp" width="400" alt="Two L-shaped hands form a frame until a ring is full. The screen flashes and shrinks into a saved picture."><br><b>Screenshot</b> · <kbd>T</kbd><br>Form a frame with two "L" hands for 2 s.</td></tr>
 <tr><td width="50%" valign="top"><img src="assets/readme/undo.webp" width="400" alt="A peace sign turns left and a word disappears with Ctrl+Z, then it turns right and the word returns with Ctrl+Y."><br><b>Undo / Redo</b> · <kbd>U</kbd><br>Turn a peace sign to the left or right.</td><td width="50%" valign="top"><img src="assets/readme/mic.webp" width="400" alt="Four fingers cover the mouth until a ring is full, and the microphone in a video call is muted."><br><b>Microphone</b> · <kbd>X</kbd><br>Four fingers in front of the mouth for 2 s.</td></tr>
 <tr><td width="50%" valign="top"><img src="assets/readme/ears.webp" width="400" alt="Both hands cover the ears until two rings are full, and the speakers are muted."><br><b>Speakers</b> · <kbd>E</kbd><br>Both hands at the ears for 2 s.</td><td width="50%" valign="top"><img src="assets/readme/lockpc.webp" width="400" alt="Both hands go open, fist, open, fist, and the lock screen appears."><br><b>Lock the PC</b> · <kbd>L</kbd><br>Open, fist, open, fist with both hands.</td></tr>
-<tr><td width="50%" valign="top"><img src="assets/readme/estop.webp" width="400" alt="Ctrl, Alt and P are pressed, and a red banner says that all gestures are stopped."><br><b>Emergency Stop</b> · <kbd>P</kbd><br>Ctrl + Alt + P in any program.</td><td width="50%" valign="top"><img src="assets/readme/phone.webp" width="400" alt="A phone starts its camera after scanning a QR code, and NEXA shows the hand that the phone sees."><br><b>Phone as a Camera</b> · <code>--phone</code><br>Scan the QR code with the phone.</td></tr>
+<tr><td width="50%" valign="top"><img src="assets/readme/estop.webp" width="400" alt="Ctrl, Alt and P are pressed, and a red banner says that all gestures are stopped."><br><b>Emergency Stop</b> · <kbd>P</kbd><br>Ctrl + Alt + P in any program.</td><td width="50%"></td></tr>
 </table>
 
 ### Details
@@ -171,14 +170,13 @@ Seeking within a title and showing its name are not implemented. They need the m
 ### Connected and Protected
 
 <table>
-<tr><td width="50%" valign="top"><img src="assets/readme/smarthome.webp" width="400" alt="A fist opens and the lamp turns on, then a turned L dims it to about 40 percent."><br><b>Smart Home Lamp</b> · <kbd>7</kbd><br>Open hand: on. Fist: off. Turned L: dim.</td><td width="50%" valign="top"><img src="assets/readme/remote.webp" width="400" alt="A finger taps the stop button on a phone, and NEXA shows that all gestures are stopped."><br><b>Phone as a Remote</b> · <code>--phone</code><br>Stop all gestures from the phone.</td></tr>
-<tr><td width="50%" valign="top"><img src="assets/readme/plugins.webp" width="400" alt="A waving hand is recognized by a plugin, which appears in the list of gestures."><br><b>Plugins</b> · <kbd>9</kbd><br>New gestures from a DLL.</td><td width="50%" valign="top"><img src="assets/readme/awaylock.webp" width="400" alt="A face leaves the camera image, a countdown runs from 3 to 1, and the PC is locked."><br><b>Lock When Away</b> · <kbd>A</kbd><br>Nobody there: countdown, then lock.</td></tr>
+<tr><td width="50%" valign="top"><img src="assets/readme/smarthome.webp" width="400" alt="A fist opens and the lamp turns on, then a turned L dims it to about 40 percent."><br><b>Smart Home Lamp</b> · <kbd>7</kbd><br>Open hand: on. Fist: off. Turned L: dim.</td><td width="50%" valign="top"><img src="assets/readme/plugins.webp" width="400" alt="A waving hand is recognized by a plugin, which appears in the list of gestures."><br><b>Plugins</b> · <kbd>9</kbd><br>New gestures from a DLL.</td></tr>
+<tr><td width="50%" valign="top"><img src="assets/readme/awaylock.webp" width="400" alt="A face leaves the camera image, a countdown runs from 3 to 1, and the PC is locked."><br><b>Lock When Away</b> · <kbd>A</kbd><br>Nobody there: countdown, then lock.</td><td width="50%"></td></tr>
 </table>
 
 | Function | How It Works | Details |
 | :--- | :--- | :--- |
 | **Smart Home Lamp** | Open hand for $0.5\text{s}$: on. Fist for $0.5\text{s}$: off. Turned "L": dims in steps of at least 5 %. | Off until it is set up in `appsettings.json` (`SmartHome`). NEXA sends JSON messages in the format of Home Assistant to an MQTT broker (topic `nexa/light/set`), with user name and password from the Windows Credential Manager (`NEXA/MQTT`). While the mode is on and a hand is visible, the other gestures wait. Without a connection, commands are dropped instead of being sent later. |
-| **Phone as a Remote** | With `--phone`, the website on the phone shows the state of NEXA and has a stop button. | The state arrives as a live stream. The stop button works like the emergency stop. Continuing is only possible at the PC, so a lost phone cannot switch the gestures on again. Both need the access code of the QR code. |
 | **Plugins** | Every DLL in the folder `plugins` next to `NEXA.exe` can add gestures. | A plugin implements `IGesturePlugin` from `NEXA.Plugins`. It gets the hands with their 21 points and their pose, and can press keys or show a message. Each DLL runs in its own load context and is read from memory, so it can be replaced. A plugin that fails in three frames in a row is switched off, and all other gestures go on. **A plugin has all rights of NEXA, so only use plugins you trust.** Example: [`samples/NEXA.Plugins.Sample`](samples/NEXA.Plugins.Sample/README.md). |
 | **Lock When Away** | If no face, no hand and no keyboard or mouse input was seen for $60\text{s}$, a countdown of $10\text{s}$ starts, then the PC is locked. | Off until you press `A` or set `LockWhenAway`. Coming back or any input stops the countdown. A covered or dark camera, a pause of more than $1\text{s}$ between frames and the emergency stop start the count again, so a broken camera never locks the PC. |
 
@@ -195,10 +193,9 @@ Seeking within a title and showing its name are not implemented. They need the m
 
 ### Not Yet Implemented
 
-Two ideas from the list of possible features are still open, because they need software or data that is not part of this repository:
+One idea from the list of possible features is still open, because it needs software and data that are not part of this repository:
 
 - **A learned model instead of fixed rules:** A small neural network could recognize the hand poses and be compared with the current rules. Training it needs the HaGRIDv2 dataset (several gigabytes), whose license must be checked first, and a training environment in Python.
-- **NEXA in the browser:** A demo page could run the gesture logic in WebAssembly. This needs the `wasm-tools` workload of .NET and a place to publish the page.
 
 ---
 
@@ -208,7 +205,7 @@ NEXA is a **multi-project hexagonal solution (.NET 11)** that separates the gest
 
 ```mermaid
 graph TD
-    A["Frame source (webcam, network stream or phone)"] --> X["FrameGrabber (own thread, newest frame only)"]
+    A["Frame source (webcam, network stream or recording)"] --> X["FrameGrabber (own thread, newest frame only)"]
     X --> B["NexaEngine (main loop)"]
     B --> V["ParallelVisionPipeline (hands and face in parallel)"]
     V --> C["HandTracker (palm detection and hand landmarks)"]
@@ -240,7 +237,7 @@ NEXA/
 │   │   └── Tracking/            # Face and hand models, hand shapes and poses
 │   ├── NEXA.Application/        # Configuration, gesture coordinator, emergency stop, frame grabber
 │   │   └── Abstractions/        # Ports for the main loop (IFrameSource, IVisionPipeline, IDisplaySink, ...)
-│   ├── NEXA.Infrastructure/     # Adapters (Capture with Phone/, Display, Input, Win32 Output) and ONNX Vision
+│   ├── NEXA.Infrastructure/     # Adapters (Capture, Display, Input, Output, MQTT, OBS), JSON files, recordings, ONNX Vision
 │   ├── NEXA.Presentation/       # Gestures/ (controller, renderer per feature) and Overlays/
 │   ├── NEXA.Plugins/            # The small contract for gesture plugins, without other NEXA projects
 │   ├── NEXA.Settings/           # WPF settings window, uses the validation of NEXA.Application
@@ -248,7 +245,6 @@ NEXA/
 ├── tests/
 │   ├── NEXA.Domain.Tests/       # Logic tests that also run on Linux
 │   ├── NEXA.Tests/              # Tests of all other layers, plus EndToEnd/ and Fakes/
-│   ├── NEXA.BrowserTests/       # Tests of the phone website in Chrome
 │   └── NEXA.TestSupport/        # Fakes and hand poses that several projects use
 ├── samples/
 │   └── NEXA.Plugins.Sample/     # Example plugin: a waving hand shows a greeting
@@ -280,16 +276,13 @@ NEXA/
 | **Signal Processing** | **Custom 1€ Filter** | A low-pass filter that adapts to speed: it reduces jitter during slow movements and adds little delay during fast ones. |
 | **OS Automation** | **Native Win32 Interop (`P/Invoke`)** | Direct use of `SetWindowPos`, `ShowWindowAsync`, `SendInput`, `keybd_event`, `RegisterHotKey` and `LockWorkStation`. |
 | **Audio Subsystem** | **Windows Core Audio COM Interop** | Controls volume and mute without additional packages. Speakers and microphone are independent, so one still works if the other is missing. |
-| **Phone Receiver** | **ASP.NET Core Kestrel** | An HTTPS server that needs no admin rights. Browsers only allow websites to use the camera over HTTPS. |
-| **QR Code** | **Net.Codecrete.QrCodeGenerator** | A small library without further dependencies. A test reads the QR code back with OpenCV. |
 | **Brightness** | **WMI and DDC/CI (`dxva2.dll`)** | Built-in displays only understand WMI, external monitors only DDC/CI. Both work without additional packages. |
 | **Smart Home** | **Own MQTT 3.1.1 client over `TcpClient`** | The lamp needs only two kinds of messages, so a client of about 250 lines replaces a package. Tests run it against a small test broker on `127.0.0.1`. |
 | **OBS** | **`ClientWebSocket` with the OBS WebSocket 5 protocol** | Includes the challenge-response login of OBS. Tests use a local WebSocket server. Passwords for OBS and MQTT stay in the Windows Credential Manager instead of a file. |
 | **Plugins** | **`AssemblyLoadContext`** | Each plugin DLL gets its own context and can bring its own versions of libraries. Only the contract `NEXA.Plugins` is shared. |
 | **Settings Window** | **WPF** | A separate small program. It uses the same validation as NEXA, so it cannot save values that NEXA would reject. |
 | **Dependency Injection** | **Microsoft.Extensions.DependencyInjection** | Connects the ports to the adapters. The registrations are validated at startup. |
-| **Unit Testing** | **xUnit v3, FakeTimeProvider and fake adapters** | More than 1,600 tests, including those in Chrome. None of them needs a camera or sound devices. Complete gesture sequences run with realistic hand landmarks and a simulated clock. |
-| **Browser Testing** | **PuppeteerSharp and Chrome** | Checks the phone website in a browser without a window and with a simulated camera. PuppeteerSharp uses the installed Chrome, so the tests do not need to download a browser. Without Chrome, these tests are skipped. On GitHub, they would fail. |
+| **Unit Testing** | **xUnit v3, FakeTimeProvider and fake adapters** | More than 1,500 tests. None of them needs a camera or sound devices. Complete gesture sequences run with realistic hand landmarks and a simulated clock. |
 | **Benchmarking** | **BenchmarkDotNet** | Measures the recognition, filters, coordinate mapping and regression. |
 | **Code Analysis** | **.NET analyzers and `.editorconfig`** | The recommended rules of .NET 11 and the style rules apply to all projects. Four rules do not apply to tests or benchmarks, and one name is an exception. The reasons are in the code. |
 | **Continuous Integration** | **GitHub Actions** | Builds without warnings, including those from the code analysis, and checks the formatting. All tests run on Windows, and the logic tests also run on Linux. A time limit stops tests that hang. |
@@ -301,8 +294,8 @@ NEXA/
 ### Prerequisites
 - **Operating System:** Windows 10 (Build 19041+) or Windows 11 (64-bit).
 - **Processor:** An x64 processor with SSE4.2 and POPCNT (x86-64-v2), which .NET 11 requires.
-- **SDK and Runtimes:** [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0). It includes the .NET 11 and ASP.NET Core 11 runtimes. A newer SDK can also build NEXA, but these two runtimes must be installed as well.
-- **Camera:** A USB webcam, a network video stream or a phone in the same network. A GPU is not required.
+- **SDK and Runtimes:** [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0). It includes the .NET 11 runtime and, for the settings window, the .NET 11 Desktop Runtime. A newer SDK can also build NEXA, but these two runtimes must be installed as well.
+- **Camera:** A USB webcam or a network video stream, for example from an IP camera. A GPU is not required.
 
 ### Quick Start
 1. **Clone Repository:**
@@ -329,9 +322,6 @@ NEXA/
    dotnet run --project src/NEXA -- --cam 1
    dotnet run --project src/NEXA -- --url "http://192.168.1.50:8080/video"
 
-   # Use a phone as the camera (see below)
-   dotnet run --project src/NEXA -- --phone
-
    # Show the virtual test object
    dotnet run --project src/NEXA -- --demo
 
@@ -340,21 +330,12 @@ NEXA/
    dotnet run --project src/NEXA -- --replay moves.jsonl
    ```
 
-   The video source is selected at startup. You can only choose one of `--cam`, `--url`, `--phone` and `--replay`. If no frames arrive for 3 seconds, a webcam or a stream is opened again. NEXA ends cleanly when you press `Q` or `ESC` in its window, close the window or the console, or press `Ctrl + C` in the console.
+   The video source is selected at startup. You can only choose one of `--cam`, `--url` and `--replay`. If no frames arrive for 3 seconds, a webcam or a stream is opened again. NEXA ends cleanly when you press `Q` or `ESC` in its window, close the window or the console, or press `Ctrl + C` in the console.
 
 4. **Run Automated Test Suite:**
    ```bash
    dotnet test
    ```
-
-### Phone Camera
-1. Connect the PC and the phone to the same network. **Only use a network you trust.**
-2. Start NEXA with `--phone`. If Windows Firewall asks, allow access for private networks.
-3. Scan the QR code in the NEXA window with the phone.
-4. The browser warns about the certificate, because NEXA creates its own one at every start. Open the certificate details and compare the SHA-256 fingerprint with the one in the NEXA window. **Only continue if they are the same.** Otherwise, someone else in the network may be intercepting the connection.
-5. Tap **Start camera**, allow access and place the phone so that its front camera can see your hands.
-
-The QR code contains a random 128-bit access code that changes at every start. Do not show it to others. As soon as a phone has sent a valid image, NEXA rejects all other devices and no longer shows the QR code. If the connection is lost, the website on the phone keeps trying to reconnect. To use another phone, restart NEXA.
 
 ### Settings
 You can change the camera resolution, model paths, CPU threads per model, gesture thresholds, usable monitors and filter values in [`appsettings.json`](src/NEXA/appsettings.json). NEXA does not start with invalid values and names the affected setting. Log files are stored in `%LOCALAPPDATA%\NEXA\logs`.
@@ -478,7 +459,7 @@ The HUD shows each of these functions with its key and its state. A function tha
 
 ## 8. Technical Highlights
 
-- **The Compiler Finds Missing Cases (C# 15):** The video source is a [union type](src/NEXA/Startup/VideoSource.cs), so there can only be one: a webcam, a network stream or a phone. Before, several could be set, and NEXA silently used one of them. The actions with both hands are a [closed class hierarchy](src/NEXA.Domain/Gestures/TwoHand/TwoHandAction.cs), and only actions for windows have a window. Before, maximizing without a window was possible, but did nothing. If a `switch` expression misses a case, the compiler names it, and the CI fails.
+- **The Compiler Finds Missing Cases (C# 15):** The video source is a [union type](src/NEXA/Startup/VideoSource.cs), so there can only be one: a webcam, a network stream or a recording. Before, several could be set, and NEXA silently used one of them. The actions with both hands are a [closed class hierarchy](src/NEXA.Domain/Gestures/TwoHand/TwoHandAction.cs), and only actions for windows have a window. Before, maximizing without a window was possible, but did nothing. If a `switch` expression misses a case, the compiler names it, and the CI fails.
 - **One Union for Every Desktop Shape, One for Every Action:** The feedback on the desktop is a list of rings, dots, texts, arrows and lines, which is a [union type](src/NEXA.Presentation/Overlays/DesktopShapes.cs). The action of an own gesture is a [union](src/NEXA.Application/CustomGestures/CustomGesture.cs) of keys, a program or a media key. System.Text.Json recognizes the case from the shape of the JSON object, so the file stays easy to edit: `{ "keys": "Ctrl+S" }` or `{ "path": "notepad.exe" }`. The hints of the practice mode are a closed class hierarchy, so the compiler checks that every hint has a text.
 - **Buttons Are Always Released:** A held mouse button or a held `Ctrl` key would block the PC. NEXA releases them after an error, at the emergency stop, when the hand is lost for $0.2\text{s}$, when the waiting screen appears and when NEXA ends.
 - **Settings Never Change During a Gesture:** A file watcher notices changes of `appsettings.json`. The main loop takes them over only while no gesture holds the coordinator, and checks them with the same rules as at the start. The settings window uses these rules too.
@@ -486,7 +467,6 @@ The HUD shows each of these functions with its key and its state. A function tha
 - **Tests That Were Tested:** For the new functions, about 700 typical bugs were built into the code, one at a time, with a script that is not part of this repository. Examples are a wrong limit, a missing release of a mouse button or a wrong direction. The tests had to fail for each of them. Where they did not, a test was added, or the code turned out to be unnecessary and was removed. In the end, only changes that do not change the behavior remained undetected, for example a cache that only saves time. This also found several tests that sometimes failed without a bug. They were fixed.
 - **Checked Matrix Access:** With an [extension indexer](src/NEXA.Infrastructure/Vision/MatrixExtensions.cs) of C# 15, calculations use `matrix[0, 2]`, although the class belongs to OpenCvSharp. OpenCvSharp checks neither the type of the values nor the position. With an image or a wrong position, it would return meaningless numbers, and writing could even crash the process. The indexer rejects both.
 - **Always the Newest Frame:** If processing takes longer than the camera needs for a frame, unread frames would pile up and add delay. A separate thread therefore reads the camera and skips outdated frames. Three images are swapped instead of copied (triple buffering), so new frames need no new image memory.
-- **Protected Phone Receiver:** The images control the mouse, so nobody else may send any. The receiver checks the access code, the origin of the website and the host name, only accepts images from the first phone, and only listens at one private address. It limits the file size and reads the image size before decoding, because even a small file can need several gigabytes of memory. The tests send allowed and forbidden requests to the real HTTPS server. They also compare its certificate with the fingerprint that NEXA shows. Other tests open the website in Chrome with a simulated camera, for example to restart the camera while an image is being sent. At this point, an earlier version stopped sending images but still said "Connected".
 - **Programs That Hang Do Not Block NEXA:** `SetWindowPos`, `ShowWindow` and `BringWindowToTop` normally wait until the other program responds. A test program called them for a window that hung for 3 seconds, and each call took the full 3 seconds. NEXA uses the asynchronous variants, which returned after at most 0.2 ms. Windows makes the change as soon as the program responds again. Only `SetForegroundWindow` still took about 0.1 s.
 - **Reading Keys Without Waiting:** `WaitKey(1)` from OpenCV took about 15 ms on the test PC, because Windows rounds such a short pause up. NEXA processes the window messages itself instead. Showing an image and reading the keys now takes less than 1 ms.
 - **Speed-Adaptive 1€ Filter:** A standard low-pass filter adds a noticeable delay during fast hand movements. The $1\text{€}$ filter adjusts its cutoff frequency to the current speed. A still hand stays steady, while a fast one is followed with little delay.
@@ -602,7 +582,6 @@ Only the hand landmarks, which MediaPipe had detected in the photos, and the ima
 ## 10. Known Limitations & Roadmap
 
 - **Windows Only:** Window control and audio use the Win32 and Core Audio APIs. Linux or macOS would need separate adapters. Only the logic tests in `NEXA.Domain.Tests` also run on Linux.
-- **Phone Camera:** The website and the receiver were tested together in desktop Chrome with a simulated camera, but not yet with a real phone or Safari. If you confirm the certificate warning without comparing the fingerprint, an attacker in the same network could intercept the connection and send their own images. NEXA recognizes the phone by its IP address, so it has to be restarted if this address changes. A device that keeps opening new connections can keep the phone from connecting. After a crash, signing out or shutting down, the private key of the certificate can stay in the Windows user profile. The certificate expires after 7 days.
 - **Multiple Monitors:** By default, the pointer and held windows only use the primary monitor. With `UseAllMonitors` in `appsettings.json`, they use all of them. The same hand movement then covers a larger area, so the pointer becomes less precise. This setting was only tested with simulated monitors.
 - **Display Scaling:** Screenshots always use the full resolution. Mouse and window positions use the scaled coordinates that Windows provides.
 - **Occlusion:** If one hand covers the other, the models can briefly lose a hand or confuse both hands. In one of the 26 test videos, a fist that moved behind an open hand was therefore counted as a clap. Real claps have not been tested yet, so it is not clear how reliably they are recognized. Two hands that touch when they appear only count as two once they have moved apart.

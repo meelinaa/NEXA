@@ -11,14 +11,14 @@ There are no releases yet. The list starts after the first prototype (28 August 
 - **Error isolation:** An error in one gesture no longer affects the others. Errors in the recognition no longer end NEXA.
 - **Settings check:** NEXA reports invalid values, misspelled settings and invalid start options at startup.
 - **Multiple monitors:** With `UseAllMonitors` in `appsettings.json`, the pointer and held windows can use all monitors. Without it, they only use the primary one, as before.
-- **Tests:** About 1,500 new tests. They include complete gesture sequences with real hand landmarks, drawn hands that the real models recognize, architecture tests, and the phone website in Chrome.
+- **Tests:** About 1,400 new tests. They include complete gesture sequences with real hand landmarks, drawn hands that the real models recognize, and architecture tests.
 - **CI and code analysis:** GitHub Actions builds without warnings, checks the formatting and runs the tests on Windows and Linux. A time limit stops tests that hang. Every build checks the recommended .NET rules and the code style.
 - **Project files:** Shared build settings, central package versions, code style rules and the MIT license.
 - **Mouse and windows:** Pinch clicks with double click, drag and drop and a right click. Zoom with two pinching hands, switching virtual desktops with three fingers, and the brightness with an "L" of the left hand.
 - **Presenting and media:** A presentation mode with swipes, a light dot and a black screen. Drawing on the screen, the next or previous title with the thumb, and OBS scenes with one, two or three fingers.
 - **Personal:** Own gestures with keys, programs or media keys as actions, profiles for single programs, head control with a click by a long blink, and a calibration for the reach and the trembling of the hand.
 - **Easier to use:** Feedback directly on the desktop, a settings window whose changes NEXA takes over while it runs, a practice mode with hints, a wake gesture and an icon next to the clock.
-- **Connected and protected:** A smart home lamp over MQTT, a stop button and the live state on the phone, gesture plugins, and locking the PC when nobody is there.
+- **Connected and protected:** A smart home lamp over MQTT, gesture plugins, and locking the PC when nobody is there.
 - **Record and replay:** `--record` saves the recognized movements, and `--replay` plays them back instead of the camera.
 - **Pointer prediction:** `Filtering:PredictionMilliseconds` moves the pointer ahead of fast hands. It is off by default.
 - **README:** Animations of all gestures and functions.
@@ -37,6 +37,9 @@ There are no releases yet. The list starts after the first prototype (28 August 
 - **Programs that hang:** They no longer block NEXA.
 - **Closing NEXA:** Closing its window or the console now ends NEXA cleanly.
 - **Own gestures:** Switching them on with `5` reads `gestures.json` again, so a changed action works without a restart.
+
+### Removed
+- **Phone camera:** `--phone` and the website for the phone are removed. In the prototype, any website that was open in a browser could send images to NEXA and so control the mouse. NEXA no longer needs ASP.NET Core.
 
 ### Fixed
 - Each hand has its own ID and its own filters, so control no longer jumps between hands.
@@ -57,4 +60,3 @@ There are no releases yet. The list starts after the first prototype (28 August 
 ### Security
 - Passwords for MQTT and OBS are read from the Windows Credential Manager, never from `appsettings.json`.
 - Plugins are only loaded from the folder `plugins` next to NEXA, and each loaded plugin is logged with a warning.
-- The phone camera now uses HTTPS, a random access code and a certificate with a visible fingerprint. It only accepts images from one phone per start. Before, any website that was open in a browser could send images to NEXA.

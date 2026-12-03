@@ -132,7 +132,6 @@ public class DependencyInjectionTests
     [InlineData("webcam 3")]
     [InlineData("webcam 1", "--cam", "1")]
     [InlineData("stream http://camera.local", "--url", "http://camera.local/video")]
-    [InlineData("phone camera", "--phone")]
     public void StartOptions_SelectTheVideoSource(string expectedName, params string[] args)
     {
         NexaConfiguration configuration = new();

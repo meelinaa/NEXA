@@ -41,7 +41,6 @@ public sealed class NexaEngine
     private readonly EmergencyStop _emergencyStop;
     private readonly IStatusIndicator _indicator;
     private readonly WakeDetector? _wake;
-    private readonly RemoteControl? _remote;
     private readonly LiveSettings? _liveSettings;
     private readonly GestureTimer _sinceLastFrame;
     private bool _hasLoggedVisionError;
@@ -72,7 +71,6 @@ public sealed class NexaEngine
         IStatusIndicator indicator,
         TimeProvider time,
         WakeDetector? wake = null,
-        RemoteControl? remote = null,
         LiveSettings? liveSettings = null)
     {
         _frameSource = frameSource;
@@ -86,7 +84,6 @@ public sealed class NexaEngine
         _emergencyStop = emergencyStop;
         _indicator = indicator;
         _wake = wake;
-        _remote = remote;
         _liveSettings = liveSettings;
         _sinceLastFrame = new GestureTimer(time);
     }
@@ -104,12 +101,6 @@ public sealed class NexaEngine
         {
             PrintVideoSourceError();
             return false;
-        }
-
-        if (_frameSource.ConnectInfo is { } connectInfo)
-        {
-            // Only on the console, because the address contains the access code and the log is saved
-            Console.WriteLine($"Scan the QR code in the NEXA window, or open this address: {connectInfo.Url}");
         }
 
         _vision.WarmUp();
@@ -147,7 +138,7 @@ public sealed class NexaEngine
 
                     // The window keeps showing this image until new frames arrive
                     isWaiting = true;
-                    using Mat waitingScreen = WaitingScreenRenderer.Create(_frameSource.Name, _frameSource.ConnectInfo);
+                    using Mat waitingScreen = WaitingScreenRenderer.Create(_frameSource.Name);
                     _display.ShowImage(waitingScreen);
                 }
 
@@ -177,7 +168,6 @@ public sealed class NexaEngine
     {
         NexaStatus status = _emergencyStop.IsActive ? NexaStatus.Stopped : _wake is { IsAwake: false } ? NexaStatus.Asleep : NexaStatus.Active;
         _indicator.Show(status);
-        _remote?.Report(status);
 
         // Changed settings are only taken over between gestures
         _liveSettings?.Update();

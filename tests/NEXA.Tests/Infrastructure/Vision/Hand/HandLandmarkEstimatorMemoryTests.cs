@@ -85,7 +85,7 @@ public class HandLandmarkEstimatorMemoryTests
         }
     }
 
-    // Like the phone camera, this uses a new image for every frame.
+    // A new image for every frame is the worst case for the memory, because nothing can be reused.
     private static void Examine(HandLandmarkEstimator estimator, PalmDetectionResult small, PalmDetectionResult large, int frames)
     {
         for (int i = 0; i < frames; i++)

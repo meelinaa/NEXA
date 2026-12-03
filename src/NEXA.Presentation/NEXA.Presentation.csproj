@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <PackageReference Include="Net.Codecrete.QrCodeGenerator" />
     <PackageReference Include="OpenCvSharp4" />
   </ItemGroup>
 

@@ -22,17 +22,11 @@
     <PackageVersion Include="Serilog.Sinks.File" Version="6.0.0" />
   </ItemGroup>
 
-  <!-- QR code for the phone camera -->
-  <ItemGroup>
-    <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
-  </ItemGroup>
-
   <!-- Tests and benchmarks -->
   <ItemGroup>
     <PackageVersion Include="BenchmarkDotNet" Version="0.14.0" />
     <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
-    <PackageVersion Include="PuppeteerSharp" Version="25.18.1" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>
 

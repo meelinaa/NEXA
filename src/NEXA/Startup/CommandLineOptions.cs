@@ -8,7 +8,7 @@ namespace NEXA.Startup;
 public sealed record CommandLineOptions
 {
     /// <summary>
-    /// Where the camera images come from (<c>--cam</c>, <c>--url</c> or <c>--phone</c>). The default is the webcam
+    /// Where the camera images come from (<c>--cam</c>, <c>--url</c> or <c>--replay</c>). The default is the webcam
     /// from appsettings.json.
     /// </summary>
     public VideoSource Source { get; private init; } = new Webcam();
@@ -41,10 +41,6 @@ public sealed record CommandLineOptions
         {
             switch (args[i].ToLowerInvariant())
             {
-                case "--phone" or "--smartphone" or "--remote":
-                    SetSource(new PhoneCamera());
-                    break;
-
                 case "--demo":
                     showDemoObject = true;
                     break;
@@ -85,7 +81,7 @@ public sealed record CommandLineOptions
         void SetSource(VideoSource newSource)
         {
             source = source.HasValue
-                ? throw new ArgumentException("Choose only one video source: --cam, --url, --phone or --replay.")
+                ? throw new ArgumentException("Choose only one video source: --cam, --url or --replay.")
                 : newSource;
         }
     }

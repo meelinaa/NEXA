@@ -7,9 +7,9 @@ using NEXA.Application.Configuration;
 using NEXA.Domain.Gestures.Mouse;
 using NEXA.Domain.Tracking.Hand;
 using NEXA.Engine;
+using NEXA.Presentation.Overlays;
 using NEXA.Startup;
 using NEXA.Tests.Fakes;
-using NEXA.Tests.Presentation.Overlays;
 using NEXA.TestSupport;
 using OpenCvSharp;
 using Xunit;
@@ -333,15 +333,15 @@ public sealed class NexaEngineTests : IDisposable
 
     // An earlier version mirrored this screen together with the camera image, so nobody could read it.
     [Fact]
-    public void Run_WhileWaitingForAPhone_ShowsAReadableQrCode()
+    public void Run_WhileWaiting_ShowsTheWaitingScreenUnmirrored()
     {
         _app.Source.HasFrames = false;
-        _app.Source.ConnectInfo = WaitingScreenRendererTests.Example;
         _app.Keyboard.GetKey = () => _app.Display.ShownImages > 0 ? 'q' : -1;
 
         _app.Run();
 
-        Assert.Equal(_app.Source.ConnectInfo.Url, WaitingScreenRendererTests.ReadQrCode(_app.Display.LastImage!));
+        using Mat expected = WaitingScreenRenderer.Create(_app.Source.Name);
+        Assert.Equal(0, Cv2.Norm(expected, _app.Display.LastImage!));
     }
 
     // When the video stops, the last image must not stay visible as if everything was working.
