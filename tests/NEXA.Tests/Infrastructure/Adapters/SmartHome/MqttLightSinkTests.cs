@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using NEXA.Infrastructure.Adapters.SmartHome;
 using Xunit;
@@ -16,6 +18,9 @@ namespace NEXA.Tests.Infrastructure.Adapters.SmartHome;
 /// </summary>
 public sealed class MqttLightSinkTests : IDisposable
 {
+    // The CI has few CPU cores. While other tests use all threads of the pool, an answer can take several seconds.
+    private static readonly TimeSpan LongEnough = TimeSpan.FromSeconds(30);
+
     private readonly FakeMqttServer _server = new();
 
     public void Dispose()
@@ -62,7 +67,7 @@ public sealed class MqttLightSinkTests : IDisposable
     [Fact]
     public async Task TheLamp_IsSwitchedAndDimmed()
     {
-        using MqttLightSink sink = new("127.0.0.1", _server.Port, "home/lamp/set", ("home", "secret"));
+        using MqttLightSink sink = new("127.0.0.1", _server.Port, "home/lamp/set", ("home", "secret"), LongEnough);
 
         sink.SetLight(switchOn: true);
         Assert.Equal(("home/lamp/set", """{"state":"ON"}"""), await _server.ReadAsync());
@@ -79,15 +84,16 @@ public sealed class MqttLightSinkTests : IDisposable
     [Fact]
     public async Task AfterTheConnectionWasLost_NoOldCommandIsSent()
     {
-        using MqttLightSink sink = new("127.0.0.1", _server.Port, "lamp");
+        using MqttLightSink sink = new("127.0.0.1", _server.Port, "lamp", connectTimeout: LongEnough);
         sink.SetLight(switchOn: true);
         await _server.ReadAsync();
 
         _server.Pause();
         sink.SetLight(switchOn: false);
-        await WaitUntilAsync(() => !sink.IsConnected);
+        await WaitUntilAsync(() => _server.Refused == 1);
+        Assert.False(sink.IsConnected);
         sink.SetBrightness(10);
-        Thread.Sleep(300);
+        await WaitUntilAsync(() => _server.Refused == 2);
 
         _server.Resume();
         sink.SetBrightness(70);
@@ -100,7 +106,7 @@ public sealed class MqttLightSinkTests : IDisposable
     public async Task ARefusedLogin_DropsTheCommand()
     {
         _server.RefuseWith = 5; // Not authorized
-        using MqttLightSink sink = new("127.0.0.1", _server.Port, "lamp", ("home", "wrong"));
+        using MqttLightSink sink = new("127.0.0.1", _server.Port, "lamp", ("home", "wrong"), LongEnough);
 
         sink.SetLight(switchOn: true);
         await WaitUntilAsync(() => _server.Connections > 0);
@@ -120,7 +126,7 @@ public sealed class MqttLightSinkTests : IDisposable
         DateTime start = DateTime.UtcNow;
         sink.SetLight(switchOn: true);
 
-        Assert.True(DateTime.UtcNow - start < TimeSpan.FromMilliseconds(100));
+        Assert.True(DateTime.UtcNow - start < TimeSpan.FromSeconds(1)); // Windows only gives up after about 2 seconds
         Assert.False(sink.IsConnected);
     }
 
@@ -144,9 +150,10 @@ public sealed class MqttLightSinkTests : IDisposable
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        for (int i = 0; i < 100 && !condition(); i++)
+        long start = Stopwatch.GetTimestamp();
+        while (!condition() && Stopwatch.GetElapsedTime(start) < LongEnough)
         {
-            await Task.Delay(50);
+            await Task.Delay(20);
         }
 
         Assert.True(condition());
@@ -158,11 +165,12 @@ public sealed class MqttLightSinkTests : IDisposable
     private sealed class FakeMqttServer : IDisposable
     {
         private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
-        private readonly BlockingCollection<(string Topic, string Payload)> _messages = [];
+        private readonly Channel<(string Topic, string Payload)> _messages = Channel.CreateUnbounded<(string Topic, string Payload)>();
         private readonly CancellationTokenSource _stop = new();
         private readonly ConcurrentBag<TcpClient> _clients = [];
         private volatile bool _paused;
         private int _connections;
+        private int _refused;
 
         public FakeMqttServer()
         {
@@ -179,13 +187,13 @@ public sealed class MqttLightSinkTests : IDisposable
 
         public int Connections => Volatile.Read(ref _connections);
 
-        public bool IsEmpty => _messages.Count == 0;
+        public int Refused => Volatile.Read(ref _refused);
+
+        public bool IsEmpty => _messages.Reader.Count == 0;
 
         public async Task<(string Topic, string Payload)> ReadAsync()
         {
-            return await Task.Run(() => _messages.TryTake(out (string, string) message, TimeSpan.FromSeconds(5))
-                ? message
-                : throw new TimeoutException("No message arrived"));
+            return await _messages.Reader.ReadAsync().AsTask().WaitAsync(LongEnough);
         }
 
         // Closes all connections and refuses new ones, like a server that has gone down
@@ -230,12 +238,14 @@ public sealed class MqttLightSinkTests : IDisposable
                 if (_paused)
                 {
                     client.Dispose();
+                    Interlocked.Increment(ref _refused);
                     continue;
                 }
 
                 Interlocked.Increment(ref _connections);
                 _clients.Add(client);
-                _ = Task.Run(() => Serve(client));
+                // It waits for messages all the time, so it gets its own thread instead of one of the pool
+                new Thread(() => Serve(client)) { IsBackground = true }.Start();
             }
         }
 
@@ -253,7 +263,7 @@ public sealed class MqttLightSinkTests : IDisposable
                     if (type >> 4 == 3)
                     {
                         int topicLength = (body[0] << 8) | body[1];
-                        _messages.Add((Encoding.UTF8.GetString(body, 2, topicLength), Encoding.UTF8.GetString(body, 2 + topicLength, body.Length - 2 - topicLength)));
+                        _messages.Writer.TryWrite((Encoding.UTF8.GetString(body, 2, topicLength), Encoding.UTF8.GetString(body, 2 + topicLength, body.Length - 2 - topicLength)));
                     }
                 }
             }

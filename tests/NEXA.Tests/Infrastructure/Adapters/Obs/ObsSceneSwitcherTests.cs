@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using NEXA.Infrastructure.Adapters.Obs;
 using Xunit;
@@ -18,6 +20,9 @@ namespace NEXA.Tests.Infrastructure.Adapters.Obs;
 /// </summary>
 public sealed class ObsSceneSwitcherTests : IDisposable
 {
+    // The CI has few CPU cores. While other tests use all threads of the pool, an answer can take several seconds.
+    private static readonly TimeSpan LongEnough = TimeSpan.FromSeconds(30);
+
     private readonly FakeObs _obs = new("secret");
 
     public void Dispose()
@@ -28,7 +33,7 @@ public sealed class ObsSceneSwitcherTests : IDisposable
     [Fact]
     public async Task WithThePassword_TheSceneIsChanged()
     {
-        using ObsSceneSwitcher switcher = new(_obs.Address, "secret");
+        using ObsSceneSwitcher switcher = new(_obs.Address, "secret", LongEnough);
 
         switcher.ShowScene("Camera");
 
@@ -54,7 +59,7 @@ public sealed class ObsSceneSwitcherTests : IDisposable
     public async Task WithoutAConfirmedLogin_NothingIsSent()
     {
         _obs.IdentifiedOp = 5;
-        using ObsSceneSwitcher switcher = new(_obs.Address, "secret");
+        using ObsSceneSwitcher switcher = new(_obs.Address, "secret", LongEnough);
 
         switcher.ShowScene("Camera");
         await WaitUntilAsync(() => _obs.Logins > 0);
@@ -67,7 +72,7 @@ public sealed class ObsSceneSwitcherTests : IDisposable
     [Fact]
     public async Task AWrongPassword_IsRejected()
     {
-        using ObsSceneSwitcher switcher = new(_obs.Address, "wrong");
+        using ObsSceneSwitcher switcher = new(_obs.Address, "wrong", LongEnough);
 
         switcher.ShowScene("Camera");
         await WaitUntilAsync(() => _obs.Logins > 0);
@@ -82,9 +87,10 @@ public sealed class ObsSceneSwitcherTests : IDisposable
     [Fact]
     public async Task AfterALostConnection_TheNextSceneConnectsAgain()
     {
-        using ObsSceneSwitcher switcher = new(_obs.Address, "secret");
+        using ObsSceneSwitcher switcher = new(_obs.Address, "secret", LongEnough);
         switcher.ShowScene("One");
         Assert.Equal("One", await _obs.ReadSceneAsync());
+        await WaitUntilAsync(() => switcher.SentCount == 1); // Otherwise, "One" could lose the connection instead of "Lost"
 
         _obs.CloseConnections();
         switcher.ShowScene("Lost");
@@ -105,16 +111,17 @@ public sealed class ObsSceneSwitcherTests : IDisposable
         DateTime start = DateTime.UtcNow;
         switcher.ShowScene("Camera");
 
-        Assert.True(DateTime.UtcNow - start < TimeSpan.FromMilliseconds(100));
+        Assert.True(DateTime.UtcNow - start < TimeSpan.FromSeconds(1)); // Windows only gives up after about 2 seconds
         Assert.False(switcher.IsConnected);
         Assert.False(new NoObs().IsConnected);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        for (int i = 0; i < 100 && !condition(); i++)
+        long start = Stopwatch.GetTimestamp();
+        while (!condition() && Stopwatch.GetElapsedTime(start) < LongEnough)
         {
-            await Task.Delay(50);
+            await Task.Delay(20);
         }
 
         Assert.True(condition());
@@ -130,7 +137,7 @@ public sealed class ObsSceneSwitcherTests : IDisposable
 
         private readonly string _password;
         private readonly HttpListener _listener = new();
-        private readonly BlockingCollection<string> _scenes = [];
+        private readonly Channel<string> _scenes = Channel.CreateUnbounded<string>();
         private readonly ConcurrentBag<WebSocket> _sockets = [];
         private int _logins;
 
@@ -158,13 +165,11 @@ public sealed class ObsSceneSwitcherTests : IDisposable
 
         public int IdentifiedOp { get; set; } = 2;
 
-        public bool IsEmpty => _scenes.Count == 0;
+        public bool IsEmpty => _scenes.Reader.Count == 0;
 
         public async Task<string> ReadSceneAsync()
         {
-            return await Task.Run(() => _scenes.TryTake(out string? scene, TimeSpan.FromSeconds(5))
-                ? scene!
-                : throw new TimeoutException("No scene arrived"));
+            return await _scenes.Reader.ReadAsync().AsTask().WaitAsync(LongEnough);
         }
 
         public void CloseConnections()
@@ -240,7 +245,7 @@ public sealed class ObsSceneSwitcherTests : IDisposable
                 while (socket.State == WebSocketState.Open)
                 {
                     JsonNode request = await ReceiveAsync(socket);
-                    _scenes.Add(request["d"]!["requestData"]!["sceneName"]!.GetValue<string>());
+                    _scenes.Writer.TryWrite(request["d"]!["requestData"]!["sceneName"]!.GetValue<string>());
                     await SendAsync(socket, new JsonObject
                     {
                         ["op"] = 7,
