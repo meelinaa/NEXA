@@ -1,0 +1,138 @@
+using System;
+using NEXA.Domain.Gestures.WindowGrab;
+using NEXA.Presentation.Overlays;
+using OpenCvSharp;
+using Rectangle = System.Drawing.Rectangle;
+
+namespace NEXA.Presentation.Gestures.WindowGrab;
+
+/// <summary>
+/// Dedicated AR feedback visualizer for real OS window grabbing, countdown rings, docking bounds, and pinch calipers.
+/// <para>
+/// <b>What it is:</b> Viewport rendering engine for window manipulation gestures.
+/// </para>
+/// </summary>
+public static class WindowGrabRenderer
+{
+    /// <summary>
+    /// Renders augmented-reality visual feedback (hold countdown ring, scaled corner brackets, snap preview zones, and pinch caliper) onto the camera frame.
+    /// </summary>
+    /// <param name="frame">The camera image frame to draw on.</param>
+    /// <param name="state">The window grab state container.</param>
+    /// <param name="resizeState">The window resize state container.</param>
+    /// <param name="detector">The window grab detector for screen-to-camera coordinate projection.</param>
+    public static void Render(
+        Mat frame,
+        WindowGrabState state,
+        WindowResizeState resizeState,
+        WindowGrabDetector detector)
+    {
+        // 1. Holding Countdown Ring around Palm Center (before grab activates)
+        if (!state.IsGrabbed && state.HoldDurationSeconds > 0.1)
+        {
+            double progress = Math.Clamp(state.HoldDurationSeconds / state.RequiredHoldSeconds, 0.0, 1.0);
+            int radius = 32;
+            int angle = (int)(progress * 360);
+
+            Point pt = state.LastPalmCenter.ToPixel();
+
+            Cv2.Circle(frame, pt, radius, new Scalar(40, 40, 55), 2, LineTypes.AntiAlias);
+            Cv2.Ellipse(frame, pt, new Size(radius, radius), -90, 0, angle, new Scalar(0, 165, 255), 3, LineTypes.AntiAlias);
+
+            double remaining = Math.Max(0, state.RequiredHoldSeconds - state.HoldDurationSeconds);
+            string holdText = $"HOLD {remaining:F1}s";
+            OverlayText.Draw(frame, holdText, new Point(pt.X + 38, pt.Y + 5), 0.42, new Scalar(0, 165, 255));
+        }
+
+        // 2. Grabbed Window Corner-Bracket / Snap Dock Overlay
+        if (state.IsGrabbed && state.CurrentBounds.Width > 0 && state.CurrentBounds.Height > 0)
+        {
+            Rectangle bounds = state.CurrentBounds;
+
+            // Project Top-Left and Bottom-Right desktop bounds back to camera pixel coordinates
+            (float camLeft, float camTop) = detector.MapFromScreen(bounds.X, bounds.Y, frame.Width, frame.Height);
+            (float camRight, float camBottom) = detector.MapFromScreen(
+                bounds.X + bounds.Width,
+                bounds.Y + bounds.Height,
+                frame.Width, frame.Height);
+
+            int x = (int)Math.Round(camLeft);
+            int y = (int)Math.Round(camTop);
+            int w = (int)Math.Round(camRight - camLeft);
+            int h = (int)Math.Round(camBottom - camTop);
+
+            Rect boxRect = new(
+                Math.Clamp(x, 2, frame.Width - 10),
+                Math.Clamp(y, 2, frame.Height - 10),
+                Math.Clamp(w, 20, frame.Width - 4),
+                Math.Clamp(h, 20, frame.Height - 4)
+            );
+
+            Scalar themeColor = state.IsSnapped
+                ? new Scalar(255, 160, 0) // Vibrant Azure Blue
+                : (resizeState.IsActive ? new Scalar(0, 220, 255) : new Scalar(0, 100, 255));
+
+            // Translucent backdrop
+            TranslucentBox.Fill(frame, boxRect, new Scalar(15, 15, 25), state.IsSnapped ? 0.45 : 0.35);
+
+            // Outer rectangle & corner brackets
+            Cv2.Rectangle(frame, boxRect, themeColor, state.IsSnapped ? 2 : 1, LineTypes.AntiAlias);
+            int cornerLen = Math.Min(25, Math.Min(boxRect.Width / 4, boxRect.Height / 4));
+
+            if (cornerLen > 4)
+            {
+                CornerBrackets.Draw(frame, boxRect.X, boxRect.Y, boxRect.Width, boxRect.Height, cornerLen, themeColor);
+            }
+
+            // Window metadata header badge
+            string title = state.CachedWindowTitle;
+            string titleDisplay = title.Length > 18
+                ? string.Concat(title.AsSpan(0, 15), "...")
+                : title;
+
+            string tagText;
+            if (state.IsSnapped)
+            {
+                string snapName = state.ActiveSnap switch
+                {
+                    WindowSnapType.LeftHalf => "SNAP LEFT (50%)",
+                    WindowSnapType.RightHalf => "SNAP RIGHT (50%)",
+                    WindowSnapType.TopHalf => "SNAP TOP (50%)",
+                    WindowSnapType.BottomHalf => "SNAP BOTTOM (50%)",
+                    WindowSnapType.TopLeftCorner => "SNAP TOP-LEFT (25%)",
+                    WindowSnapType.TopRightCorner => "SNAP TOP-RIGHT (25%)",
+                    WindowSnapType.BottomLeftCorner => "SNAP BOTTOM-LEFT (25%)",
+                    WindowSnapType.BottomRightCorner => "SNAP BOTTOM-RIGHT (25%)",
+                    _ => "DOCKED"
+                };
+                tagText = $"[{snapName}] [{titleDisplay}]";
+            }
+            else if (resizeState.IsActive)
+            {
+                tagText = $"RESIZING: [{titleDisplay}] {bounds.Width}x{bounds.Height} ({resizeState.CurrentScale:F2}x)";
+            }
+            else
+            {
+                tagText = $"GRABBED: [{titleDisplay}] ({bounds.X}, {bounds.Y})";
+            }
+
+            OverlayText.Draw(frame, tagText, new Point(Math.Max(10, boxRect.Left + 8), Math.Max(25, boxRect.Top + 20)),
+                0.44, new Scalar(255, 255, 255));
+        }
+
+        // 3. Pinch-to-Scale Measurement Caliper on Resizing Hand
+        if (!state.IsSnapped && resizeState.IsActive)
+        {
+            Point pThumb = new((int)resizeState.ThumbTip.X, (int)resizeState.ThumbTip.Y);
+            Point pIndex = new((int)resizeState.IndexTip.X, (int)resizeState.IndexTip.Y);
+
+            Cv2.Line(frame, pThumb, pIndex, new Scalar(0, 220, 255), 2, LineTypes.AntiAlias);
+            Cv2.Circle(frame, pThumb, 6, new Scalar(0, 255, 120), -1, LineTypes.AntiAlias);
+            Cv2.Circle(frame, pIndex, 6, new Scalar(0, 255, 120), -1, LineTypes.AntiAlias);
+
+            Point midPt = new((pThumb.X + pIndex.X) / 2, (pThumb.Y + pIndex.Y) / 2);
+            string scaleLabel = $"SCALE: {resizeState.CurrentScale:F2}x";
+            OverlayText.Draw(frame, scaleLabel, new Point(midPt.X + 12, midPt.Y), 0.44, new Scalar(0, 220, 255));
+        }
+    }
+}

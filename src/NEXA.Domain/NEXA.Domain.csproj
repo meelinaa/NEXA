@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NEXA.Presentation" />
+    <InternalsVisibleTo Include="NEXA" />
+    <InternalsVisibleTo Include="NEXA.Domain.Tests" />
+    <InternalsVisibleTo Include="NEXA.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,8 +1,22 @@
 <Solution>
-  <Project Path="NEXA.Domain/NEXA.Domain.csproj" />
-  <Project Path="NEXA.Application/NEXA.Application.csproj" />
-  <Project Path="NEXA.Infrastructure/NEXA.Infrastructure.csproj" />
-  <Project Path="NEXA/NEXA.csproj" />
-  <Project Path="NEXA.Tests/NEXA.Tests.csproj" />
-  <Project Path="NEXA.Benchmarks/NEXA.Benchmarks.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/NEXA.Domain/NEXA.Domain.csproj" />
+    <Project Path="src/NEXA.Application/NEXA.Application.csproj" />
+    <Project Path="src/NEXA.Infrastructure/NEXA.Infrastructure.csproj" />
+    <Project Path="src/NEXA.Presentation/NEXA.Presentation.csproj" />
+    <Project Path="src/NEXA/NEXA.csproj" />
+    <Project Path="src/NEXA.Settings/NEXA.Settings.csproj" />
+    <Project Path="src/NEXA.Plugins/NEXA.Plugins.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NEXA.Domain.Tests/NEXA.Domain.Tests.csproj" />
+    <Project Path="tests/NEXA.Tests/NEXA.Tests.csproj" />
+    <Project Path="tests/NEXA.TestSupport/NEXA.TestSupport.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/NEXA.Plugins.Sample/NEXA.Plugins.Sample.csproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/NEXA.Benchmarks/NEXA.Benchmarks.csproj" />
+  </Folder>
 </Solution>

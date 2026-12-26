@@ -1,0 +1,152 @@
+using System;
+using NEXA.Domain.Abstractions;
+using NEXA.Domain.Gestures.TwoHand;
+using NEXA.Presentation.Overlays;
+using OpenCvSharp;
+
+namespace NEXA.Presentation.Gestures.TwoHand;
+
+/// <summary>
+/// Dedicated AR renderer for two-hand interaction visuals: camera viewfinder brackets, countdown charging arcs, white flash overlays, and action pulse animations.
+/// <para>
+/// <b>What it is:</b> Visual feedback presenter for two-hand gesture interactions.
+/// </para>
+/// </summary>
+public static class TwoHandGestureRenderer
+{
+    private static readonly TimeSpan FlashDuration = TimeSpan.FromMilliseconds(220);
+    private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(900);
+
+    /// <summary>
+    /// Renders visual feedback (3.0s window countdown badge, camera viewfinder brackets, white flash, and action animations) onto the camera frame.
+    /// </summary>
+    /// <param name="frame">The camera image frame to draw on.</param>
+    /// <param name="state">The two-hand gesture state container.</param>
+    /// <param name="inputSink">The output adapter holding focused window title.</param>
+    public static void Render(Mat frame, TwoHandGestureState state, IInputSink inputSink)
+    {
+        // 1. Live Camera-Frame Viewfinder Bounding Box (Spanned by dual "L" hands)
+        if (state.IsCameraFrameActive && state.LiveCameraFrameRect.Width > 0 && state.LiveCameraFrameRect.Height > 0)
+        {
+            Rect box = new(
+                Math.Clamp((int)Math.Round(state.LiveCameraFrameRect.X), 2, frame.Width - 10),
+                Math.Clamp((int)Math.Round(state.LiveCameraFrameRect.Y), 2, frame.Height - 10),
+                Math.Clamp((int)Math.Round(state.LiveCameraFrameRect.Width), 20, frame.Width - 4),
+                Math.Clamp((int)Math.Round(state.LiveCameraFrameRect.Height), 20, frame.Height - 4)
+            );
+
+            Scalar frameColor = new(0, 255, 120); // Neon Green
+            int cornerLen = Math.Min(30, Math.Min(box.Width / 4, box.Height / 4));
+
+            TranslucentBox.Fill(frame, box, new Scalar(20, 30, 20), 0.25);
+
+            // Outer border
+            Cv2.Rectangle(frame, box, frameColor, 1, LineTypes.AntiAlias);
+
+            // 4 Viewfinder Corner Brackets
+            Cv2.Line(frame, new Point(box.Left, box.Top), new Point(box.Left + cornerLen, box.Top), frameColor, 3);
+            Cv2.Line(frame, new Point(box.Left, box.Top), new Point(box.Left, box.Top + cornerLen), frameColor, 3);
+
+            Cv2.Line(frame, new Point(box.Right, box.Top), new Point(box.Right - cornerLen, box.Top), frameColor, 3);
+            Cv2.Line(frame, new Point(box.Right, box.Top), new Point(box.Right, box.Top + cornerLen), frameColor, 3);
+
+            Cv2.Line(frame, new Point(box.Left, box.Bottom), new Point(box.Left + cornerLen, box.Bottom), frameColor, 3);
+            Cv2.Line(frame, new Point(box.Left, box.Bottom), new Point(box.Left, box.Bottom - cornerLen), frameColor, 3);
+
+            Cv2.Line(frame, new Point(box.Right, box.Bottom), new Point(box.Right - cornerLen, box.Bottom), frameColor, 3);
+            Cv2.Line(frame, new Point(box.Right, box.Bottom), new Point(box.Right, box.Bottom - cornerLen), frameColor, 3);
+
+            // Center crosshair
+            Point centerPt = new(box.Left + box.Width / 2, box.Top + box.Height / 2);
+            Cv2.Line(frame, new Point(centerPt.X - 10, centerPt.Y), new Point(centerPt.X + 10, centerPt.Y), frameColor, 1);
+            Cv2.Line(frame, new Point(centerPt.X, centerPt.Y - 10), new Point(centerPt.X, centerPt.Y + 10), frameColor, 1);
+
+            string tagText;
+            Scalar tagColor;
+
+            if (state.ScreenshotHoldProgress > 0.01)
+            {
+                double remaining = Math.Max(0.0, state.RequiredScreenshotHoldSeconds - state.ScreenshotHoldDurationSeconds);
+                tagText = $"[HOLD: {remaining:F1}s ({(int)(state.ScreenshotHoldProgress * 100)}%)]";
+                tagColor = new Scalar(0, 220, 255); // Cyan
+
+                int arcAngle = (int)(state.ScreenshotHoldProgress * 360);
+                Cv2.Ellipse(frame, centerPt, new Size(24, 24), -90, 0, arcAngle, tagColor, 3, LineTypes.AntiAlias);
+            }
+            else
+            {
+                tagText = "[CAMERA FRAME: HOLD THE FINGERS TOGETHER FOR 2s]";
+                tagColor = frameColor;
+            }
+
+            OverlayText.Draw(frame, tagText, new Point(Math.Max(10, box.Left + 6), Math.Max(25, box.Top - 8)),
+                0.40, tagColor);
+        }
+
+        // 2. White Flash Overlay Animation (~220ms on screenshot trigger)
+        if (state.SinceLastScreenshot.TryGetProgress(FlashDuration, out float flashProgress) && state.LastCapturedFrameRect.Width > 0)
+        {
+            Rect flashBox = new(
+                Math.Clamp((int)Math.Round(state.LastCapturedFrameRect.X), 2, frame.Width - 10),
+                Math.Clamp((int)Math.Round(state.LastCapturedFrameRect.Y), 2, frame.Height - 10),
+                Math.Clamp((int)Math.Round(state.LastCapturedFrameRect.Width), 20, frame.Width - 4),
+                Math.Clamp((int)Math.Round(state.LastCapturedFrameRect.Height), 20, frame.Height - 4)
+            );
+
+            double alpha = (1.0 - flashProgress) * 0.70;
+            TranslucentBox.Fill(frame, flashBox, new Scalar(255, 255, 255), alpha);
+
+            Cv2.Rectangle(frame, flashBox, new Scalar(255, 255, 255), 2, LineTypes.AntiAlias);
+            string flashText = state.LastScreenshot.IsSaved ? "* SCREENSHOT SAVED *" : "* SCREENSHOT FAILED *";
+            OverlayText.Draw(frame, flashText, new Point(flashBox.Left + 10, flashBox.Top + flashBox.Height / 2),
+                0.52, new Scalar(0, 255, 255), 2);
+        }
+
+        // 3. Active 3.0s Window Status Banner (Top Center)
+        if (state.IsWindowActive && inputSink.LastFocusedWindow != null)
+        {
+            string title = inputSink.LastFocusedTitle;
+            string winTitle = title.Length > 20
+                ? string.Concat(title.AsSpan(0, 17), "...")
+                : title;
+
+            string bannerText = $"[2-HAND READY ({state.RemainingWindowSeconds:F1}s): {winTitle}]";
+            Size textSize = OverlayText.GetSize(bannerText, 0.44);
+
+            int bannerX = Math.Max(10, (frame.Width - textSize.Width) / 2);
+            Rect bannerRect = new(bannerX - 10, 12, textSize.Width + 20, textSize.Height + 14);
+
+            TranslucentBox.Fill(frame, bannerRect, new Scalar(20, 20, 30), 0.75);
+            Cv2.Rectangle(frame, bannerRect, new Scalar(0, 255, 120), 1, LineTypes.AntiAlias);
+            OverlayText.Draw(frame, bannerText, new Point(bannerX, 28), 0.44, new Scalar(0, 255, 120));
+        }
+
+        // 4. Touch Link Line (Maximize Gesture Indicator)
+        if (state.IsTouchActive)
+        {
+            Point p1 = new((int)state.TouchPoint1.X, (int)state.TouchPoint1.Y);
+            Point p2 = new((int)state.TouchPoint2.X, (int)state.TouchPoint2.Y);
+
+            Cv2.Line(frame, p1, p2, new Scalar(0, 220, 255), 2, LineTypes.AntiAlias);
+            Cv2.Circle(frame, p1, 6, new Scalar(0, 255, 120), -1, LineTypes.AntiAlias);
+            Cv2.Circle(frame, p2, 6, new Scalar(0, 255, 120), -1, LineTypes.AntiAlias);
+
+            Point midPt = new((p1.X + p2.X) / 2, (p1.Y + p2.Y) / 2);
+            OverlayText.Draw(frame, "SPREAD APART TO MAXIMIZE", new Point(midPt.X - 80, midPt.Y - 14),
+                0.38, new Scalar(0, 220, 255));
+        }
+
+        // 5. Trigger Flash & Action Animation Banner
+        if (state.LastAction is { } action && state.SinceLastFeedback.TryGetProgress(FeedbackDuration, out float progress))
+        {
+            int animRadius = (int)(20 + progress * 50);
+            Point center = new((int)state.LastFeedbackCenter.X, (int)state.LastFeedbackCenter.Y);
+
+            Cv2.Circle(frame, center, animRadius, action.Color, 2, LineTypes.AntiAlias);
+
+            string actionLabel = action is PlayPauseAction ? $"> || [{action.Name}]" : $"* {action.Name} *";
+            OverlayText.Draw(frame, actionLabel, new Point(center.X - 60, center.Y - animRadius - 8),
+                0.60, action.Color, 2);
+        }
+    }
+}

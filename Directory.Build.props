@@ -1,0 +1,25 @@
+<Project>
+
+  <!-- Settings for all projects. The project files only contain what is special about a project. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!--
+    The build also checks the recommended .NET rules and the style rules from .editorconfig. The version of the rules
+    is fixed. Otherwise, a newer SDK could report new problems and make the build fail.
+  -->
+  <PropertyGroup>
+    <AnalysisLevel>11.0-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <!-- With this file, the compiler also checks the documentation comments. A missing comment (CS1591) is fine. -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+</Project>

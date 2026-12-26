@@ -364,3 +364,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Chrome profile of the script that draws the README animations
+tools/readme-animations/chrome-profile/

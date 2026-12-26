@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Fakes and hand poses that several test projects use -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NEXA.Domain\NEXA.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

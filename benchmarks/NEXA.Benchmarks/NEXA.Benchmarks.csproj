@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="OpenCvSharp4" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NEXA.Domain\NEXA.Domain.csproj" />
+    <ProjectReference Include="..\..\src\NEXA.Application\NEXA.Application.csproj" />
+    <ProjectReference Include="..\..\src\NEXA.Infrastructure\NEXA.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\NEXA\NEXA.csproj" />
+    <ProjectReference Include="..\..\tests\NEXA.TestSupport\NEXA.TestSupport.csproj" />
+  </ItemGroup>
+
+  <!-- The same drawn hand as in the tests -->
+  <ItemGroup>
+    <Compile Include="..\..\tests\NEXA.Tests\Fakes\DrawnHand.cs" Link="DrawnHand.cs" />
+  </ItemGroup>
+
+</Project>

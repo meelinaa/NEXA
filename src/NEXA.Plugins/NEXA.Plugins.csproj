@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The public contract for gestures from other developers. It only uses .NET, so a plugin needs neither OpenCV
+    nor the other projects of NEXA.
+  -->
+  <PropertyGroup>
+    <PackageId>NEXA.Plugins</PackageId>
+    <Description>Interfaces for new gestures of NEXA.</Description>
+  </PropertyGroup>
+
+</Project>

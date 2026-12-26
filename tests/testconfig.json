@@ -1,0 +1,10 @@
+{
+  "platformOptions": {
+    "Coverlet": {
+      "include": "[NEXA*]*",
+      "exclude": "[NEXA.TestSupport]*",
+      "excludeByAttribute": "ExcludeFromCodeCoverage",
+      "format": "opencover"
+    }
+  }
+}

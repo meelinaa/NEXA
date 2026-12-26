@@ -1,0 +1,83 @@
+using System;
+using System.Numerics;
+using NEXA.Domain.Timing;
+
+namespace NEXA.Domain.Gestures.CircleUndo;
+
+/// <summary>
+/// State container tracking Peace-sign wrist twist angles, baseline orientations, active session timers, and cooldowns.
+/// <para>
+/// <b>What it is:</b> The state machine memory model for wrist-twist Undo/Redo detection.
+/// </para>
+/// </summary>
+/// <param name="time">The source of the time.</param>
+public class CircleUndoState(TimeProvider time)
+{
+    private static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// Initial baseline angle in degrees when the Peace gesture was first formed.
+    /// </summary>
+    public double? InitialAngleDeg { get; internal set; }
+
+    /// <summary>
+    /// Current signed angular delta from the initial baseline in degrees (negative = left/CCW, positive = right/CW).
+    /// </summary>
+    public double AngleDeltaDeg { get; internal set; }
+
+    /// <summary>
+    /// Wrist position (Landmark 0) in 2D camera coordinates.
+    /// </summary>
+    public Vector2 WristPos { get; internal set; }
+
+    /// <summary>
+    /// Midpoint between Index tip (8) and Middle tip (12) in 2D camera coordinates.
+    /// </summary>
+    public Vector2 FingerTipsPos { get; internal set; }
+
+    /// <summary>
+    /// Indicates whether the Peace gesture is actively held.
+    /// </summary>
+    public bool IsTracking { get; internal set; }
+
+    /// <summary>
+    /// Measures how long the current twist session has been active (3.5s window).
+    /// </summary>
+    public GestureTimer SessionTimer { get; } = new(time);
+
+    /// <summary>
+    /// Measures the time since the last action, for the 1.0-second cooldown and the AR feedback animation.
+    /// </summary>
+    public GestureTimer SinceLastAction { get; } = new(time);
+
+    /// <summary>
+    /// Indicates whether the detector is currently in post-action cooldown.
+    /// </summary>
+    public bool InCooldown => SinceLastAction.IsWithin(Cooldown);
+
+    /// <summary>
+    /// Indicates whether the wrist-twist undo/redo interaction is actively engaged.
+    /// </summary>
+    public bool IsActive => IsTracking || InCooldown;
+
+    /// <summary>
+    /// The most recent action.
+    /// </summary>
+    public CircleUndoAction LastAction { get; internal set; }
+
+    /// <summary>
+    /// 2D coordinate where the action was executed.
+    /// </summary>
+    public Vector2 LastActionCenter { get; internal set; }
+
+    /// <summary>
+    /// Resets active tracking state back to baseline.
+    /// </summary>
+    public void Reset()
+    {
+        InitialAngleDeg = null;
+        AngleDeltaDeg = 0.0;
+        IsTracking = false;
+        SessionTimer.Reset();
+    }
+}

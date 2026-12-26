@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="OpenCvSharp4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NEXA.Domain\NEXA.Domain.csproj" />
+    <ProjectReference Include="..\NEXA.Application\NEXA.Application.csproj" />
+    <ProjectReference Include="..\NEXA.Plugins\NEXA.Plugins.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NEXA.Tests" />
+  </ItemGroup>
+
+</Project>
