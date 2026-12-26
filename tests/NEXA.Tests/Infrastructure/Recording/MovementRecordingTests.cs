@@ -266,6 +266,25 @@ public sealed class MovementRecordingTests : IDisposable
         Assert.Equal("Recording replay.jsonl.zst", source.Name);
     }
 
+    // The main loop can move the simulated clock at any moment, also right before the replay starts to wait
+    [Fact]
+    public async Task TheReplay_DoesNotMissItsTime_WhenTheClockMovesBeforeItWaits()
+    {
+        JumpingTimeProvider time = new();
+        MovementRecording recording = MovementRecording.Load(Record(
+            (new VisionResult([], null), TimeSpan.Zero),
+            (new VisionResult([], null), FrameTime)));
+        using ReplayFrameSource source = new(recording, time);
+        using Mat image = new();
+        Assert.True(source.Read(image));
+
+        time.JumpAfterReading = FrameTime;
+        Task<bool> next = Task.Run(() => source.Read(image), TestContext.Current.CancellationToken);
+
+        Assert.True(await next.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        Assert.Equal(1, ReplayFrameSource.GetFrameNumber(image));
+    }
+
     [Fact]
     public void TheReplay_ReturnsTheHandsOfEachImage()
     {
@@ -295,6 +314,23 @@ public sealed class MovementRecordingTests : IDisposable
         cameraImage.At<Vec3b>(0, 0) = firstImage.At<Vec3b>(0, 0);
         cameraImage.At<Vec3b>(0, 1) = firstImage.At<Vec3b>(0, 0);
         Assert.Null(ReplayFrameSource.GetFrameNumber(cameraImage));
+    }
+
+    /// <summary>
+    /// A simulated clock that moves on right after somebody has read it.
+    /// </summary>
+    private sealed class JumpingTimeProvider : FakeTimeProvider
+    {
+        public TimeSpan JumpAfterReading { get; set; }
+
+        public override long GetTimestamp()
+        {
+            long now = base.GetTimestamp();
+            TimeSpan jump = JumpAfterReading;
+            JumpAfterReading = TimeSpan.Zero;
+            Advance(jump);
+            return now;
+        }
     }
 
     private static TrackedHand CreateHand(HandPose pose, float x, float side)
