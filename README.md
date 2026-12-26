@@ -1,9 +1,18 @@
-# N.E.X.A. — Neural EXtended Augmented-Reality Platform
+<div align="center">
 
-[![CI](https://github.com/meelinaa/NEXA/actions/workflows/ci.yml/badge.svg)](https://github.com/meelinaa/NEXA/actions/workflows/ci.yml)
+  # N.E.X.A. — Neural EXtended Augmented-Reality Platform
 
-> **Real-Time Touchless Control for Windows 10/11**  
-> Translates hand and face landmarks into Windows actions, using local ONNX neural networks and a webcam or a network camera.
+  **Real-time touchless control for Windows 10/11: translates hand and face landmarks into Windows actions, using local ONNX neural networks and a webcam or a network camera.**
+
+  [![Build Status](https://github.com/meelinaa/NEXA/actions/workflows/ci.yml/badge.svg)](https://github.com/meelinaa/NEXA/actions/workflows/ci.yml)
+  ![.NET 11](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet)
+  ![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-1.29-005CED?logo=onnx)
+  ![OpenCV](https://img.shields.io/badge/OpenCV-OpenCvSharp4-5C3EE8?logo=opencv&logoColor=white)
+  ![Windows 10 and 11](https://img.shields.io/badge/Windows-10_%7C_11-0078D4)
+  ![License](https://img.shields.io/badge/License-MIT-green.svg)
+</div>
+
+<br />
 
 <p align="center">
   <img src="assets/readme/hero.webp" width="640" alt="Animation: a fist grabs a window and moves it, a pinch drags a file into a folder, three fingers switch the virtual desktop, and a turned L changes the volume.">
