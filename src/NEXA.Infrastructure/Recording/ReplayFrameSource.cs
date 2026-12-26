@@ -68,13 +68,8 @@ public sealed class ReplayFrameSource(MovementRecording recording, TimeProvider 
         }
 
         // The first frame starts the clock. Each further one waits until its time has come.
-        long now = time.GetTimestamp();
-        _start ??= now;
-        TimeSpan wait = recording.GetTime(_next) - recording.GetTime(0) - time.GetElapsedTime(_start.Value, now);
-        if (wait > TimeSpan.Zero)
-        {
-            Task.Delay(wait, time).Wait();
-        }
+        _start ??= time.GetTimestamp();
+        WaitUntil(_start.Value, recording.GetTime(_next) - recording.GetTime(0));
 
         (int width, int height) = recording.GetSize(_next);
         image.Create(height, width, MatType.CV_8UC3);
@@ -93,5 +88,22 @@ public sealed class ReplayFrameSource(MovementRecording recording, TimeProvider 
     /// <inheritdoc />
     public void Dispose()
     {
+    }
+
+    private void WaitUntil(long start, TimeSpan due)
+    {
+        TimeSpan wait = due - time.GetElapsedTime(start);
+        if (wait <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        // The clock can move on before the timer starts, which then ends too late. With a simulated clock that stands
+        // still until this frame arrives, it would never end. The time is therefore checked again.
+        Task timer = Task.Delay(wait, time);
+        if (time.GetElapsedTime(start) < due)
+        {
+            timer.Wait();
+        }
     }
 }

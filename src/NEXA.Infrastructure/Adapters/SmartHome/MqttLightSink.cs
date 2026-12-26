@@ -20,7 +20,7 @@ namespace NEXA.Infrastructure.Adapters.SmartHome;
 public sealed class MqttLightSink : ISmartHomeSink, IDisposable
 {
     /// <summary>
-    /// How long a connection may take before the command is dropped.
+    /// How long a connection may take by default before the command is dropped.
     /// </summary>
     public static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(2);
 
@@ -31,6 +31,7 @@ public sealed class MqttLightSink : ISmartHomeSink, IDisposable
     private readonly string _topic;
     private readonly string _clientId;
     private readonly (string UserName, string Password)? _login;
+    private readonly TimeSpan _connectTimeout;
     private readonly Lock _lock = new();
     private readonly AutoResetEvent _wake = new(false);
     private readonly Thread _thread;
@@ -47,12 +48,14 @@ public sealed class MqttLightSink : ISmartHomeSink, IDisposable
     /// <param name="port">The port, usually 1883.</param>
     /// <param name="topic">The topic of the lamp, for example <c>nexa/light/set</c>.</param>
     /// <param name="login">Optional user name and password.</param>
-    public MqttLightSink(string host, int port, string topic, (string UserName, string Password)? login = null)
+    /// <param name="connectTimeout">Optional longest time for a connection. The default is <see cref="ConnectTimeout"/>.</param>
+    public MqttLightSink(string host, int port, string topic, (string UserName, string Password)? login = null, TimeSpan? connectTimeout = null)
     {
         _host = host;
         _port = port;
         _topic = topic;
         _login = login;
+        _connectTimeout = connectTimeout ?? ConnectTimeout;
         _clientId = $"nexa-{Environment.ProcessId}";
         _thread = new Thread(Run) { IsBackground = true, Name = "NEXA smart home" };
         _thread.Start();
@@ -204,10 +207,10 @@ public sealed class MqttLightSink : ISmartHomeSink, IDisposable
         }
 
         Disconnect();
-        TcpClient client = new() { SendTimeout = (int)ConnectTimeout.TotalMilliseconds, ReceiveTimeout = (int)ConnectTimeout.TotalMilliseconds };
+        TcpClient client = new() { SendTimeout = (int)_connectTimeout.TotalMilliseconds, ReceiveTimeout = (int)_connectTimeout.TotalMilliseconds };
         try
         {
-            if (!client.ConnectAsync(_host, _port).Wait(ConnectTimeout))
+            if (!client.ConnectAsync(_host, _port).Wait(_connectTimeout))
             {
                 throw new TimeoutException("The connection took too long");
             }

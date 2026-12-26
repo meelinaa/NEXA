@@ -22,7 +22,7 @@ namespace NEXA.Infrastructure.Adapters.Obs;
 public sealed class ObsSceneSwitcher : ISceneSwitcher, IDisposable
 {
     /// <summary>
-    /// How long the connection and the login may take.
+    /// How long the connection and the login may take by default.
     /// </summary>
     public static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(3);
 
@@ -30,6 +30,7 @@ public sealed class ObsSceneSwitcher : ISceneSwitcher, IDisposable
 
     private readonly Uri _address;
     private readonly string? _password;
+    private readonly TimeSpan _connectTimeout;
     private readonly Lock _lock = new();
     private readonly AutoResetEvent _wake = new(false);
     private readonly Thread _thread;
@@ -44,10 +45,12 @@ public sealed class ObsSceneSwitcher : ISceneSwitcher, IDisposable
     /// </summary>
     /// <param name="address">The address of OBS, for example <c>ws://localhost:4455</c>.</param>
     /// <param name="password">Optional password of the WebSocket server in OBS.</param>
-    public ObsSceneSwitcher(Uri address, string? password)
+    /// <param name="connectTimeout">Optional longest time for the connection and the login. The default is <see cref="ConnectTimeout"/>.</param>
+    public ObsSceneSwitcher(Uri address, string? password, TimeSpan? connectTimeout = null)
     {
         _address = address;
         _password = password;
+        _connectTimeout = connectTimeout ?? ConnectTimeout;
         _thread = new Thread(Run) { IsBackground = true, Name = "NEXA OBS" };
         _thread.Start();
     }
@@ -113,7 +116,7 @@ public sealed class ObsSceneSwitcher : ISceneSwitcher, IDisposable
 
             try
             {
-                using CancellationTokenSource timeout = new(ConnectTimeout);
+                using CancellationTokenSource timeout = new(_connectTimeout);
                 ClientWebSocket socket = GetConnection(timeout.Token);
                 JsonObject request = new()
                 {
