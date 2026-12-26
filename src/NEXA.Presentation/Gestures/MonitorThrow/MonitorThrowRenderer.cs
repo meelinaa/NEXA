@@ -17,7 +17,7 @@ public static class MonitorThrowRenderer
     private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(600);
 
     /// <summary>
-    /// Renders edge-on posture indicators and holographic monitor transfer arrows onto the camera frame.
+    /// Renders edge-on posture indicators and monitor transfer arrows onto the camera frame.
     /// </summary>
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="hand">The active tracked hand.</param>
@@ -37,7 +37,7 @@ public static class MonitorThrowRenderer
             OverlayText.Draw(frame, "BLADE (MONITOR THROW)", tagPt, 0.40, new Scalar(255, 100, 200));
         }
 
-        // 2. Holographic Monitor Transfer Animation
+        // 2. Monitor Transfer Animation
         if (state.HasMovedWindow && state.SinceLastThrow.TryGetProgress(FeedbackDuration, out float progress))
         {
             int cx = (int)state.LastSwipeCenter.X;

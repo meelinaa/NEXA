@@ -18,14 +18,14 @@ using NEXA.Presentation.Overlays;
 namespace NEXA.Engine;
 
 /// <summary>
-/// Aggregate parameter object grouping all gesture-domain controllers injected into <see cref="NexaEngine"/>.
+/// Groups all gesture controllers, so classes that need several of them only take one parameter.
 /// <para>
-/// <b>What it is:</b> A Facade/Aggregate that collapses the 11 domain controller constructor parameters into a single,
-/// cohesive object – eliminating Constructor-Overinjection while preserving full individual testability of each controller.
+/// <b>What it is:</b> A parameter object with the basic gestures, the optional test object and the newer gestures. Each
+/// controller can still be tested on its own.
 /// </para>
 /// <para>
-/// <b>Why it is used:</b> The DI container resolves each controller independently; the bundle only exists as a transport
-/// object to keep the <see cref="NexaEngine"/> constructor signature lean and readable.
+/// <b>Why it is used:</b> The DI container resolves each controller independently; the bundle keeps the constructors of
+/// the classes that use them short. It also defines the order in which the gestures run.
 /// </para>
 /// </summary>
 public sealed class NexaControllerBundle : IEnumerable<IHudStatusProvider>

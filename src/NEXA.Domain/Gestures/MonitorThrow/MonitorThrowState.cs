@@ -16,7 +16,7 @@ namespace NEXA.Domain.Gestures.MonitorThrow;
 /// <item><description>Maintains an 800ms refractory cooldown to prevent repeated transfers.</description></item>
 /// <item><description>Maintains a sliding 250ms history queue of palm coordinates for velocity estimation.</description></item>
 /// <item><description>Tracks edge-on orientation metrics (knuckle 5-17 distance ratio).</description></item>
-/// <item><description>Holds telemetry and feedback timestamps for AR holographic animations.</description></item>
+/// <item><description>Holds telemetry and feedback timestamps for the animations on the camera image.</description></item>
 /// </list>
 /// </para>
 /// </summary>

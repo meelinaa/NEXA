@@ -4,7 +4,7 @@ using BenchmarkDotNet.Running;
 namespace NEXA.Benchmarks;
 
 /// <summary>
-/// Benchmark runner entry point for the NEXA high-performance computer vision pipeline micro-benchmarks.
+/// Entry point of the NEXA benchmarks.
 /// </summary>
 public static class Program
 {

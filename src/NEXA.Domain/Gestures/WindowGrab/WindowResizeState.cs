@@ -12,7 +12,7 @@ namespace NEXA.Domain.Gestures.WindowGrab;
 /// <list type="bullet">
 /// <item><description>Maintains the baseline thumb-index aperture ratio.</description></item>
 /// <item><description>Stores initial unscaled window dimensions captured at pinch start.</description></item>
-/// <item><description>Maintains smoothed target width and height values to eliminate resizing jitter.</description></item>
+/// <item><description>Maintains smoothed target width and height values to reduce jitter while resizing.</description></item>
 /// <item><description>Tracks 2D fingertip coordinates for AR measurement caliper visualization.</description></item>
 /// </list>
 /// </para>

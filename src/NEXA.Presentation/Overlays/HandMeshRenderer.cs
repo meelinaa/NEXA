@@ -13,16 +13,16 @@ namespace NEXA.Presentation.Overlays;
 /// <para>
 /// <b>What it does:</b>
 /// <list type="bullet">
-/// <item><description>Draws anatomical bone connection lines between consecutive finger joints with an outer glow aesthetic.</description></item>
+/// <item><description>Draws anatomical bone connection lines between consecutive finger joints, with a brighter core.</description></item>
 /// <item><description>Renders color-coded joint landmark nodes (tips, knuckles, and wrist).</description></item>
-/// <item><description>Draws futuristic corner-bracket bounding boxes with a HUD metadata badge displaying handedness, confidence %, and classified gesture.</description></item>
+/// <item><description>Draws corner-bracket bounding boxes with a HUD metadata badge displaying handedness, confidence %, and classified gesture.</description></item>
 /// </list>
 /// </para>
 /// <para>
 /// <b>Why it is used:</b> Provides real-time visual verification of hand tracking accuracy and gesture classification state for the user.
 /// </para>
 /// <para>
-/// <b>Consequence:</b> Transforms raw numerical landmark coordinates into an intuitive, polished augmented-reality overlay.
+/// <b>Consequence:</b> Shows the landmarks as an overlay on the camera image.
 /// </para>
 /// </summary>
 public class HandMeshRenderer
@@ -75,15 +75,15 @@ public class HandMeshRenderer
         {
             Vector2[] pts = hand.SmoothedLandmarks2D;
 
-            // 1. Draw crisp glowing bone connection lines (neon green with bright core)
+            // 1. Draw bone connection lines (green with bright core)
             foreach ((int start, int end) in BoneConnections)
             {
                 Point p1 = pts[start].ToPixel();
                 Point p2 = pts[end].ToPixel();
 
-                // Outer thick glowing line
+                // Outer thick line
                 Cv2.Line(frame, p1, p2, new Scalar(0, 255, 120), 3, LineTypes.AntiAlias);
-                // Inner crisp bright core line
+                // Inner thin bright line
                 Cv2.Line(frame, p1, p2, new Scalar(230, 255, 230), 1, LineTypes.AntiAlias);
             }
 
@@ -115,7 +115,7 @@ public class HandMeshRenderer
                 }
             }
 
-            // 3. Draw futuristic corner-bracket bounding box & metadata tag
+            // 3. Draw corner-bracket bounding box & metadata tag
             if (ShowBoundingBox && hand.BoundingBox.Width > 0 && hand.BoundingBox.Height > 0)
                 DrawBoundingBoxAndHUD(frame, hand);
         }

@@ -27,7 +27,7 @@ namespace NEXA.Domain.Tracking.Hand;
 public class TrackedHand
 {
     /// <summary>
-    /// The raw inference results produced directly by the ONNX <see cref="HandLandmarkEstimator"/>.
+    /// The raw inference results produced directly by the ONNX <c>HandLandmarkEstimator</c>.
     /// </summary>
     public HandLandmarkResult RawResult { get; set; } = new();
 

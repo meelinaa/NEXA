@@ -5,7 +5,7 @@ namespace NEXA.Application.Common;
 /// <summary>
 /// Utility sanitizer converting strings into safe 7-bit printable ASCII characters before passing them to OpenCV Hershey text rendering.
 /// <para>
-/// <b>What it is:</b> A robust ASCII normalizer protecting OpenCvSharp from P/Invoke marshaling exceptions.
+/// <b>What it is:</b> An ASCII normalizer that protects OpenCvSharp from P/Invoke marshaling exceptions.
 /// </para>
 /// <para>
 /// <b>What it does:</b> Replaces German umlauts (ä, ö, ü, ß), dashes and the minus sign (–, —, −), smart quotes, and unmappable Unicode glyphs with clean ASCII equivalents.

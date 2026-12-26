@@ -57,7 +57,10 @@ public sealed class NexaEngine
     /// <param name="commandHandler">Handles these keys.</param>
     /// <param name="hotkey">Activates the emergency stop from every program.</param>
     /// <param name="emergencyStop">Stops all gestures.</param>
+    /// <param name="indicator">Shows the state of NEXA outside its window.</param>
     /// <param name="time">The source of the time.</param>
+    /// <param name="wake">Decides whether NEXA is awake, or <c>null</c> if it is always awake.</param>
+    /// <param name="liveSettings">Takes over changed settings while NEXA runs, or <c>null</c> to only read them at the start.</param>
     public NexaEngine(
         IFrameSource frameSource,
         IVisionPipeline vision,

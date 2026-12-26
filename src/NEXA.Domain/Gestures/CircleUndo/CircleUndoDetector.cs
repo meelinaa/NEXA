@@ -16,8 +16,8 @@ namespace NEXA.Domain.Gestures.CircleUndo;
 /// <item><description>Detects strict Peace posture (Index and Middle extended in V-shape; other fingers curled).</description></item>
 /// <item><description>Locks the initial orientation baseline upon gesture entry.</description></item>
 /// <item><description>Evaluates intentional wrist tilt within a relaxed 3.0-second interactive window:</description></item>
-/// <item><description>Tilt Left &le; -42&deg; (Counter-Clockwise) &rarr; <see cref="CircleUndoAction.Undo"/> (Ctrl + Z).</description></item>
-/// <item><description>Tilt Right &ge; +42&deg; (Clockwise) &rarr; <see cref="CircleUndoAction.Redo"/> (Ctrl + Y).</description></item>
+/// <item><description>Tilt Left ≤ -42° (Counter-Clockwise) → <see cref="CircleUndoAction.Undo"/> (Ctrl + Z).</description></item>
+/// <item><description>Tilt Right ≥ +42° (Clockwise) → <see cref="CircleUndoAction.Redo"/> (Ctrl + Y).</description></item>
 /// </list>
 /// </para>
 /// </summary>

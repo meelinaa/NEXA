@@ -16,8 +16,8 @@ namespace NEXA.Domain.Gestures.ShhhMute;
 /// <list type="number">
 /// <item><description>Detects upright vertical 4-finger posture (Index, Middle, Ring, Pinky extended, Thumb tucked).</description></item>
 /// <item><description>Computes Euclidean distance between the 4 fingertips and tracked mouth center.</description></item>
-/// <item><description>Requires continuous hold inside the mouth target radius for &ge; 2.0s.</description></item>
-/// <item><description>Enforces a 5.0s refractory cooldown after triggering to eliminate toggle flicker.</description></item>
+/// <item><description>Requires continuous hold inside the mouth target radius for ≥ 2.0s.</description></item>
+/// <item><description>Enforces a 5.0s refractory cooldown after triggering, so holding the gesture does not toggle again at once.</description></item>
 /// </list>
 /// </para>
 /// </summary>

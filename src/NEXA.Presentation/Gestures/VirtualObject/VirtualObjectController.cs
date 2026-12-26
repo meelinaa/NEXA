@@ -11,7 +11,7 @@ namespace NEXA.Presentation.Gestures.VirtualObject;
 /// <summary>
 /// Unified application controller orchestrating 2D virtual test object manipulation, relative grab translation, and continuous pinch-to-zoom scaling.
 /// <para>
-/// <b>What it is:</b> An augmented-reality spatial interaction coordinator managing dragging, zooming, and viewport rendering.
+/// <b>What it is:</b> The controller managing dragging, zooming, and viewport rendering.
 /// </para>
 /// </summary>
 public class VirtualObjectController : IHudStatusProvider, IGestureController

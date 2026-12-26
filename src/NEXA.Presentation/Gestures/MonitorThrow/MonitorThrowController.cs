@@ -8,7 +8,7 @@ using OpenCvSharp;
 namespace NEXA.Presentation.Gestures.MonitorThrow;
 
 /// <summary>
-/// Application adapter orchestrating multi-monitor window transfers and augmented reality holographic feedback rendering.
+/// Application adapter orchestrating multi-monitor window transfers and their feedback on the camera image.
 /// <para>
 /// <b>What it is:</b> The controller managing cross-display window translocation.
 /// </para>
@@ -84,7 +84,7 @@ public class MonitorThrowController : IHudStatusProvider, IGestureController
     }
 
     /// <summary>
-    /// Renders edge-on posture indicators and holographic monitor transfer arrows onto the camera frame.
+    /// Renders edge-on posture indicators and monitor transfer arrows onto the camera frame.
     /// </summary>
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="hand">The active tracked hand.</param>

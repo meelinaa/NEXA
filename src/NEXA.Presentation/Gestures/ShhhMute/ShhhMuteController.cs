@@ -11,7 +11,7 @@ using OpenCvSharp;
 namespace NEXA.Presentation.Gestures.ShhhMute;
 
 /// <summary>
-/// Application adapter orchestrating 4-finger mute gesture evaluation, microphone hardware input mute toggling, and holographic face/mouth reticle rendering.
+/// Application adapter orchestrating 4-finger mute gesture evaluation, microphone hardware input mute toggling, and face/mouth reticle rendering.
 /// <para>
 /// <b>What it is:</b> The controller executing microphone input mute toggles when the user places 4 fingers in front of their mouth.
 /// </para>

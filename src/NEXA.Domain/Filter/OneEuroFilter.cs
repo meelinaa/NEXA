@@ -3,7 +3,7 @@ using System;
 namespace NEXA.Domain.Filter;
 
 /// <summary>
-/// Adaptive First-Order Low-Pass Filter (1€ Filter) for low-latency, jitter-free real-time interactive tracking.
+/// Adaptive First-Order Low-Pass Filter (1€ Filter) that smooths noisy tracking data and adds little delay to fast movements.
 /// <para>
 /// <b>What it is:</b> An adaptive filter algorithm designed by Géry Casiez, Nicolas Roussel, and Daniel Vogel (CHI 2012)
 /// specifically for noisy Human-Computer Interaction (HCI) input signals.
@@ -11,16 +11,16 @@ namespace NEXA.Domain.Filter;
 /// <para>
 /// <b>What it does:</b> Dynamically adapts its cutoff frequency based on the speed (derivative) of the input:
 /// <list type="bullet">
-/// <item><description>At low speeds / stillness: Uses a low cutoff frequency (<see cref="_minCutoff"/>) to aggressively eliminate webcam landmark jitter.</description></item>
-/// <item><description>At high speeds: Scales the cutoff frequency linearly with speed (<see cref="_beta"/>) to eliminate lag and provide zero-latency responsiveness.</description></item>
+/// <item><description>At low speeds / stillness: Uses a low cutoff frequency (<see cref="_minCutoff"/>) to reduce the jitter of the landmarks.</description></item>
+/// <item><description>At high speeds: Scales the cutoff frequency linearly with speed (<see cref="_beta"/>) to keep the delay small.</description></item>
 /// </list>
 /// </para>
 /// <para>
-/// <b>Why it is used:</b> Standard low-pass filters introduce sluggish delay during fast hand swipes and inadequate jitter removal during pointing.
-/// The 1€ filter resolves this classic trade-off between jitter and lag.
+/// <b>Why it is used:</b> A low-pass filter with a fixed cutoff frequency either lags behind fast swipes or leaves jitter while pointing.
+/// The 1€ filter adapts to the speed and is therefore a better compromise between jitter and delay.
 /// </para>
 /// <para>
-/// <b>Consequence:</b> Hand landmarks and mouse cursor movements feel smooth, rock-steady when still, and instant during rapid motion.
+/// <b>Consequence:</b> Landmarks and pointer stay steady while the hand is still, and follow fast movements with little delay.
 /// </para>
 /// </summary>
 /// <remarks>
@@ -28,7 +28,7 @@ namespace NEXA.Domain.Filter;
 /// </remarks>
 /// <param name="freq">Estimated sampling rate in Hz (default: 30.0).</param>
 /// <param name="minCutoff">Minimum cutoff frequency in Hz; smaller = heavier still-hand smoothing (default: 1.0).</param>
-/// <param name="beta">Velocity adaptation parameter; larger = faster lag elimination during motion (default: 0.007).</param>
+/// <param name="beta">Velocity adaptation parameter; larger = less delay during fast motion (default: 0.007).</param>
 /// <param name="dCutoff">Derivative cutoff frequency in Hz (default: 1.0).</param>
 public class OneEuroFilter(double freq = 30.0, double minCutoff = 1.0, double beta = 0.007, double dCutoff = 1.0)
 {
@@ -43,7 +43,7 @@ public class OneEuroFilter(double freq = 30.0, double minCutoff = 1.0, double be
     private readonly double _minCutoff = minCutoff;
 
     /// <summary>
-    /// Speed coefficient / sensitivity. Higher values increase responsiveness during fast motions to eliminate lag.
+    /// Speed coefficient / sensitivity. Higher values reduce the delay during fast motions.
     /// </summary>
     private readonly double _beta = beta;
 

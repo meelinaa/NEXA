@@ -19,7 +19,7 @@ namespace NEXA.Infrastructure.Vision.Detection;
 /// <c>HandLandmarkEstimator</c> to crop and align the hand region of interest (ROI) before predicting 21 3D joint landmarks.
 /// </para>
 /// <para>
-/// <b>Consequence:</b> Enables robust hand tracking by isolating the hand region from background clutter.
+/// <b>Consequence:</b> The next stage only examines the region of the hand instead of the whole image.
 /// </para>
 /// </summary>
 public class PalmDetectionResult

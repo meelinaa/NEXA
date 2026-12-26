@@ -13,7 +13,7 @@ namespace NEXA.Domain.Gestures.Scroll;
 /// <b>What it does:</b>
 /// <list type="number">
 /// <item><description><b>Activation Gating:</b> Requires an active 3.0s window following mouse pointing or a previous swipe to prevent accidental triggers.</description></item>
-/// <item><description><b>Least-Squares Linear Regression:</b> Computes the trend over all points in a 250ms history window to determine speed and direction robustly.</description></item>
+/// <item><description><b>Least-Squares Linear Regression:</b> Computes the trend over all points in a 250ms history window to determine speed and direction.</description></item>
 /// <item><description><b>Consistency Validation:</b> Enforces agreement between regression slope sign and total net displacement to filter noisy directional reversals.</description></item>
 /// <item><description><b>Rest State Protection:</b> Locks opposite-direction triggering until the hand comes to a physical rest below <see cref="SwipeState.RestSpeedThreshold"/>.</description></item>
 /// <item><description><b>Physics Inertia Decay:</b> Gradually expels accumulated velocity across frames to produce natural touchpad-style smooth scrolling.</description></item>

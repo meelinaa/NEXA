@@ -13,12 +13,12 @@ namespace NEXA.Domain.Gestures.WindowGrab;
 /// <list type="number">
 /// <item><description>Extracts the normalized Euclidean distance between Thumb tip (4) and Index tip (8) divided by Palm size (0-9).</description></item>
 /// <item><description>Locks a baseline aperture ratio on gesture initiation and computes a relative multiplier.</description></item>
-/// <item><description>Applies a +/-3.5% deadzone filter to eliminate tremor at stationary hand positions.</description></item>
+/// <item><description>Applies a +/-3.5% deadzone to ignore slight tremor while the hand is still.</description></item>
 /// <item><description>Smooths dimension deltas with an adaptive exponential filter and clamps to valid desktop monitor limits.</description></item>
 /// </list>
 /// </para>
 /// <para>
-/// <b>Why it is used:</b> Enables fluid, natural two-hand manipulation where one hand holds the window and the other resizes it in real time, persisting the modified size.
+/// <b>Why it is used:</b> One hand holds the window while the other one resizes it. The new size is kept.
 /// </para>
 /// </summary>
 public class WindowResizeDetector

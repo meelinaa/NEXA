@@ -7,7 +7,7 @@ using OpenCvSharp;
 namespace NEXA.Presentation.Gestures.VirtualObject;
 
 /// <summary>
-/// Dedicated AR renderer responsible for drawing holographic 2D virtual test objects with dynamic state badges, corner brackets, and crosshairs.
+/// Dedicated AR renderer responsible for drawing 2D virtual test objects with dynamic state badges, corner brackets, and crosshairs.
 /// <para>
 /// <b>What it is:</b> Visual feedback presenter for virtual object manipulation.
 /// </para>
@@ -57,12 +57,12 @@ public static class VirtualObjectRenderer
         }
         else if (resizeState.IsActive)
         {
-            themeColor = new Scalar(0, 230, 255); // Glowing Gold
+            themeColor = new Scalar(0, 230, 255); // Gold
             statusTag = $"[ZOOM: {scale:F2}x]";
         }
         else
         {
-            themeColor = new Scalar(255, 180, 50); // Futuristic Cyan
+            themeColor = new Scalar(255, 180, 50); // Cyan
             statusTag = $"[IDLE: {scale:F2}x]";
         }
 

@@ -17,7 +17,7 @@ public static class CircleUndoRenderer
     private static readonly TimeSpan FeedbackDuration = TimeSpan.FromMilliseconds(1000);
 
     /// <summary>
-    /// Renders visual holographic rotary dials, wrist vectors, and trigger feedback animations onto the camera frame.
+    /// Renders rotary dials, wrist vectors, and trigger feedback animations onto the camera frame.
     /// </summary>
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="hand">The primary tracked hand.</param>
@@ -25,7 +25,7 @@ public static class CircleUndoRenderer
     /// <param name="thresholdDeg">The rotation in degrees that triggers the action.</param>
     public static void Render(Mat frame, TrackedHand? hand, CircleUndoState state, double thresholdDeg)
     {
-        // 1. Render Holographic Rotary Dial & Pointer
+        // 1. Render Rotary Dial & Pointer
         if (state.IsTracking && hand != null)
         {
             Point wristPt = state.WristPos.ToPixel();

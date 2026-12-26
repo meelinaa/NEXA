@@ -3,7 +3,7 @@ namespace NEXA.Domain.Gestures.VirtualObject;
 /// <summary>
 /// Domain model representing an interactive 2D virtual test target object in camera space.
 /// <para>
-/// <b>What it is:</b> An augmented-reality UI object used to demonstrate and validate gesture-driven spatial manipulation.
+/// <b>What it is:</b> An object drawn on the camera image for trying out grabbing and scaling.
 /// </para>
 /// <para>
 /// <b>What it does:</b> Stores center position coordinates (X, Y) and unscaled base dimensions (Width, Height).

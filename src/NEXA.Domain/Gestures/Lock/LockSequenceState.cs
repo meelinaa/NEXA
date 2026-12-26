@@ -9,7 +9,7 @@ namespace NEXA.Domain.Gestures.Lock;
 /// <para>
 /// <b>What it is:</b> State machine holding current milestone, transition timeout stopwatches, consecutive frame debounce counters, and cooldown tracking.
 /// </para>
-/// </summary>
+/// <para>
 /// <b>What it does:</b>
 /// <list type="bullet">
 /// <item><description>Maintains the active <see cref="CurrentStep"/> (1 through 4).</description></item>

@@ -8,7 +8,7 @@ using OpenCvSharp;
 namespace NEXA.Presentation.Gestures.Volume;
 
 /// <summary>
-/// Application adapter orchestrating continuous system master volume adjustments and holographic AR rotary dial rendering.
+/// Application adapter orchestrating continuous system master volume adjustments and the rotary dial on the camera image.
 /// <para>
 /// <b>What it is:</b> The controller managing audio level manipulation via hand tilt.
 /// </para>

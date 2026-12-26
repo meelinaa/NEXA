@@ -19,10 +19,10 @@ namespace NEXA.Domain.Gestures.Mouse;
 /// </list>
 /// </para>
 /// <para>
-/// <b>Why it is used:</b> Eliminates hand tremor and provides a reliable, gesture-free mouse click mechanism without relying on Win32 API calls directly.
+/// <b>Why it is used:</b> Reduces the effect of hand tremor and allows clicking without an extra gesture. It does not call the Win32 API itself.
 /// </para>
 /// <para>
-/// <b>Consequence:</b> Emits smoothed cursor coordinates and click trigger booleans for consumption by <see cref="MouseController"/>.
+/// <b>Consequence:</b> Emits smoothed cursor coordinates and click trigger booleans for consumption by <c>MouseController</c>.
 /// </para>
 /// </summary>
 /// <remarks>
@@ -107,7 +107,7 @@ public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? tim
         Vector2 indexTip = predictor?.Predict(hand.SmoothedLandmarks2D[8]) ?? hand.SmoothedLandmarks2D[8];
         (double targetX, double targetY) = MapToScreen(indexTip.X, indexTip.Y, frameWidth, frameHeight);
 
-        // 1. Dynamic smoothing with stillness deadzone to eliminate webcam tremor
+        // 1. Dynamic smoothing with stillness deadzone to reduce tremor
         if (!_hasInitializedPos)
         {
             _smoothedScreenX = targetX;
@@ -120,7 +120,7 @@ public class DwellClickDetector(ScreenCoordinateMapper mapper, TimeProvider? tim
             double dy = targetY - _smoothedScreenY;
             double dist = Math.Sqrt(dx * dx + dy * dy);
 
-            // Deadzone: Ignore micro-drifts smaller than 2.5 pixels to keep cursor rock-steady
+            // Deadzone: Ignore movements of up to 2.5 pixels, so slight tremor does not move the cursor
             if (dist > 2.5)
             {
                 // Dynamic alpha: 0.18 (heavy smoothing during slow aiming) up to 0.85 (direct tracking during fast sweeps)

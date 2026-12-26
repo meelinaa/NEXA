@@ -18,8 +18,8 @@ namespace NEXA.Domain.Gestures.HearNoEvil;
 /// <item><description>Requires two distinct hands held beside both sides of the head at ear/temple height (palms facing forward).</description></item>
 /// <item><description>Evaluates Euclidean proximity across fingertips, MCP knuckles, palm centers, and wrists for both ears simultaneously.</description></item>
 /// <item><description>Needs a visible face. If the hands cover the face, the last ear positions are used for a short time.</description></item>
-/// <item><description>Requires continuous dual-hand hold inside ear proximity for &ge; 2.0s.</description></item>
-/// <item><description>Enforces a 5.0s refractory cooldown after triggering to eliminate toggle flicker.</description></item>
+/// <item><description>Requires continuous dual-hand hold inside ear proximity for ≥ 2.0s.</description></item>
+/// <item><description>Enforces a 5.0s refractory cooldown after triggering, so holding the gesture does not toggle again at once.</description></item>
 /// </list>
 /// </para>
 /// </summary>

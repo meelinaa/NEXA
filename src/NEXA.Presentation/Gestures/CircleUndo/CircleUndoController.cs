@@ -89,7 +89,7 @@ public class CircleUndoController : IHudStatusProvider, IGestureController
     }
 
     /// <summary>
-    /// Renders visual holographic rotary dials, wrist vectors, and trigger feedback animations onto the camera frame.
+    /// Renders rotary dials, wrist vectors, and trigger feedback animations onto the camera frame.
     /// </summary>
     /// <param name="frame">The camera image frame to draw on.</param>
     /// <param name="hand">The primary tracked hand.</param>

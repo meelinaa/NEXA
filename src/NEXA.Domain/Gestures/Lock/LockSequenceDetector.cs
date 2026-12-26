@@ -14,9 +14,9 @@ namespace NEXA.Domain.Gestures.Lock;
 /// <b>What it does:</b>
 /// <list type="number">
 /// <item><description>Requires two tracked hands in the scene simultaneously.</description></item>
-/// <item><description>Validates the sequence: BothOpen1 &rarr; BothFist1 &rarr; BothOpen2 &rarr; BothFist2.</description></item>
+/// <item><description>Validates the sequence: BothOpen1 → BothFist1 → BothOpen2 → BothFist2.</description></item>
 /// <item><description>Enforces a 800ms transition timeout between consecutive posture changes.</description></item>
-/// <item><description>Debounces each stage for &ge; 2 consecutive frames to eliminate sensor flicker.</description></item>
+/// <item><description>Requires each stage for ≥ 2 consecutive frames, so a single wrong detection does not count.</description></item>
 /// <item><description>Dispatches a lock trigger only when all 4 milestones are successfully completed by both hands in order.</description></item>
 /// </list>
 /// </para>

@@ -12,7 +12,7 @@ There are no releases yet. The list starts after the first prototype (28 August 
 - **Settings check:** NEXA reports invalid values, misspelled settings and invalid start options at startup.
 - **Multiple monitors:** With `UseAllMonitors` in `appsettings.json`, the pointer and held windows can use all monitors. Without it, they only use the primary one, as before.
 - **Tests:** About 1,400 new tests. They include complete gesture sequences with real hand landmarks, drawn hands that the real models recognize, and architecture tests.
-- **CI and code analysis:** GitHub Actions builds without warnings, checks the formatting and runs the tests on Windows and Linux. A time limit stops tests that hang. Every build checks the recommended .NET rules and the code style.
+- **CI and code analysis:** GitHub Actions builds without warnings, checks the formatting and runs the tests on Windows and Linux. A time limit stops tests that hang. Every build checks the recommended .NET rules, the code style and the documentation comments.
 - **Project files:** Shared build settings, central package versions and code style rules.
 - **Mouse and windows:** Pinch clicks with double click, drag and drop and a right click. Zoom with two pinching hands, switching virtual desktops with three fingers, and the brightness with an "L" of the left hand.
 - **Presenting and media:** A presentation mode with swipes, a light dot and a black screen. Drawing on the screen, the next or previous title with the thumb, and OBS scenes with one, two or three fingers.

@@ -6,7 +6,7 @@ namespace NEXA.Domain.Tracking.Hand;
 /// <summary>
 /// Data container holding raw inference results from the Stage 2 Hand Landmark Estimator model.
 /// <para>
-/// <b>What it is:</b> The direct output of <see cref="HandLandmarkEstimator"/> containing all 21 localized finger joints in 2D and 3D space.
+/// <b>What it is:</b> The direct output of <c>HandLandmarkEstimator</c> containing all 21 localized finger joints in 2D and 3D space.
 /// </para>
 /// <para>
 /// <b>What it does:</b> Stores camera-space pixel coordinates, metric 3D coordinates, bounding box regions,
