@@ -13,7 +13,7 @@ There are no releases yet. The list starts after the first prototype (28 August 
 - **Multiple monitors:** With `UseAllMonitors` in `appsettings.json`, the pointer and held windows can use all monitors. Without it, they only use the primary one, as before.
 - **Tests:** About 1,400 new tests. They include complete gesture sequences with real hand landmarks, drawn hands that the real models recognize, and architecture tests.
 - **CI and code analysis:** GitHub Actions builds without warnings, checks the formatting and runs the tests on Windows and Linux. A time limit stops tests that hang. Every build checks the recommended .NET rules and the code style.
-- **Project files:** Shared build settings, central package versions, code style rules and the MIT license.
+- **Project files:** Shared build settings, central package versions and code style rules.
 - **Mouse and windows:** Pinch clicks with double click, drag and drop and a right click. Zoom with two pinching hands, switching virtual desktops with three fingers, and the brightness with an "L" of the left hand.
 - **Presenting and media:** A presentation mode with swipes, a light dot and a black screen. Drawing on the screen, the next or previous title with the thumb, and OBS scenes with one, two or three fingers.
 - **Personal:** Own gestures with keys, programs or media keys as actions, profiles for single programs, head control with a click by a long blink, and a calibration for the reach and the trembling of the hand.

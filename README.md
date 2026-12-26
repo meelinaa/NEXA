@@ -9,7 +9,6 @@
   ![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-1.29-005CED?logo=onnx)
   ![OpenCV](https://img.shields.io/badge/OpenCV-OpenCvSharp4-5C3EE8?logo=opencv&logoColor=white)
   ![Windows 10 and 11](https://img.shields.io/badge/Windows-10_%7C_11-0078D4)
-  ![License](https://img.shields.io/badge/License-MIT-green.svg)
 </div>
 
 <br />
@@ -613,9 +612,3 @@ Only the hand landmarks, which MediaPipe had detected in the photos, and the ima
 ## 11. Development Approach
 
 NEXA was conceptualized and developed with AI-assisted pair-programming workflows, where architectural decision-making, system modeling, signal processing design, and quality assurance were directed through iterative engineering refinement.
-
----
-
-## 12. License
-
-This project is licensed under the [MIT License](LICENSE).
